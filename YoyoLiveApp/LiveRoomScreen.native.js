@@ -91,6 +91,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     return () => {
       active = false;
       if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+      entryPulse.stopAnimation();
       supabase.removeChannel(channel);
     };
   }, [roomName, isCall, userId, entryPulse]);
