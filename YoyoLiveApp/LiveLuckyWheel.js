@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 const C = { bg:'#0B0912', card:'#191424', card2:'#241B35', purple:'#8655F5', pink:'#F34E9B', gold:'#F5C451', white:'#FFFFFF', muted:'#AAA1B8', cyan:'#65D9F2' };
 const fmt = value => Number(value || 0).toLocaleString('ar-EG');
 
-export default function LiveLuckyWheel({ userId, roomName, receiverId, onOpenPackages }) {
+export default function LiveLuckyWheel({ userId, roomName, receiverId, onOpenPackages, isHost = false }) {
   const [visible,setVisible] = useState(false);
   const [loading,setLoading] = useState(false);
   const [joining,setJoining] = useState(false);
@@ -107,19 +107,21 @@ export default function LiveLuckyWheel({ userId, roomName, receiverId, onOpenPac
               <Text style={styles.chance}>{Number(item.chance_pct || 0).toFixed(1)}%</Text>
             </View>) : <Text style={styles.empty}>لسه محدش شارك. كن أول واحد يدخل الجولة!</Text>}
             <Text style={styles.note}>فرصة الفوز بتتغير حسب إجمالي هدايا المشاركين. المضيف يحصل على نقاطه من الهدية حسب نظامه المعتاد (70%)، والجائزة للفائز تجميلية فقط ولا تضيف كوينز أو نقاط سحب.</Text>
-            <Text style={styles.sectionTitle}>اختار هديتك للمشاركة</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.giftList}>
-              {gifts.map(gift=><TouchableOpacity key={gift.id} onPress={()=>setSelectedGift(gift)} style={[styles.gift,selectedGift?.id===gift.id&&styles.giftSelected]}>
-                <Text style={styles.giftEmoji}>{gift.emoji || '🎁'}</Text><Text numberOfLines={1} style={styles.giftName}>{gift.name}</Text><Text style={styles.giftPrice}>{fmt(gift.coin_cost)} 🪙</Text>
-              </TouchableOpacity>)}
-            </ScrollView>
-            <View style={styles.quantityRow}>
-              {[1,5,10].map(value=><TouchableOpacity key={value} onPress={()=>setQuantity(value)} style={[styles.quantity,quantity===value&&styles.quantityActive]}><Text style={styles.quantityText}>×{value}</Text></TouchableOpacity>)}
-              <Text style={styles.total}>الإجمالي: {fmt(totalCost)} كوينز</Text>
-            </View>
-            <TouchableOpacity disabled={joining||loading||!selectedGift} onPress={join} style={[styles.joinButton,(joining||loading||!selectedGift)&&{opacity:0.55}]}>
-              {joining?<ActivityIndicator color={C.white}/>:<Text style={styles.joinText}>🎁 أرسل الهدية وادخل السحب</Text>}
-            </TouchableOpacity>
+            {!isHost ? <>
+              <Text style={styles.sectionTitle}>اختار هديتك للمشاركة</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.giftList}>
+                {gifts.map(gift=><TouchableOpacity key={gift.id} onPress={()=>setSelectedGift(gift)} style={[styles.gift,selectedGift?.id===gift.id&&styles.giftSelected]}>
+                  <Text style={styles.giftEmoji}>{gift.emoji || '🎁'}</Text><Text numberOfLines={1} style={styles.giftName}>{gift.name}</Text><Text style={styles.giftPrice}>{fmt(gift.coin_cost)} 🪙</Text>
+                </TouchableOpacity>)}
+              </ScrollView>
+              <View style={styles.quantityRow}>
+                {[1,5,10].map(value=><TouchableOpacity key={value} onPress={()=>setQuantity(value)} style={[styles.quantity,quantity===value&&styles.quantityActive]}><Text style={styles.quantityText}>×{value}</Text></TouchableOpacity>)}
+                <Text style={styles.total}>الإجمالي: {fmt(totalCost)} كوينز</Text>
+              </View>
+              <TouchableOpacity disabled={joining||loading||!selectedGift} onPress={join} style={[styles.joinButton,(joining||loading||!selectedGift)&&{opacity:0.55}]}>
+                {joining?<ActivityIndicator color={C.white}/>:<Text style={styles.joinText}>🎁 أرسل الهدية وادخل السحب</Text>}
+              </TouchableOpacity>
+            </> : <Text style={styles.note}>أنت صاحب البث. تقدر تتابع المشاركين ونتيجة الجولة من هنا، ولا تدخل السحب بهدايا من حسابك.</Text>}
             {loading?<ActivityIndicator color={C.pink} style={{marginTop:10}}/>:null}
             {error?<Text style={styles.error}>{error}</Text>:null}
           </ScrollView>
