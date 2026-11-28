@@ -1,6 +1,5 @@
 
 import React, { useState, useEffect } from 'react';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import AuthScreen from './AuthScreen';
 import ProfileScreen from './ProfileScreen';
 import WalletScreen from './WalletScreen';
@@ -74,7 +73,6 @@ function MemberReportModal({ member, onClose, onSubmit }) {
 }
 export default function App() {
   // Protect member photos, private files, and all authenticated app screens from screenshots and recordings.
-  usePreventScreenCapture('yoyo-private-content');
                                                 const [selectedLive, setSelectedLive] = useState(null);
   const [selectedMainTab, setSelectedMainTab] = useState(0);
   const [session, setSession] = useState(null);
