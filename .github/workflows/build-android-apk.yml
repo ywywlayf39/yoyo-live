@@ -8,6 +8,7 @@ on:
       - feature/livekit-live-stream
       - feature/voice-room-seats-gifts
       - feature/premium-store-report-gifts
+      - feature/lucky-fortune
       - fix/live-room-music-exit
     paths:
       - "YoyoLiveApp/**"
