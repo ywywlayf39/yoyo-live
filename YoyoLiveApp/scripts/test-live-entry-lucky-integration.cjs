@@ -6,6 +6,8 @@ const root = path.join(__dirname, '..');
 const gifts = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
+const voiceLuckyMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128200000_lucky_voice_room_gifts.sql'), 'utf8');
 const giftMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128192000_normalize_live_gift_catalog_names.sql'), 'utf8');
 const hostMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128193000_announce_live_host_entry.sql'), 'utf8');
 
@@ -13,6 +15,16 @@ assert.ok(!gifts.includes("import LuckyFortuneScreen from './LuckyFortuneScreen'
   'Lucky gifts must not open the unrelated standalone fortune portal');
 assert.ok(gifts.includes('accessibilityLabel="فتح الهدايا المحظوظة"') && gifts.includes('🍀 الهدايا المحظوظة'),
   'A dedicated live lucky-gifts action must open the lucky gift sending flow');
+assert.ok(gifts.includes("supabase.rpc('send_voice_room_lucky_gift'") && gifts.includes("voiceRoomId && giftMode === 'lucky'"),
+  'Lucky gifts must use the dedicated transactional RPC in voice rooms too');
+assert.ok(gifts.includes("event: 'UPDATE', schema: 'public', table: 'voice_room_gift_events'") && gifts.includes('row.lucky_reward'),
+  'Lucky reward results must be received live by everyone in the voice room');
+assert.ok(gifts.includes('numberOfLines={2}') && gifts.includes("fontSize: 12, lineHeight: 16, minHeight: 32"),
+  'Gift names must be readable on two lines in the gift catalogue');
+assert.ok(!app.includes('usePreventScreenCapture') && !app.includes('preventScreenCaptureAsync'),
+  'YOYO LIVE must allow device screenshots and screen captures');
+assert.ok(voiceLuckyMigration.includes('send_voice_room_lucky_gift') && voiceLuckyMigration.includes('voice_room_gift_events') && voiceLuckyMigration.includes('lucky_reward jsonb'),
+  'Voice-room lucky rewards must be persisted and broadcast through the voice gift event');
 assert.ok(gifts.includes("supabase.rpc('send_live_lucky_gift'") && gifts.includes('فرص الجوائز قبل الإرسال'),
   'Lucky gift sends must use the secure lucky-gift RPC and show reward odds before sending');
 assert.ok(gifts.includes("weight,active") && gifts.includes('luckyRewardCatalog.filter((reward) => reward.active'),
