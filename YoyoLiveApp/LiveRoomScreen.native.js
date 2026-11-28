@@ -219,7 +219,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
   return (
     <View style={styles.room}>
-      <View style={styles.roomHeader}>
+      {!cleanView ? <View style={styles.roomHeader}>
         <View style={styles.headerLeft}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="رجوع" style={styles.backButton} onPress={() => onLeave?.()} activeOpacity={0.85}>
             <Text style={styles.backButtonText}>‹</Text>
@@ -238,7 +238,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
-      </View>
+      </View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -271,7 +271,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </Animated.View>
       ) : null}
 
-      {!isCall ? (
+      {!cleanView && !isCall ? (
         <View style={styles.durationBadge}>
           <Text style={styles.durationLabel}>مدة البث</Text>
           <Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text>
@@ -411,8 +411,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
-        <Text style={styles.cleanViewToggleText}>{cleanView ? '⛶' : '⛶'}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+        <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
       {!cleanView ? <TouchableOpacity style={styles.leaveButton} onPress={() => Alert.alert(
