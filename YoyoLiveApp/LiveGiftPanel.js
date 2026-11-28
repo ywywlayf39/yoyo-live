@@ -611,7 +611,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               </View>
             ) : (
               <>
-            <Text style={styles.balance}>رصيدك: 🪙 {balance.toLocaleString('ar-EG')}</Text>
+            <Text style={styles.balance}>رصيدك: 🪙 <Text style={styles.balanceValue}>{Number(balance).toLocaleString('en-US')}</Text></Text>
             <Text style={styles.catalogHint}>اختار هديتك، وحدد العدد، وشوف إجمالي الكوينز قبل الإرسال.</Text>
             {!profileMode && (roomName || voiceRoomId) ? (
               <View style={styles.giftModeRow}>
@@ -628,7 +628,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
                 <Text style={styles.luckySafetyNote}>
-                  نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب. الجائزة الكبرى مضمونة بعد 20 محاولة مدفوعة؛ المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('ar-EG')} محاولة. كل إرسال هدية محظوظة يُحسب محاولة واحدة.
+                  نفس سعر الهدية بالضبط.{"\\n"}المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.{"\\n"}الجائزة الكبرى مضمونة بعد 20 محاولة مدفوعة؛ المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.
                 </Text>
                 {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
                   <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
@@ -679,8 +679,10 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             {!!selectedGift && (
               <View style={styles.footer}>
                 <View style={styles.selectedGiftPreview}>
-                  <View style={styles.previewStage}>
-                    <View style={{ width: 112, height: 112, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 68 }}>{selectedGift.emoji || "🎁"}</Text></View>
+                  <View style={styles.previewWrap}>
+                    <View style={styles.previewStage}>
+                      <Text style={styles.previewEmojiLarge}>{selectedGift.emoji || "🎁"}</Text>
+                    </View>
                     <Text style={styles.previewCaption}>معاينة الهدية</Text>
                   </View>
                 </View>
@@ -717,7 +719,7 @@ const styles = StyleSheet.create({
   liveSoundToggle: { position: 'absolute', left: 16, top: 66, zIndex: 25, elevation: 8, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 18, backgroundColor: 'rgba(36,27,53,0.92)', borderWidth: 1, borderColor: '#6C557D' },
   voiceLiveSoundToggle: { top: undefined, bottom: 134, left: 16, right: undefined, minHeight: 42, paddingVertical: 10, paddingHorizontal: 14 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
-  soundSetting: { alignSelf: 'flex-end', paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, backgroundColor: COLORS.card2, marginBottom: 8 },
+  soundSetting: { alignSelf: 'flex-end', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, backgroundColor: COLORS.card2, marginTop: 10, marginBottom: 12 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 110, elevation: 42 },
   luckyGameButton: { position: 'absolute', right: 16, bottom: 166, backgroundColor: '#286B48', borderWidth: 1, borderColor: '#8FE0A8', borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, zIndex: 110, elevation: 42 },
@@ -727,11 +729,12 @@ const styles = StyleSheet.create({
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   modalOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 30 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: COLORS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 34, maxHeight: '88%', borderWidth: 1, borderColor: '#45375B' },
+  sheet: { backgroundColor: COLORS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 90, maxHeight: '94%', borderWidth: 1, borderColor: '#45375B' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  sheetTitle: { color: COLORS.white, fontSize: 18, fontWeight: '900' },
+  sheetTitle: { color: COLORS.white, fontSize: 18, fontWeight: '900', flex: 1, marginRight: 12, textAlign: 'right' },
   close: { color: COLORS.muted, fontSize: 13 },
-  balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold' },
+  balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold', fontSize: 14 },
+  balanceValue: { color: COLORS.gold, writingDirection: 'ltr', textAlign: 'left', fontVariant: ['tabular-nums'] },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
   giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 6 },
   giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
@@ -755,7 +758,7 @@ const styles = StyleSheet.create({
   giftModeButtonActive: { backgroundColor: '#4A3B65', borderColor: COLORS.gold },
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
   giftModeText: { color: COLORS.white, fontWeight: '900', fontSize: 13 },
-  luckySafetyNote: { color: '#A9DDB2', fontSize: 10, lineHeight: 16, textAlign: 'center', paddingHorizontal: 8 },
+  luckySafetyNote: { color: '#BCE8C4', fontSize: 12, lineHeight: 20, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 7, marginVertical: 5 },
   totalCost: { color: COLORS.gold, textAlign: 'center', fontSize: 13, fontWeight: '900' },
   popularTag: { color: '#FFB86B', fontSize: 9, fontWeight: '900', marginTop: 3 },
   tabs: { gap: 8, paddingBottom: 12 },
@@ -772,17 +775,19 @@ const styles = StyleSheet.create({
   giftEmoji: { fontSize: 32, marginBottom: 4 },
   giftName: { color: COLORS.white, fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: '900', textAlign: 'center', width: '100%' },
   giftPrice: { color: COLORS.gold, fontSize: 11, marginTop: 4 },
-  footer: { marginTop: 12, gap: 10 },
-  selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 116, marginBottom: 2 },
-  previewStage: { width: 136, height: 136, borderRadius: 68, backgroundColor: '#241B35', borderWidth: 2, borderColor: '#8A5BEA', alignItems: 'center', justifyContent: 'center', shadowColor: '#B78BFF', shadowOpacity: 0.45, shadowRadius: 14, elevation: 8 },
+  footer: { marginTop: 12, paddingBottom: 14, gap: 12 },
+  selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 150, marginBottom: 2, overflow: 'visible' },
+  previewWrap: { alignItems: 'center', justifyContent: 'center', gap: 7 },
+  previewStage: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#241B35', borderWidth: 2, borderColor: '#8A5BEA', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#B78BFF', shadowOpacity: 0.45, shadowRadius: 14, elevation: 8 },
+  previewEmojiLarge: { fontSize: 58, textAlign: 'center', includeFontPadding: false },
   selectedPreviewEmoji: { fontSize: 64, textShadowColor: '#F5C451', textShadowRadius: 16 },
   previewEmoji: { fontSize: 48, textShadowColor: '#F5C451', textShadowRadius: 12 },
-  previewCaption: { color: '#BDA7E8', fontSize: 9, fontWeight: '800', marginTop: 2 },
-  quantityRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  quantity: { paddingVertical: 7, paddingHorizontal: 16, borderRadius: 10, backgroundColor: COLORS.card2 },
+  previewCaption: { color: '#E0D1FF', fontSize: 12, fontWeight: '900', marginTop: 1, textAlign: 'center' },
+  quantityRow: { flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center', gap: 9, paddingHorizontal: 2 },
+  quantity: { flex: 1, maxWidth: 58, minHeight: 38, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, backgroundColor: COLORS.card2, alignItems: 'center', justifyContent: 'center' },
   quantityActive: { backgroundColor: '#704078' },
   quantityText: { color: '#fff', fontWeight: 'bold' },
-  sendButton: { backgroundColor: COLORS.pink, borderRadius: 14, padding: 14, alignItems: 'center' },
+  sendButton: { backgroundColor: COLORS.pink, borderRadius: 14, padding: 14, minHeight: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   sendText: { color: '#fff', fontWeight: '900' },
   effectLayer: { position: 'absolute', left: 12, right: 12, top: undefined, bottom: 178, zIndex: 80, alignItems: 'center', justifyContent: 'flex-end' },
   effectGlow: { position: 'absolute', width: 142, height: 142, borderWidth: 3, borderRadius: 71, backgroundColor: 'rgba(170,120,255,0.06)' },
