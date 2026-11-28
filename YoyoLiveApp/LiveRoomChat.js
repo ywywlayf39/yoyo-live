@@ -5,7 +5,7 @@ import ProfileFrame from './ProfileFrame';
 
 const COLORS = { panel: '#191424', panel2: '#241B35', pink: '#F34E9B', gold: '#F5C451', white: '#FFFFFF', muted: '#AAA1B8' };
 
-export default function LiveRoomChat({ roomName, userId }) {
+export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
   const [messages, setMessages] = useState([]);
   const [body, setBody] = useState('');
   const [enabled, setEnabled] = useState(true);
@@ -108,6 +108,7 @@ export default function LiveRoomChat({ roomName, userId }) {
       {enabled ? (
         <View style={styles.composer}>
           <TextInput value={body} onChangeText={setBody} placeholder="اكتب تعليقك..." placeholderTextColor={COLORS.muted} maxLength={240} style={styles.input} editable={!sending} returnKeyType="send" onSubmitEditing={send} />
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="إرسال هدية سريعة" onPress={onQuickGift} style={styles.quickGift}><Text style={styles.quickGiftText}>🎁</Text></TouchableOpacity>
           <TouchableOpacity onPress={send} disabled={!body.trim() || sending} style={styles.send}><Text style={styles.sendText}>{sending ? '...' : 'إرسال'}</Text></TouchableOpacity>
         </View>
       ) : <Text style={styles.closedHint}>صاحب البث أغلق التعليقات مؤقتًا.</Text>}
@@ -116,7 +117,7 @@ export default function LiveRoomChat({ roomName, userId }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 10, right: 168, bottom: 124, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '52%' },
+  wrap: { position: 'absolute', left: 10, right: 10, bottom: 14, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
   header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'flex-start', marginBottom: 6, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
@@ -124,16 +125,18 @@ const styles = StyleSheet.create({
   open: { backgroundColor: '#8655F5' },
   closed: { backgroundColor: '#493078' },
   toggleText: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
-  list: { maxHeight: 142, minHeight: 24 },
+  list: { maxHeight: 126, minHeight: 24, maxWidth: '62%' },
   message: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, gap: 7, backgroundColor: 'rgba(12,9,20,0.48)', borderRadius: 12 },
   messageContent: { flex: 1, minWidth: 0 },
   miniAvatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#30243E' },
   name: { color: '#D9C9FF', fontSize: 11, fontWeight: 'bold' },
   body: { color: COLORS.white, fontSize: 12, flex: 1, lineHeight: 17, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3 },
   
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 5, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 18 },
-  input: { flex: 1, color: COLORS.white, backgroundColor: 'rgba(36,27,53,0.82)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, textAlign: 'right', fontSize: 12, minWidth: 0 },
-  send: { backgroundColor: '#8655F5', borderRadius: 13, paddingHorizontal: 14, paddingVertical: 10, marginLeft: 2, minWidth: 62, alignItems: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, padding: 6, backgroundColor: 'rgba(12,9,20,0.78)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.55)' },
+  input: { flex: 1, color: COLORS.white, backgroundColor: 'rgba(50,40,69,0.96)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, textAlign: 'right', fontSize: 13, minWidth: 0 },
+  quickGift: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#7045A8', borderWidth: 1, borderColor: '#C5A7FF', alignItems: 'center', justifyContent: 'center' },
+  quickGiftText: { fontSize: 20 },
+  send: { backgroundColor: '#8655F5', borderRadius: 13, paddingHorizontal: 16, paddingVertical: 11, marginLeft: 0, minWidth: 66, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   sendText: { color: COLORS.white, fontWeight: 'bold', fontSize: 12 },
   closedHint: { color: COLORS.muted, fontSize: 11, textAlign: 'center', paddingVertical: 8 },
 });
