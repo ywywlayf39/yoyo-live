@@ -468,14 +468,12 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     </View>
   ) : null;
 
-  if (isHost && !voiceRoomId) return <>{liveSoundToggle}{incomingEffect}</>;
-
   return (
     <>
       {liveSoundToggle}
       {incomingEffect}
-      <TouchableOpacity disabled={!receiverId} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && { opacity: 0.45 }]} onPress={() => { setGiftPanelTab('gifts'); setVisible(true); }}>
-        <Text style={styles.openButtonText}>{profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
+      <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
+        <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 المحظوظ' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
       </TouchableOpacity>
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
@@ -486,9 +484,11 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>إغلاق ✕</Text></TouchableOpacity>
             </View>
             <View style={styles.giftSectionTabs}>
-              <TouchableOpacity onPress={() => setGiftPanelTab('gifts')} style={[styles.giftSectionTab, giftPanelTab === 'gifts' && styles.giftSectionTabActive]}>
-                <Text style={styles.giftSectionTabText}>🎁 الهدايا</Text>
-              </TouchableOpacity>
+              {!isHost ? (
+                <TouchableOpacity onPress={() => setGiftPanelTab('gifts')} style={[styles.giftSectionTab, giftPanelTab === 'gifts' && styles.giftSectionTabActive]}>
+                  <Text style={styles.giftSectionTabText}>🎁 الهدايا</Text>
+                </TouchableOpacity>
+              ) : null}
               <TouchableOpacity onPress={() => { setGiftPanelTab('inventory'); loadLuckyInventory(); }} style={[styles.giftSectionTab, giftPanelTab === 'inventory' && styles.giftSectionTabActive]}>
                 <Text style={styles.giftSectionTabText}>🎒 مخزون المحظوظ</Text>
               </TouchableOpacity>
