@@ -98,7 +98,7 @@ export default function App() {
   const [liveRooms, setLiveRooms] = useState([]);
   const [showDiscover, setShowDiscover] = useState(false);
   const [showVoiceRooms, setShowVoiceRooms] = useState(false);
-  const [showReels, setShowReels] = useState(true);
+  const [showReels, setShowReels] = useState(false);
   const [showReferrals, setShowReferrals] = useState(false);
   const [pendingReferralCode, setPendingReferralCode] = useState('');
   const [selectedCall, setSelectedCall] = useState(null);
