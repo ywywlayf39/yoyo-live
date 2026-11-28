@@ -5,6 +5,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
+const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 
