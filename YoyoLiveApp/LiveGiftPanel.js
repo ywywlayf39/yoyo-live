@@ -118,6 +118,13 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [giftMode, setGiftMode] = useState('fixed');
+  const [giftPanelTab, setGiftPanelTab] = useState('gifts');
+  const [luckyInventoryRows, setLuckyInventoryRows] = useState([]);
+  const [luckyRewardCatalog, setLuckyRewardCatalog] = useState([]);
+  const [luckyInventoryLoading, setLuckyInventoryLoading] = useState(false);
+  const [luckyInventoryError, setLuckyInventoryError] = useState('');
+  const [equippingLuckyReward, setEquippingLuckyReward] = useState('');
+
   const [sendNotice, setSendNotice] = useState('');
   const voiceGiftRequestId = useRef(null);
   const [giftFeedReady, setGiftFeedReady] = useState(false);
@@ -156,6 +163,51 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     const { data } = await supabase.from('wallets').select('purchased_coins')
       .eq('user_id', userId).maybeSingle();
     setBalance(Number(data?.purchased_coins || 0));
+  };
+
+  const loadLuckyInventory = async () => {
+    if (!userId) return;
+    setLuckyInventoryLoading(true);
+    setLuckyInventoryError('');
+    try {
+      const [inventoryResult, rewardsResult] = await Promise.all([
+        supabase.from('yoyo_lucky_inventory')
+          .select('reward_id,quantity,updated_at')
+          .eq('user_id', userId)
+          .order('updated_at', { ascending: false }),
+        supabase.from('yoyo_lucky_rewards')
+          .select('id,name,emoji,rarity,rarity_label,reward_type,reward_value'),
+      ]);
+      if (inventoryResult.error) throw inventoryResult.error;
+      if (rewardsResult.error) throw rewardsResult.error;
+      setLuckyInventoryRows(inventoryResult.data || []);
+      setLuckyRewardCatalog(rewardsResult.data || []);
+    } catch (error) {
+      console.warn('YOYO lucky inventory load failed:', error?.message || error);
+      setLuckyInventoryError('تعذر تحميل مخزون المحظوظ. اضغط تحديث وحاول مرة أخرى.');
+    } finally {
+      setLuckyInventoryLoading(false);
+    }
+  };
+
+  const equipLuckyReward = async (reward) => {
+    if (!reward || equippingLuckyReward) return;
+    if (reward.reward_type !== 'profile_frame') {
+      Alert.alert('مقتنى محفوظ', 'الجائزة محفوظة في مخزونك، وسيظهر خيار استخدامها عند دعم هذا النوع من المقتنيات.');
+      return;
+    }
+    setEquippingLuckyReward(reward.id);
+    try {
+      const { error } = await supabase.rpc('yoyo_select_profile_frame', {
+        p_frame_code: reward.reward_value,
+      });
+      if (error) throw error;
+      Alert.alert('تم تفعيل الإطار', 'إطارك المحظوظ أصبح ظاهرًا على صورتك الشخصية.');
+    } catch (error) {
+      Alert.alert('تعذر تفعيل الجائزة', error?.message || 'حاول مرة أخرى.');
+    } finally {
+      setEquippingLuckyReward('');
+    }
   };
 
   useEffect(() => {
@@ -422,7 +474,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     <>
       {liveSoundToggle}
       {incomingEffect}
-      <TouchableOpacity disabled={!receiverId} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && { opacity: 0.45 }]} onPress={() => setVisible(true)}>
+      <TouchableOpacity disabled={!receiverId} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && { opacity: 0.45 }]} onPress={() => { setGiftPanelTab('gifts'); setVisible(true); }}>
         <Text style={styles.openButtonText}>{profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
       </TouchableOpacity>
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
@@ -430,9 +482,49 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>هدايا YOYO LIVE ✨</Text>
+              <Text style={styles.sheetTitle}>{giftPanelTab === 'inventory' ? '🎒 مخزون المحظوظ' : 'هدايا YOYO LIVE ✨'}</Text>
               <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>إغلاق ✕</Text></TouchableOpacity>
             </View>
+            <View style={styles.giftSectionTabs}>
+              <TouchableOpacity onPress={() => setGiftPanelTab('gifts')} style={[styles.giftSectionTab, giftPanelTab === 'gifts' && styles.giftSectionTabActive]}>
+                <Text style={styles.giftSectionTabText}>🎁 الهدايا</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => { setGiftPanelTab('inventory'); loadLuckyInventory(); }} style={[styles.giftSectionTab, giftPanelTab === 'inventory' && styles.giftSectionTabActive]}>
+                <Text style={styles.giftSectionTabText}>🎒 مخزون المحظوظ</Text>
+              </TouchableOpacity>
+            </View>
+            {giftPanelTab === 'inventory' ? (
+              <View style={styles.inventoryArea}>
+                <Text style={styles.inventoryIntro}>الجوائز التي كسبتها من الهدايا المحظوظة محفوظة هنا. لا تمنح كوينز أو نقاط سحب نقدي.</Text>
+                {luckyInventoryLoading ? <ActivityIndicator color={COLORS.gold} size="large" style={{ marginTop: 20 }} /> : (
+                  <>
+                    {!!luckyInventoryError && <TouchableOpacity onPress={loadLuckyInventory} style={styles.inventoryError}><Text style={styles.inventoryErrorText}>{luckyInventoryError} • إعادة المحاولة</Text></TouchableOpacity>}
+                    <ScrollView style={styles.inventoryScroll} showsVerticalScrollIndicator={false}>
+                      {luckyInventoryRows.map((row) => {
+                        const reward = luckyRewardCatalog.find((item) => item.id === row.reward_id);
+                        if (!reward) return null;
+                        return (
+                          <View key={row.reward_id} style={styles.inventoryItem}>
+                            <Text style={styles.inventoryEmoji}>{reward.emoji || '🎁'}</Text>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.inventoryName}>{reward.name}</Text>
+                              <Text style={styles.inventoryMeta}>{reward.rarity_label || reward.rarity || 'جائزة'} • الكمية: {Number(row.quantity || 0).toLocaleString('ar-EG')}</Text>
+                            </View>
+                            {reward.reward_type === 'profile_frame' ? (
+                              <TouchableOpacity disabled={!!equippingLuckyReward} onPress={() => equipLuckyReward(reward)} style={styles.inventoryUse}>
+                                {equippingLuckyReward === reward.id ? <ActivityIndicator color={COLORS.white} size="small" /> : <Text style={styles.inventoryUseText}>استخدام</Text>}
+                              </TouchableOpacity>
+                            ) : <Text style={styles.inventoryOwned}>مملوك ✓</Text>}
+                          </View>
+                        );
+                      })}
+                      {!luckyInventoryRows.length && <Text style={styles.inventoryEmpty}>لسه مفيش جوائز في المخزون. اختار «محظوظ» عند إرسال هدية أثناء البث.</Text>}
+                    </ScrollView>
+                  </>
+                )}
+              </View>
+            ) : (
+              <>
             <Text style={styles.balance}>رصيدك: 🪙 {balance.toLocaleString('ar-EG')}</Text>
             <Text style={styles.catalogHint}>اختار هديتك، وحدد العدد، وشوف إجمالي الكوينز قبل الإرسال.</Text>
             {!profileMode && roomName && !voiceRoomId ? (
@@ -507,6 +599,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
               </View>
             )}
+              </>
+            )}
           </View>
         </View>
       </View> : null}
@@ -534,6 +628,23 @@ const styles = StyleSheet.create({
   balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold' },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
   giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 6 },
+  giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  giftSectionTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: COLORS.card2, alignItems: 'center', borderWidth: 1, borderColor: '#45375B' },
+  giftSectionTabActive: { backgroundColor: '#49305E', borderColor: COLORS.pink },
+  giftSectionTabText: { color: COLORS.white, fontWeight: '900', fontSize: 12 },
+  inventoryArea: { minHeight: 250, maxHeight: 470 },
+  inventoryIntro: { color: COLORS.muted, fontSize: 11, lineHeight: 18, textAlign: 'right', marginBottom: 10 },
+  inventoryScroll: { maxHeight: 390 },
+  inventoryItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, marginBottom: 8, borderRadius: 13, backgroundColor: COLORS.card, borderWidth: 1, borderColor: '#45375B' },
+  inventoryEmoji: { fontSize: 27, width: 38, textAlign: 'center' },
+  inventoryName: { color: COLORS.white, fontWeight: '900', textAlign: 'right' },
+  inventoryMeta: { color: COLORS.muted, fontSize: 10, textAlign: 'right', marginTop: 4 },
+  inventoryUse: { backgroundColor: '#4A315F', borderRadius: 10, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: COLORS.gold },
+  inventoryUseText: { color: COLORS.gold, fontWeight: '900', fontSize: 11 },
+  inventoryOwned: { color: '#9FE0B8', fontSize: 10, fontWeight: '900' },
+  inventoryEmpty: { color: COLORS.muted, textAlign: 'center', lineHeight: 22, padding: 20, backgroundColor: COLORS.card, borderRadius: 12 },
+  inventoryError: { padding: 10, borderRadius: 10, backgroundColor: '#482336', marginBottom: 8 },
+  inventoryErrorText: { color: '#FFD3DE', textAlign: 'center', fontSize: 11, fontWeight: '800' },
   giftModeButton: { minWidth: 112, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center' },
   giftModeButtonActive: { backgroundColor: '#4A3B65', borderColor: COLORS.gold },
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
