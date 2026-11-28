@@ -549,7 +549,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                           </View>
                         );
                       })}
-                      {!luckyInventoryRows.length && <Text style={styles.inventoryEmpty}>لسه مفيش جوائز في المخزون. اختار «محظوظ» عند إرسال هدية أثناء البث.</Text>}
+                      {!luckyInventoryRows.length && <Text style={styles.inventoryEmpty}>لسه مفيش جوائز في المخزون. اختار «هدية محظوظة» عند إرسال هدية أثناء البث.</Text>}
                     </ScrollView>
                   </>
                 )}
