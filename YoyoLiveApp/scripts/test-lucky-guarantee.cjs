@@ -41,3 +41,17 @@ assert.ok(screen.includes('const PAID_COST = 20'),
   'The displayed paid attempt cost must stay aligned with the server-side 20-coin price');
 
 console.log('YOYO LIVE lucky guarantee and reward catalogue regression checks passed.');
+
+assert.ok(liveGifts.includes("paddingBottom: 90") && liveGifts.includes("maxHeight: '94%'"),
+  'The gift sheet must reserve bottom safe-area space and fit the screen');
+assert.ok(liveGifts.includes("writingDirection: 'ltr'") && liveGifts.includes("toLocaleString('en-US')"),
+  'The wallet balance must display digits left-to-right');
+assert.ok(liveGifts.includes('previewEmojiLarge') && liveGifts.includes('previewCaption') && liveGifts.includes('fontSize: 12'),
+  'The gift preview must keep its emoji inside the circle and show a readable caption');
+assert.ok(liveGifts.includes("gap: 9, paddingHorizontal: 2") && liveGifts.includes("maxWidth: 58"),
+  'Gift quantity buttons must have comfortable spacing');
+assert.ok(liveGifts.includes("marginTop: 10, marginBottom: 12") && liveGifts.includes("fontSize: 12, lineHeight: 20"),
+  'The sound toggle and lucky explanation must have readable spacing and typography');
+assert.ok(liveGifts.includes('paddingBottom: 90') && liveGifts.includes('marginRight: 12'),
+  'The send action and sheet title must remain clear of system controls and the close button');
+console.log('YOYO LIVE gift panel layout regression checks passed.');
