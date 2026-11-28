@@ -569,25 +569,27 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               </View>
             ) : null}
             {!profileMode && roomName && !voiceRoomId && giftMode === 'lucky' ? (
-              <Text style={styles.luckySafetyNote}>
-                نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
-              </Text>
-              {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
-                <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
-                  <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
-                  {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).map((reward) => {
-                    const activeRewards = luckyRewardCatalog.filter((item) => item.active && Number(item.weight) > 0);
-                    const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
-                    const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
-                    return (
-                      <View key={reward.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                        <Text style={{ color: COLORS.white, fontSize: 10 }}>{reward.emoji || '🎁'} {reward.name}</Text>
-                        <Text style={{ color: COLORS.gold, fontSize: 10, fontWeight: '900' }}>{chance.toFixed(chance % 1 ? 1 : 0)}%</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
+              <>
+                <Text style={styles.luckySafetyNote}>
+                  نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
+                </Text>
+                {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
+                  <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
+                    <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
+                    {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).map((reward) => {
+                      const activeRewards = luckyRewardCatalog.filter((item) => item.active && Number(item.weight) > 0);
+                      const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+                      const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
+                      return (
+                        <View key={reward.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                          <Text style={{ color: COLORS.white, fontSize: 10 }}>{reward.emoji || '🎁'} {reward.name}</Text>
+                          <Text style={{ color: COLORS.gold, fontSize: 10, fontWeight: '900' }}>{chance.toFixed(chance % 1 ? 1 : 0)}%</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </>
             ) : null}
             <TouchableOpacity style={styles.soundSetting} onPress={toggleGiftSounds}><Text style={styles.soundToggleText}>{soundEnabled ? '🔊 كتم أصوات الهدايا' : '🔇 تشغيل أصوات الهدايا'}</Text></TouchableOpacity>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
