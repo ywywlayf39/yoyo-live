@@ -1,5 +1,6 @@
 name: Build YOYO LIVE Android release APK
 # Rebuild the native app after live-room UI, video framing, and control-layout changes.
+# Rebuild after the fixed/lucky live gift mode integration.
 
 on:
   push:
@@ -8,6 +9,7 @@ on:
       - feature/livekit-live-stream
       - feature/voice-room-seats-gifts
       - feature/premium-store-report-gifts
+      - feature/lucky-fortune
       - fix/live-room-music-exit
     paths:
       - "YoyoLiveApp/**"

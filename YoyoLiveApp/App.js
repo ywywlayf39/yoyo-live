@@ -16,6 +16,7 @@ import ChatScreen from './ChatScreen';
 import InboxScreen from './InboxScreen';
 import FollowScreen from './FollowScreen';
 import LiveGiftPanel from './LiveGiftPanel';
+import LuckyFortuneScreen from './LuckyFortuneScreen';
 import ReelsScreen from './ReelsScreen';
 import ReferralScreen from './ReferralScreen';
 import LiveRoomScreen from './LiveRoomScreen';
@@ -91,6 +92,7 @@ export default function App() {
   const [showFrameStore, setShowFrameStore] = useState(false);
   const [showPackages, setShowPackages] = useState(false);
   const [showVIP, setShowVIP] = useState(false);
+  const [showLuckyFortune, setShowLuckyFortune] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
   const [showMyReports, setShowMyReports] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
@@ -687,6 +689,7 @@ export default function App() {
     setShowVoiceRooms(false);
     setShowPackages(false);
     setShowVIP(false);
+    setShowLuckyFortune(false);
     setShowWallet(false);
     setShowAccount(false);
     setShowAdmin(false);
@@ -708,6 +711,7 @@ export default function App() {
     setShowWallet(false);
     setShowPackages(false);
     setShowVIP(false);
+    setShowLuckyFortune(false);
     setShowAccount(false);
     setShowAdmin(false);
     setShowInbox(false);
@@ -860,6 +864,10 @@ export default function App() {
 
   if (showVIP) {
     return <VIPScreen userId={session.user.id} onBack={() => setShowVIP(false)} />;
+  }
+
+  if (showLuckyFortune) {
+    return <LuckyFortuneScreen userId={session.user.id} onBack={() => setShowLuckyFortune(false)} onOpenPackages={() => { setShowLuckyFortune(false); setShowPackages(true); }} />;
   }
 
   if (showFrameStore) {
@@ -1123,6 +1131,7 @@ export default function App() {
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <TouchableOpacity onPress={() => setShowPackages(true)}><Text style={styles.coins}>🎁 العملات</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setShowVIP(true)}><Text style={styles.coins}>👑 VIP</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => setShowLuckyFortune(true)}><Text style={styles.coins}>🍀 المحظوظة</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setShowWallet(true)}><Text style={styles.coins}>🪙 المحفظة</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setShowFrameStore(true)}><Text style={styles.coins}>💎 إطارات 3D</Text></TouchableOpacity>
           <TouchableOpacity onPress={() => setShowFollowScreen(true)}><Text style={styles.coins}>👥 المتابعة</Text></TouchableOpacity>
