@@ -278,20 +278,23 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         if (!row.lucky_reward) return;
         if (luckyEventIdsRef.current.size > 100) luckyEventIdsRef.current.clear();
         luckyEventIdsRef.current.add(String(row.id));
-        const [{ data: sender }, { data: recipient }] = await Promise.all([
+        const [{ data: sender }, { data: recipient }, { data: gift }] = await Promise.all([
           supabase.from('member_public_profiles').select('display_name').eq('id', row.sender_id).maybeSingle(),
           supabase.from('member_public_profiles').select('display_name').eq('id', row.receiver_id).maybeSingle(),
+          supabase.from('gift_catalog').select('name,emoji,coin_cost,animation_key,sound_key').eq('id', row.gift_id).maybeSingle(),
         ]);
         const win = {
           id: row.id,
-          emoji: row.lucky_reward.emoji || '🍀',
-          name: row.lucky_reward.name || 'مكافأة محظوظة',
+          // Keep the actual sent gift as the main animation; show the lucky prize
+          // in its own banner so viewers see both parts of the same transaction.
+          emoji: gift?.emoji || '🍀',
+          name: gift?.name || 'هدية محظوظة',
           sender: sender?.display_name || 'أحد المتابعين',
           recipient: recipient?.display_name || 'صاحب البث',
-          quantity: 1,
-          coinCost: 0,
-          animationKey: 'star-sparkle',
-          soundKey: 'soft-chime',
+          quantity: row.quantity || 1,
+          coinCost: Number(gift?.coin_cost || 0),
+          animationKey: gift?.animation_key || 'star-sparkle',
+          soundKey: gift?.sound_key || 'soft-chime',
           luckyReward: row.lucky_reward,
         };
         // A lucky result supersedes its pending normal-gift animation.
@@ -529,7 +532,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         </Animated.View>
         <Text style={[styles.effectTitle, { color: tint }]}>{incoming.name}</Text>
         <Text style={styles.effectSubtitle}>
-          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' أرسل إلى ' + (incoming.recipient || 'صاحب البث') + ' وكسب جائزة محظوظة!' : incoming.sender + ' أرسل إلى ' + (incoming.recipient || 'صاحب البث') + ' • ' + incoming.name + (incoming.quantity > 1 ? ' × ' + incoming.quantity : '')}
+          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' أرسل ' + incoming.name + ' إلى ' + (incoming.recipient || 'صاحب البث') + ' وفتح جائزة!' : incoming.sender + ' أرسل إلى ' + (incoming.recipient || 'صاحب البث') + ' • ' + incoming.name + (incoming.quantity > 1 ? ' × ' + incoming.quantity : '')}
         </Text>
         {incoming.luckyReward ? (
           <View style={styles.luckyWinBanner}>
