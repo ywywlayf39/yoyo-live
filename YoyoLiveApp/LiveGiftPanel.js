@@ -261,6 +261,26 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         };
         setGiftQueue((current) => [...current, receivedGift].slice(-12));
       })
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'live_gift_events',
+        filter: 'room_name=eq.' + roomName,
+      }, async ({ new: row }) => {
+        if (!row.lucky_reward) return;
+        const { data: sender } = await supabase.from('member_public_profiles')
+          .select('display_name').eq('id', row.sender_id).maybeSingle();
+        const win = {
+          id: row.id,
+          emoji: row.lucky_reward.emoji || '🍀',
+          name: row.lucky_reward.name || 'مكافأة محظوظة',
+          sender: sender?.display_name || 'أحد المتابعين',
+          quantity: 1,
+          coinCost: 0,
+          animationKey: 'star-sparkle',
+          soundKey: 'soft-chime',
+          luckyReward: row.lucky_reward,
+        };
+        setIncoming((current) => current?.id === row.id ? { ...current, luckyReward: row.lucky_reward } : win);
+      })
       .subscribe((status) => {
         if (active) setGiftFeedReady(status === 'SUBSCRIBED');
       });
@@ -416,11 +436,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     // avoid a blocking system alert over the video. Profile gifts get a small inline confirmation.
     if (profileMode) setSendNotice('تم إرسال ' + selectedGift.name + ' بنجاح 🎁');
     if (giftMode === 'lucky' && luckyReward) {
-      Alert.alert(
-        '🎉 هديتك المحظوظة',
-        (luckyReward.emoji || '✨') + ' ' + luckyReward.name + '\n' +
-          'مكافأة تجميلية أضيفت لحقيبتك. الهدية للمضيف اتسجلت بسعرها المعتاد ونصيبه المعتاد.'
-      );
+      setSendNotice('🎉 مبروك! كسبت ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name + ' — اتضافت لمخزونك');
+      await loadLuckyInventory();
     }
   };
 
@@ -459,8 +476,15 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         </Animated.View>
         <Text style={[styles.effectTitle, { color: tint }]}>{incoming.name}</Text>
         <Text style={styles.effectSubtitle}>
-          {incoming.sender} أرسل الهدية {incoming.quantity > 1 ? '× ' + incoming.quantity : ''}
+          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' كسب جائزة محظوظة!' : incoming.sender + ' أرسل الهدية ' + (incoming.quantity > 1 ? '× ' + incoming.quantity : '')}
         </Text>
+        {incoming.luckyReward ? (
+          <View style={styles.luckyWinBanner}>
+            <Text style={styles.luckyWinTitle}>🎉 مبروك! المحظوظ كسب</Text>
+            <Text style={styles.luckyWinReward}>{incoming.luckyReward.emoji || '✨'} {incoming.luckyReward.name}</Text>
+            <Text style={styles.luckyWinRarity}>{incoming.luckyReward.rarity_label || incoming.luckyReward.rarity || 'جائزة مميزة'}</Text>
+          </View>
+        ) : null}
         {incoming.coinCost >= 100000 ? (
           <Text style={[styles.valueLabel, { color: tint }]}> {incoming.coinCost.toLocaleString('ar-EG')} عملة </Text>
         ) : null}
@@ -688,5 +712,9 @@ const styles = StyleSheet.create({
   megaEmoji: { fontSize: 104 },
   effectTitle: { fontSize: 16, fontWeight: '900', marginTop: 2, textAlign: 'center' },
   effectSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 3, textAlign: 'center' },
+  luckyWinBanner: { width: '100%', marginTop: 9, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(87,61,25,0.76)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
+  luckyWinTitle: { color: '#FFE6A6', fontSize: 11, fontWeight: '900' },
+  luckyWinReward: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginTop: 3, textAlign: 'center' },
+  luckyWinRarity: { color: '#F5C451', fontSize: 10, fontWeight: '800', marginTop: 2 },
   valueLabel: { fontSize: 17, fontWeight: '900', marginTop: 10 },
 });
