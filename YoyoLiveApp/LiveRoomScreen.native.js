@@ -62,6 +62,27 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   useEffect(() => {
     if (isCall || !roomName) return undefined;
     let active = true;
+    const seenEntryIds = new Set();
+    const showEntry = (entry) => {
+      if (!active || !entry) return;
+      const eventId = String(entry.id || entry.created_at || entry.viewer_id || '');
+      if (eventId && seenEntryIds.has(eventId)) return;
+      if (eventId) seenEntryIds.add(eventId);
+      if (seenEntryIds.size > 40) seenEntryIds.clear();
+      setEntryAnnouncement(entry);
+      if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+      entryTimeoutRef.current = setTimeout(() => {
+        if (active) setEntryAnnouncement(null);
+      }, 5200);
+      if (entry.is_vip) {
+        entryPulse.setValue(0);
+        Animated.sequence([
+          Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+          Animated.timing(entryPulse, { toValue: 0, duration: 520, useNativeDriver: true }),
+          Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]).start();
+      }
+    };
     const channel = supabase
       .channel('live-entry-announcements-' + roomName)
       .on('postgres_changes', {
@@ -69,24 +90,26 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         schema: 'public',
         table: 'live_room_entry_events',
         filter: 'room_name=eq.' + roomName,
-      }, (payload) => {
-        const entry = payload.new;
-        if (!active || !entry || entry.viewer_id === userId) return;
-        setEntryAnnouncement(entry);
-        if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
-        entryTimeoutRef.current = setTimeout(() => {
-          if (active) setEntryAnnouncement(null);
-        }, 5200);
-        if (entry.is_vip) {
-          entryPulse.setValue(0);
-          Animated.sequence([
-            Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
-            Animated.timing(entryPulse, { toValue: 0, duration: 520, useNativeDriver: true }),
-            Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
-          ]).start();
-        }
-      })
+      }, (payload) => showEntry(payload.new))
       .subscribe();
+
+    // The viewer heartbeat can complete before LiveKit finishes connecting and
+    // this Realtime listener mounts. Recover this member's own fresh entry.
+    if (userId) {
+      const recentSince = new Date(Date.now() - 45000).toISOString();
+      supabase.from('live_room_entry_events')
+        .select('id,room_name,viewer_id,display_name,avatar_url,is_vip,entry_effect,created_at')
+        .eq('room_name', roomName)
+        .eq('viewer_id', userId)
+        .gte('created_at', recentSince)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .then(({ data, error: lookupError }) => {
+          if (active && !lookupError && data) showEntry(data);
+          if (lookupError) console.warn('YOYO LIVE own entry recovery failed:', lookupError.message);
+        });
+    }
 
     return () => {
       active = false;
