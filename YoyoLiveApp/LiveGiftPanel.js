@@ -123,6 +123,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [luckyRewardCatalog, setLuckyRewardCatalog] = useState([]);
   const [luckyInventoryLoading, setLuckyInventoryLoading] = useState(false);
   const [luckyInventoryError, setLuckyInventoryError] = useState('');
+  const [luckyGuaranteeRemaining, setLuckyGuaranteeRemaining] = useState(20);
   const [equippingLuckyReward, setEquippingLuckyReward] = useState('');
 
   const [sendNotice, setSendNotice] = useState('');
@@ -170,18 +171,20 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     setLuckyInventoryLoading(true);
     setLuckyInventoryError('');
     try {
-      const [inventoryResult, rewardsResult] = await Promise.all([
+      const [inventoryResult, rewardsResult, statusResult] = await Promise.all([
         supabase.from('yoyo_lucky_inventory')
           .select('reward_id,quantity,updated_at')
           .eq('user_id', userId)
           .order('updated_at', { ascending: false }),
         supabase.from('yoyo_lucky_rewards')
           .select('id,name,emoji,rarity,rarity_label,reward_type,reward_value,weight,active'),
+        supabase.rpc('yoyo_lucky_status'),
       ]);
       if (inventoryResult.error) throw inventoryResult.error;
       if (rewardsResult.error) throw rewardsResult.error;
       setLuckyInventoryRows(inventoryResult.data || []);
       setLuckyRewardCatalog(rewardsResult.data || []);
+      if (!statusResult.error) setLuckyGuaranteeRemaining(Math.max(0, Number(statusResult.data?.paid_attempts_until_guarantee ?? 20)));
     } catch (error) {
       console.warn('YOYO lucky inventory load failed:', error?.message || error);
       setLuckyInventoryError('تعذر تحميل مخزون المحظوظ. اضغط تحديث وحاول مرة أخرى.');
@@ -408,6 +411,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     setSending(true);
     let error = null;
     let luckyReward = null;
+    let luckyGuaranteed = false;
     if (voiceRoomId && giftMode === 'lucky') {
       const result = await supabase.rpc('send_voice_room_lucky_gift', {
         p_room_id: voiceRoomId,
@@ -418,6 +422,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       });
       error = result.error;
       luckyReward = result.data?.reward || null;
+      luckyGuaranteed = Boolean(result.data?.guaranteed || result.data?.reward?.guaranteed);
     } else if (voiceRoomId) {
       const result = await supabase.rpc('send_voice_room_gift', {
         p_room_id: voiceRoomId,
@@ -443,6 +448,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       });
       error = result.error;
       luckyReward = result.data?.reward || null;
+      luckyGuaranteed = Boolean(result.data?.guaranteed || result.data?.reward?.guaranteed);
     } else {
       const result = await supabase.rpc('send_live_gift', {
         p_receiver_id: receiverId,
@@ -464,7 +470,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     // avoid a blocking system alert over the video. Profile gifts get a small inline confirmation.
     if (profileMode) setSendNotice('تم إرسال ' + selectedGift.name + ' بنجاح 🎁');
     if (giftMode === 'lucky' && luckyReward) {
-      setSendNotice('🎉 مبروك! كسبت ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name + ' — اتضافت لمخزونك');
+      setSendNotice(luckyGuaranteed
+        ? '👑 مبروك! وصلت لك الجائزة الكبرى المضمونة: ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name
+        : '🎉 مبروك! كسبت ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name + ' — اتضافت لمخزونك');
       await loadLuckyInventory();
     }
   };
@@ -509,6 +517,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         {incoming.luckyReward ? (
           <View style={styles.luckyWinBanner}>
             <Text style={styles.luckyWinTitle}>🎉 مبروك! المحظوظ كسب</Text>
+            {incoming.luckyReward.guaranteed ? <Text style={styles.luckyGuaranteedLabel}>👑 الجائزة الكبرى المضمونة</Text> : null}
             <Text style={styles.luckyWinReward}>{incoming.luckyReward.emoji || '✨'} {incoming.luckyReward.name}</Text>
             <Text style={styles.luckyWinRarity}>{incoming.luckyReward.rarity_label || incoming.luckyReward.rarity || 'جائزة مميزة'}</Text>
           </View>
@@ -599,7 +608,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
                 <Text style={styles.luckySafetyNote}>
-                  نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
+                  نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب. الجائزة الكبرى مضمونة بعد 20 محاولة مدفوعة؛ المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('ar-EG')} محاولة. كل إرسال هدية محظوظة يُحسب محاولة واحدة.
                 </Text>
                 {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
                   <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
@@ -767,6 +776,7 @@ const styles = StyleSheet.create({
   effectSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 3, textAlign: 'center' },
   luckyWinBanner: { width: '100%', marginTop: 9, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(87,61,25,0.76)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
   luckyWinTitle: { color: '#FFE6A6', fontSize: 11, fontWeight: '900' },
+  luckyGuaranteedLabel: { color: '#F5C451', fontSize: 12, fontWeight: '900', marginTop: 3 },
   luckyWinReward: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginTop: 3, textAlign: 'center' },
   luckyWinRarity: { color: '#F5C451', fontSize: 10, fontWeight: '800', marginTop: 2 },
   valueLabel: { fontSize: 17, fontWeight: '900', marginTop: 10 },
