@@ -10,6 +10,7 @@ on:
       - feature/voice-room-seats-gifts
       - feature/premium-store-report-gifts
       - feature/lucky-fortune
+      - fix/discover-live-start-and-lucky-inventory
       - fix/live-room-music-exit
     paths:
       - "YoyoLiveApp/**"
