@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Alert,
   Modal,
   Image,
@@ -52,7 +53,47 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
+  const [entryAnnouncement, setEntryAnnouncement] = useState(null);
+  const entryTimeoutRef = useRef(null);
+  const entryPulse = useRef(new Animated.Value(0)).current;
+  const vipEntryScale = entryPulse.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] });
   const showStandby = isHost ? isStandby : roomStandby;
+
+  useEffect(() => {
+    if (isCall || !roomName) return undefined;
+    let active = true;
+    const channel = supabase
+      .channel('live-entry-announcements-' + roomName)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'live_room_entry_events',
+        filter: 'room_name=eq.' + roomName,
+      }, (payload) => {
+        const entry = payload.new;
+        if (!active || !entry || entry.viewer_id === userId) return;
+        setEntryAnnouncement(entry);
+        if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+        entryTimeoutRef.current = setTimeout(() => {
+          if (active) setEntryAnnouncement(null);
+        }, 5200);
+        if (entry.is_vip) {
+          entryPulse.setValue(0);
+          Animated.sequence([
+            Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+            Animated.timing(entryPulse, { toValue: 0, duration: 520, useNativeDriver: true }),
+            Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+          ]).start();
+        }
+      })
+      .subscribe();
+
+    return () => {
+      active = false;
+      if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [roomName, isCall, userId, entryPulse]);
 
   useEffect(() => {
     if (isCall || !roomName) return undefined;
@@ -145,6 +186,38 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'أنت تشاهد البث المباشر'}</Text>
         </View>
       </View>
+      {entryAnnouncement ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.entryBanner,
+            entryAnnouncement.is_vip && styles.entryBannerVip,
+            entryAnnouncement.is_vip ? { transform: [{ scale: vipEntryScale }] } : null,
+          ]}
+        >
+          {entryAnnouncement.avatar_url ? (
+            <Image source={{ uri: entryAnnouncement.avatar_url }} style={styles.entryAvatar} />
+          ) : (
+            <View style={styles.entryAvatarFallback}>
+              <Text style={styles.entryAvatarEmoji}>{entryAnnouncement.is_vip ? '👑' : '👋'}</Text>
+            </View>
+          )}
+          <View style={styles.entryTextWrap}>
+            <Text numberOfLines={1} style={styles.entryTitle}>
+              {entryAnnouncement.display_name || 'عضو YOYO'} دخل البث
+            </Text>
+            {entryAnnouncement.is_vip ? (
+              <Text numberOfLines={1} style={styles.entryVipText}>
+                👑 دخول VIP ملكي ✨ {entryAnnouncement.entry_effect ? '• تأثير مميز' : ''}
+              </Text>
+            ) : (
+              <Text style={styles.entrySubtitle}>أهلاً بيك في YOYO LIVE</Text>
+            )}
+          </View>
+          {entryAnnouncement.is_vip ? <Text style={styles.entryCrown}>👑</Text> : null}
+        </Animated.View>
+      ) : null}
+
       {!isCall ? (
         <View style={styles.durationBadge}>
           <Text style={styles.durationLabel}>مدة البث</Text>
@@ -656,6 +729,16 @@ const styles = StyleSheet.create({
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '62%' },
   hostName: { color: '#FFFFFF', fontSize: 17, fontWeight: 'bold', textAlign: 'right', lineHeight: 22 },
   roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
+  entryBanner: { position: 'absolute', top: 66, left: 18, right: 18, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
+  entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+  entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
+  entryAvatarFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center' },
+  entryAvatarEmoji: { fontSize: 18 },
+  entryTextWrap: { flex: 1, alignItems: 'flex-end' },
+  entryTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right' },
+  entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
+  entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
+  entryCrown: { fontSize: 20 },
   durationBadge: { position: 'absolute', top: 106, left: 62, zIndex: 125, elevation: 40, minWidth: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.97)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11 },
   durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '700', marginBottom: 2 },
   durationText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
