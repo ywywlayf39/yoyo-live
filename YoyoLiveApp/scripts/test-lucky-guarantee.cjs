@@ -29,6 +29,10 @@ assert.ok(sharedMigration.includes('pg_advisory_xact_lock(hashtext(p_user_id::te
   'All lucky modes must share one serialized guarantee counter and return the guaranteed-win flag');
 assert.ok(liveGifts.includes('luckyGuaranteeRemaining') && liveGifts.includes('incoming.luckyReward.guaranteed'),
   'Live and voice gift screens must display the shared guarantee and announce the grand prize');
+assert.ok(liveGifts.includes('luckyEventIdsRef.current.has(String(row.id))'),
+  'Lucky gift INSERT and UPDATE Realtime events must not create duplicate animations');
+assert.ok(liveGifts.includes("select('display_name').eq('id', row.receiver_id)") && liveGifts.includes("incoming.recipient || 'صاحب البث'"),
+  'The live gift animation must identify both the sender and the recipient for every viewer');
 assert.ok(screen.includes('العداد مشترك بين البوابة والهدايا المحظوظة'),
   'The portal must explain that live and voice lucky gifts count toward the same guarantee');
 assert.ok(screen.includes('const PAID_COST = 20'),
