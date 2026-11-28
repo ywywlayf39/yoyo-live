@@ -54,6 +54,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [cleanView, setCleanView] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [quickGiftSignal, setQuickGiftSignal] = useState(0);
+  const likeChannelRef = useRef(null);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
   const [entryAnnouncement, setEntryAnnouncement] = useState(null);
@@ -67,13 +68,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     const channel = supabase.channel('live-room-likes-' + roomName, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'like' }, () => setLikesCount((count) => count + 1))
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    likeChannelRef.current = channel;
+    return () => { likeChannelRef.current = null; supabase.removeChannel(channel); };
   }, [roomName, isCall]);
 
   const sendLike = async () => {
     setLikesCount((count) => count + 1);
     try {
-      await supabase.channel('live-room-likes-' + roomName).send({ type: 'broadcast', event: 'like', payload: { at: Date.now() } });
+      await likeChannelRef.current?.send({ type: 'broadcast', event: 'like', payload: { at: Date.now() } });
     } catch (likeError) {
       console.warn('YOYO LIVE like broadcast failed:', likeError?.message || likeError);
     }
