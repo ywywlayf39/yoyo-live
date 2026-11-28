@@ -1064,7 +1064,7 @@ export default function App() {
     );
   }
 
-  const startLive = async () => {
+  async function startLive() {
     const userId = session?.user?.id;
     if (!userId) {
       Alert.alert('تسجيل الدخول مطلوب', 'سجّل الدخول أولاً لبدء البث.');
@@ -1135,7 +1135,7 @@ export default function App() {
     } finally {
       setStartingLive(false);
     }
-  };
+  }
 
                                                                                                                                                                                                                                                                                                                                                     return (
                                                                                                                                                                                                                                                                                                                                                         <SafeAreaView style={[styles.container, Platform.OS === 'android' && { paddingTop: StatusBar.currentHeight || 24 }]}>
