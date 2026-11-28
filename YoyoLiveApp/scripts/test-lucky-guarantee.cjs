@@ -5,6 +5,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const screen = fs.readFileSync(path.join(root, 'LuckyFortuneScreen.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128210000_lucky_guarantee_20_and_rewards.sql'), 'utf8');
+const sharedMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128213000_shared_lucky_guarantee_live_and_voice.sql'), 'utf8');
+const liveGifts = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 
 assert.ok(migration.includes("v_force_guarantee := v_paid_since_mythic >= 19"),
   'The 20th paid attempt after the last mythic prize must guarantee the grand prize');
@@ -21,6 +23,14 @@ assert.ok(screen.includes('متبقي {fmt(status?.paid_attempts_until_guarantee
   'The lucky screen must display the guarantee progress');
 assert.ok(screen.includes('lastReward.guaranteed') && screen.includes('الجائزة الكبرى المضمونة'),
   'The screen must visibly announce a guaranteed grand-prize win');
+assert.ok(sharedMigration.includes('private.yoyo_award_lucky_reward') && sharedMigration.includes('private.send_live_lucky_gift_impl') && sharedMigration.includes('private.send_voice_room_lucky_gift_impl'),
+  'Live and voice lucky gifts must use the same 20-attempt guarantee helper');
+assert.ok(sharedMigration.includes('pg_advisory_xact_lock(hashtext(p_user_id::text), 99173)') && sharedMigration.includes("'guaranteed',v_force_guarantee"),
+  'All lucky modes must share one serialized guarantee counter and return the guaranteed-win flag');
+assert.ok(liveGifts.includes('luckyGuaranteeRemaining') && liveGifts.includes('incoming.luckyReward.guaranteed'),
+  'Live and voice gift screens must display the shared guarantee and announce the grand prize');
+assert.ok(screen.includes('العداد مشترك بين البوابة والهدايا المحظوظة'),
+  'The portal must explain that live and voice lucky gifts count toward the same guarantee');
 assert.ok(screen.includes('const PAID_COST = 20'),
   'The displayed paid attempt cost must stay aligned with the server-side 20-coin price');
 
