@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Easing, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { supabase } from './supabase';
 
 const C = { bg: '#0B0912', card: '#191424', card2: '#241B35', purple: '#8655F5', pink: '#F34E9B', gold: '#F5C451', white: '#FFFFFF', muted: '#AAA1B8', border: '#3B304B' };
@@ -18,6 +18,7 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
   const [loading, setLoading] = useState(true);
   const [spinning, setSpinning] = useState(false);
   const [lastReward, setLastReward] = useState(null);
+  const wheelRotation = useRef(new Animated.Value(0)).current;
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -53,15 +54,19 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
     }
     setSpinning(true);
     setLastReward(null);
+    wheelRotation.setValue(0);
+    Animated.timing(wheelRotation, { toValue: 1, duration: 2200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     try {
       const { data, error: spinError } = await supabase.rpc('yoyo_lucky_spin', { p_paid: paid });
       if (spinError) throw spinError;
       if (!data?.success || !data?.reward) throw new Error(data?.message || 'لم تكتمل المحاولة.');
       setLastReward(data.reward);
+      wheelRotation.stopAnimation();
       setStatus(current => ({ ...(current || {}), coins_balance: data.coins_balance, free_attempts_remaining: data.free_attempts_remaining }));
       await load();
       Alert.alert('مبروك! 🎉', 'كسبت ' + (data.reward.emoji || '🎁') + ' ' + (data.reward.name || 'هدية جديدة') + '\nالجائزة محفوظة في سجل المحظوظة داخل التطبيق.');
     } catch (e) {
+      wheelRotation.stopAnimation();
       Alert.alert('تعذر تشغيل المحظوظة', e?.message || 'حاول مرة أخرى بعد قليل.');
       await load();
     } finally {
@@ -80,7 +85,7 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
           <Text style={styles.heroEyebrow}>YOYO LIVE • LUCKY CLUB</Text>
           <Text style={styles.heroTitle}>الحظ ممكن يبتسم لك النهارده! 🍀</Text>
           <Text style={styles.heroText}>لف واكسب إطارات وألقاب وشارات وعناصر مميزة لحسابك.</Text>
-          <View style={styles.wheel}><Text style={styles.wheelEmoji}>🎁</Text><Text style={styles.wheelCaption}>LUCKY SPIN</Text></View>
+          <Animated.View style={[styles.wheel, { transform: [{ rotate: wheelRotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '1440deg'] }) }] }]}><Text style={styles.wheelEmoji}>🎁</Text><Text style={styles.wheelCaption}>LUCKY SPIN</Text></Animated.View>
           <Text style={styles.balance}>رصيدك: 🪙 {Number(status?.coins_balance || 0).toLocaleString('ar-EG')} كوينز</Text>
           <View style={styles.actions}>
             <TouchableOpacity disabled={loading || spinning || Number(status?.free_attempts_remaining || 0) < 1} onPress={() => spin(false)} style={[styles.freeButton, (loading || spinning || Number(status?.free_attempts_remaining || 0) < 1) && styles.disabled]}>
