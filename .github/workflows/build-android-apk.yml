@@ -11,6 +11,7 @@ on:
       - feature/premium-store-report-gifts
       - feature/lucky-fortune
       - fix/discover-live-start-and-lucky-inventory
+      - feature/lucky-guarantee-20
       - fix/live-room-music-exit
     paths:
       - "YoyoLiveApp/**"
