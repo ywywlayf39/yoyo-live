@@ -9,12 +9,14 @@ const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8'
 const giftMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128192000_normalize_live_gift_catalog_names.sql'), 'utf8');
 const hostMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128193000_announce_live_host_entry.sql'), 'utf8');
 
-assert.ok(gifts.includes("import LuckyFortuneScreen from './LuckyFortuneScreen';"),
-  'The live gift panel must embed the actual Lucky Fortune game screen');
-assert.ok(gifts.includes('accessibilityLabel="فتح لعبة المحظوظ"') && gifts.includes('🍀 لعبة المحظوظ'),
-  'A dedicated, visible Lucky Fortune game action must be present in live rooms');
-assert.ok(gifts.includes('<Modal visible={luckyGameVisible}') && gifts.includes('<LuckyFortuneScreen'),
-  'The live-room lucky action must open the real game in a full-screen modal');
+assert.ok(!gifts.includes("import LuckyFortuneScreen from './LuckyFortuneScreen';") && !gifts.includes('لعبة المحظوظ'),
+  'Lucky gifts must not open the unrelated standalone fortune portal');
+assert.ok(gifts.includes('accessibilityLabel="فتح الهدايا المحظوظة"') && gifts.includes('🍀 الهدايا المحظوظة'),
+  'A dedicated live lucky-gifts action must open the lucky gift sending flow');
+assert.ok(gifts.includes("supabase.rpc('send_live_lucky_gift'") && gifts.includes('فرص الجوائز قبل الإرسال'),
+  'Lucky gift sends must use the secure lucky-gift RPC and show reward odds before sending');
+assert.ok(gifts.includes("weight,active") && gifts.includes('luckyRewardCatalog.filter((reward) => reward.active'),
+  'Lucky gift odds must be based on active weighted rewards from the database');
 assert.match(gifts, /openButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
   'The gift/inventory action must render above the live chat layer');
 assert.match(gifts, /luckyGameButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
@@ -39,4 +41,4 @@ assert.ok(hostMigration.includes('private.yoyo_live_host_entry_announcement_impl
   hostMigration.includes('grant execute on function public.yoyo_live_host_entry_announcement(text) to authenticated'),
   'Host entry publishing must use a private SECURITY DEFINER implementation behind an authenticated RPC');
 
-console.log('YOYO LIVE lucky game, action rail, gift labels, and live-entry regression checks passed.');
+console.log('YOYO LIVE lucky gifts, reward odds, action rail, gift labels, and live-entry regression checks passed.');
