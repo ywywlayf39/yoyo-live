@@ -799,7 +799,7 @@ const styles = StyleSheet.create({
   quantityText: { color: '#fff', fontWeight: 'bold' },
   sendButton: { backgroundColor: COLORS.pink, borderRadius: 14, padding: 14, minHeight: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   sendText: { color: '#fff', fontWeight: '900' },
-  effectLayer: { position: 'absolute', left: 12, right: 12, top: undefined, bottom: 178, zIndex: 80, alignItems: 'center', justifyContent: 'flex-end' },
+  effectLayer: { position: 'absolute', left: 12, right: 12, top: '38%', bottom: undefined, zIndex: 80, alignItems: 'center', justifyContent: 'center' },
   effectGlow: { position: 'absolute', width: 142, height: 142, borderWidth: 3, borderRadius: 71, backgroundColor: 'rgba(170,120,255,0.06)' },
   effectCard: { width: 224, maxWidth: '78%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,8,23,0.78)', borderWidth: 1.5, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 12, elevation: 12, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
   particleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18, marginBottom: 4 },
