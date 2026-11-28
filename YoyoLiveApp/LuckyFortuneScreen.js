@@ -4,12 +4,12 @@ import { supabase } from './supabase';
 
 const C = { bg: '#0B0912', card: '#191424', card2: '#241B35', purple: '#8655F5', pink: '#F34E9B', gold: '#F5C451', white: '#FFFFFF', muted: '#AAA1B8', border: '#3B304B' };
 const PAID_COST = 20;
-const RARITIES = [
-  { id: 'common', label: 'عادي', color: '#A9A1B5', odds: '40%' },
-  { id: 'rare', label: 'نادر', color: '#55B9F2', odds: '30%' },
-  { id: 'epic', label: 'ملحمي', color: '#B58AFF', odds: '18%' },
-  { id: 'legendary', label: 'أسطوري', color: '#F5C451', odds: '9%' },
-  { id: 'mythic', label: 'خرافي', color: '#F34E9B', odds: '3%' },
+const REWARD_ODDS = [
+  { id: 'sparkle_badge', label: 'شارة بريق', color: '#A9A1B5', odds: '40%' },
+  { id: 'pink_heart', label: 'ملصق قلب وردي', color: '#55B9F2', odds: '30%' },
+  { id: 'blue_frame', label: 'إطار VIP الجليدي', color: '#B58AFF', odds: '18%' },
+  { id: 'star_title', label: 'لقب نجم الحظ', color: '#F5C451', odds: '9%' },
+  { id: 'royal_crown', label: 'إطار VIP الوردي', color: '#F34E9B', odds: '3%' },
 ];
 
 export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
@@ -105,10 +105,10 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
 
         {lastReward && <View style={styles.winCard}><Text style={styles.winTitle}>آخر جائزة فزت بها</Text><Text style={styles.winEmoji}>{lastReward.emoji || '🎁'}</Text><Text style={styles.winName}>{lastReward.name}</Text><Text style={styles.winRarity}>{lastReward.rarity_label || lastReward.rarity || 'جائزة'}</Text></View>}
 
-        <Text style={styles.sectionTitle}>فرص الفوز المعلنة</Text>
+        <Text style={styles.sectionTitle}>احتمال الحصول على كل جائزة</Text>
         <View style={styles.oddsCard}>
-          {RARITIES.map(item => <View key={item.id} style={styles.oddsRow}><Text style={[styles.oddsValue, { color: item.color }]}>{item.odds}</Text><Text style={styles.oddsLabel}>{item.label}</Text></View>)}
-          <Text style={styles.disclaimer}>النسب موضحة قبل اللعب. الجوائز عناصر داخل YOYO LIVE ولا تتحول إلى رصيد سحب نقدي.</Text>
+          {REWARD_ODDS.map(item => <View key={item.id} style={styles.oddsRow}><Text style={[styles.oddsValue, { color: item.color }]}>{item.odds}</Text><Text style={styles.oddsLabel}>{item.label}</Text></View>)}
+          <Text style={styles.disclaimer}>المحاولة الإضافية تكلف 20 كوينز. الاحتمالات تخص كل محاولة وتُعرض قبل اللعب. الجوائز عناصر تجميلية داخل YOYO LIVE ولا تتحول إلى نقاط أو رصيد سحب نقدي.</Text>
         </View>
 
         <Text style={styles.sectionTitle}>سجل جوائزك</Text>
