@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, ScrollView, StyleSheet, Text,
+  ActivityIndicator, Alert, Animated, Modal, ScrollView, StyleSheet, Text,
   TouchableOpacity, Vibration, View,
 } from 'react-native';
 import { supabase } from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer } from 'expo-audio';
 import { GIFT_SOUND_ASSETS } from './giftSoundPlayers';
+import LuckyFortuneScreen from './LuckyFortuneScreen';
 
 
 const giftSoundPlayers = {};
@@ -109,6 +110,7 @@ function effectFor(gift) {
 
 export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false }) {
   const [visible, setVisible] = useState(false);
+  const [luckyGameVisible, setLuckyGameVisible] = useState(false);
   const [gifts, setGifts] = useState([]);
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
   const [selectedCategory, setSelectedCategory] = useState('top');
@@ -497,8 +499,13 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       {liveSoundToggle}
       {incomingEffect}
       <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
-        <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 المحظوظ' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
+        <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
       </TouchableOpacity>
+      {!profileMode && roomName && !voiceRoomId ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح لعبة المحظوظ" style={styles.luckyGameButton} onPress={() => setLuckyGameVisible(true)} activeOpacity={0.88}>
+          <Text style={styles.openButtonText}>🍀 لعبة المحظوظ</Text>
+        </TouchableOpacity>
+      ) : null}
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
         <View style={styles.backdrop}>
@@ -559,7 +566,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setGiftMode('lucky')}
                   style={[styles.giftModeButton, giftMode === 'lucky' && styles.giftModeLuckyActive]}>
-                  <Text style={styles.giftModeText}>🍀 محظوظ</Text>
+                  <Text style={styles.giftModeText}>🍀 هدية محظوظة</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -628,6 +635,13 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           </View>
         </View>
       </View> : null}
+      <Modal visible={luckyGameVisible} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setLuckyGameVisible(false)}>
+        <LuckyFortuneScreen
+          userId={userId}
+          onBack={() => setLuckyGameVisible(false)}
+          onOpenPackages={() => { setLuckyGameVisible(false); onOpenPackages?.(); }}
+        />
+      </Modal>
     </>
   );
 }
@@ -639,7 +653,8 @@ const styles = StyleSheet.create({
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'flex-end', paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, backgroundColor: COLORS.card2, marginBottom: 8 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 20, elevation: 8 },
+  openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 110, elevation: 42 },
+  luckyGameButton: { position: 'absolute', right: 16, bottom: 166, backgroundColor: '#286B48', borderWidth: 1, borderColor: '#8FE0A8', borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, zIndex: 110, elevation: 42 }, 
   openButtonText: { color: '#fff', fontWeight: '900', fontSize: 15 },
   sendNotice: { position: 'absolute', right: 16, bottom: 164, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
