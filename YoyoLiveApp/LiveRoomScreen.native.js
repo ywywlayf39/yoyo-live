@@ -24,7 +24,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useKeepAwake } from 'expo-keep-awake';
 import { supabase } from './supabase';
 import LiveGiftPanel from './LiveGiftPanel';
-import LiveLuckyWheel from './LiveLuckyWheel';
 import LiveBattlePanel from './LiveBattlePanel';
 import LiveMusicLibrary from './LiveMusicLibrary';
 import LiveMusicSync from './LiveMusicSync';
@@ -300,7 +299,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} /> : null}
-      {!isCall && userId && roomName ? <LiveLuckyWheel userId={userId} roomName={roomName} receiverId={receiverId} onOpenPackages={onOpenPackages} isHost={isHost} /> : null}
 
       <Modal visible={reportDialogVisible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setReportDialogVisible(false)}>
         <View style={styles.reportModalOverlay}>
