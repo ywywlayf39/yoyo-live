@@ -96,7 +96,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     // The viewer heartbeat can complete before LiveKit finishes connecting and
     // this Realtime listener mounts. Recover this member's own fresh entry.
     if (userId) {
-      const recentSince = new Date(Date.now() - 45000).toISOString();
+      const recentSince = new Date(Date.now() - 120000).toISOString();
       supabase.from('live_room_entry_events')
         .select('id,room_name,viewer_id,display_name,avatar_url,is_vip,entry_effect,created_at')
         .eq('room_name', roomName)
