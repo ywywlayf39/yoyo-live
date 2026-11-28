@@ -33,6 +33,8 @@ assert.ok(liveGifts.includes('luckyEventIdsRef.current.has(String(row.id))'),
   'Lucky gift INSERT and UPDATE Realtime events must not create duplicate animations');
 assert.ok(liveGifts.includes("select('display_name').eq('id', row.receiver_id)") && liveGifts.includes("incoming.recipient || 'صاحب البث'"),
   'The live gift animation must identify both the sender and the recipient for every viewer');
+assert.ok(liveGifts.includes("gift?.name || 'هدية محظوظة'") && liveGifts.includes('luckyReward: row.lucky_reward'),
+  'A lucky send must animate the actual gift and reveal its prize in the same live event');
 assert.ok(screen.includes('العداد مشترك بين البوابة والهدايا المحظوظة'),
   'The portal must explain that live and voice lucky gifts count toward the same guarantee');
 assert.ok(screen.includes('const PAID_COST = 20'),
