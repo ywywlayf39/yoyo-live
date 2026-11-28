@@ -34,9 +34,9 @@ create index if not exists yoyo_lucky_attempts_user_created_idx
 insert into public.yoyo_lucky_rewards (id,name,emoji,rarity,rarity_label,reward_type,reward_value,weight) values
 ('sparkle_badge','شارة بريق','✨','common','عادي','profile_badge','sparkle',40),
 ('pink_heart','ملصق قلب وردي','💗','common','عادي','sticker','pink-heart',30),
-('blue_frame','إطار أزرق','🖼️','rare','نادر','profile_frame','blue-wave',18),
+('blue_frame','إطار VIP الجليدي','🖼️','rare','نادر','profile_frame','vip_ice',18),
 ('star_title','لقب نجم الحظ','⭐','epic','ملحمي','title','lucky-star',9),
-('royal_crown','تاج ملكي','👑','mythic','خرافي','profile_frame','royal-crown',3)
+('royal_crown','إطار VIP الوردي','👑','mythic','خرافي','profile_frame','vip_rose',3)
 on conflict (id) do nothing;
 
 alter table public.yoyo_lucky_rewards enable row level security;
@@ -138,6 +138,13 @@ begin
     values(v_user,v_reward.id,1)
     on conflict (user_id,reward_id) do update
       set quantity = public.yoyo_lucky_inventory.quantity + 1, updated_at = now();
+
+  -- Frame prizes unlock real store entitlements; no profile is auto-modified.
+  if v_reward.reward_type = 'profile_frame' then
+    insert into public.yoyo_user_profile_frames(user_id,frame_code)
+      values(v_user,v_reward.reward_value)
+      on conflict (user_id,frame_code) do nothing;
+  end if;
 
   select count(*) into v_used from public.yoyo_lucky_attempts a
     where a.user_id = v_user and a.paid = false and a.created_at >= v_day_start;
