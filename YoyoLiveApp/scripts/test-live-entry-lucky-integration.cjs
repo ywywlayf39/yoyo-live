@@ -17,6 +17,8 @@ assert.ok(gifts.includes("supabase.rpc('send_live_lucky_gift'") && gifts.include
   'Lucky gift sends must use the secure lucky-gift RPC and show reward odds before sending');
 assert.ok(gifts.includes("weight,active") && gifts.includes('luckyRewardCatalog.filter((reward) => reward.active'),
   'Lucky gift odds must be based on active weighted rewards from the database');
+assert.match(gifts, /giftMode === 'lucky' \? \(\s*<>[\s\S]*?فرص الجوائز قبل الإرسال/,
+  'Lucky mode safety note and weighted odds must be wrapped in valid JSX fragment markup');
 assert.match(gifts, /openButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
   'The gift/inventory action must render above the live chat layer');
 assert.match(gifts, /luckyGameButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
