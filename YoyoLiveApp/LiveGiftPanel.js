@@ -128,6 +128,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
   const [sendNotice, setSendNotice] = useState('');
   const voiceGiftRequestId = useRef(null);
+  // Realtime INSERT/UPDATE can race for lucky gifts; dedupe them into one shared animation.
+  const luckyEventIdsRef = useRef(new Set());
   const [giftFeedReady, setGiftFeedReady] = useState(false);
   const [voiceGiftFeedReady, setVoiceGiftFeedReady] = useState(false);
   const giftConnectionReady = voiceRoomId ? voiceGiftFeedReady : giftFeedReady;
@@ -245,18 +247,23 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         filter: 'room_name=eq.' + roomName,
       }, async (payload) => {
         const row = payload.new;
-        const [{ data: gift }, { data: sender }] = await Promise.all([
+        const [{ data: gift }, { data: sender }, { data: recipient }] = await Promise.all([
           supabase.from('gift_catalog')
             .select('name,emoji,coin_cost,animation_key,sound_key')
             .eq('id', row.gift_id).maybeSingle(),
           supabase.from('member_public_profiles')
             .select('display_name').eq('id', row.sender_id).maybeSingle(),
+          supabase.from('member_public_profiles')
+            .select('display_name').eq('id', row.receiver_id).maybeSingle(),
         ]);
+        // The UPDATE may arrive while these lookups are running.
+        if (luckyEventIdsRef.current.has(String(row.id))) return;
         const receivedGift = {
           id: row.id,
           emoji: gift?.emoji || '🎁',
           name: gift?.name || 'هدية جديدة',
           sender: sender?.display_name || 'أحد المتابعين',
+          recipient: recipient?.display_name || 'صاحب البث',
           quantity: row.quantity || 1,
           coinCost: Number(gift?.coin_cost || 0),
           animationKey: gift?.animation_key || '',
@@ -269,20 +276,43 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         filter: 'room_name=eq.' + roomName,
       }, async ({ new: row }) => {
         if (!row.lucky_reward) return;
-        const { data: sender } = await supabase.from('member_public_profiles')
-          .select('display_name').eq('id', row.sender_id).maybeSingle();
+        if (luckyEventIdsRef.current.size > 100) luckyEventIdsRef.current.clear();
+        luckyEventIdsRef.current.add(String(row.id));
+        const [{ data: sender }, { data: recipient }] = await Promise.all([
+          supabase.from('member_public_profiles').select('display_name').eq('id', row.sender_id).maybeSingle(),
+          supabase.from('member_public_profiles').select('display_name').eq('id', row.receiver_id).maybeSingle(),
+        ]);
         const win = {
           id: row.id,
           emoji: row.lucky_reward.emoji || '🍀',
           name: row.lucky_reward.name || 'مكافأة محظوظة',
           sender: sender?.display_name || 'أحد المتابعين',
+          recipient: recipient?.display_name || 'صاحب البث',
           quantity: 1,
           coinCost: 0,
           animationKey: 'star-sparkle',
           soundKey: 'soft-chime',
           luckyReward: row.lucky_reward,
         };
-        setIncoming((current) => current?.id === row.id ? { ...current, luckyReward: row.lucky_reward } : win);
+        // Combine the prize with its gift event. Never play the same lucky send twice.
+        setGiftQueue((currentQueue) => {
+          const index = currentQueue.findIndex((item) => String(item.id) === String(row.id));
+          if (index >= 0) {
+            const nextQueue = [...currentQueue];
+            nextQueue[index] = { ...nextQueue[index], ...win,
+              emoji: nextQueue[index].emoji || win.emoji,
+              name: nextQueue[index].name || win.name,
+              animationKey: nextQueue[index].animationKey || win.animationKey };
+            return nextQueue;
+          }
+          setIncoming((currentIncoming) => {
+            if (currentIncoming?.id === row.id) return { ...currentIncoming, luckyReward: row.lucky_reward };
+            if (!currentIncoming) return win;
+            setGiftQueue((queue) => [...queue, win].slice(-12));
+            return currentIncoming;
+          });
+          return currentQueue;
+        });
       })
       .subscribe((status) => {
         if (active) setGiftFeedReady(status === 'SUBSCRIBED');
@@ -512,7 +542,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         </Animated.View>
         <Text style={[styles.effectTitle, { color: tint }]}>{incoming.name}</Text>
         <Text style={styles.effectSubtitle}>
-          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' كسب جائزة محظوظة!' : incoming.sender + ' أرسل الهدية ' + (incoming.quantity > 1 ? '× ' + incoming.quantity : '')}
+          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' أرسل إلى ' + (incoming.recipient || 'صاحب البث') + ' وكسب جائزة محظوظة!' : incoming.sender + ' أرسل إلى ' + (incoming.recipient || 'صاحب البث') + ' • ' + incoming.name + (incoming.quantity > 1 ? ' × ' + incoming.quantity : '')}
         </Text>
         {incoming.luckyReward ? (
           <View style={styles.luckyWinBanner}>
