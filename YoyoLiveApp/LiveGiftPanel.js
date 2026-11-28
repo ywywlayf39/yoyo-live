@@ -294,25 +294,12 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           soundKey: 'soft-chime',
           luckyReward: row.lucky_reward,
         };
-        // Combine the prize with its gift event. Never play the same lucky send twice.
-        setGiftQueue((currentQueue) => {
-          const index = currentQueue.findIndex((item) => String(item.id) === String(row.id));
-          if (index >= 0) {
-            const nextQueue = [...currentQueue];
-            nextQueue[index] = { ...nextQueue[index], ...win,
-              emoji: nextQueue[index].emoji || win.emoji,
-              name: nextQueue[index].name || win.name,
-              animationKey: nextQueue[index].animationKey || win.animationKey };
-            return nextQueue;
-          }
-          setIncoming((currentIncoming) => {
-            if (currentIncoming?.id === row.id) return { ...currentIncoming, luckyReward: row.lucky_reward };
-            if (!currentIncoming) return win;
-            setGiftQueue((queue) => [...queue, win].slice(-12));
-            return currentIncoming;
-          });
-          return currentQueue;
-        });
+        // A lucky result supersedes its pending normal-gift animation.
+        // The INSERT handler checks luckyEventIdsRef, so it cannot enqueue it again.
+        setGiftQueue((currentQueue) => currentQueue.filter((item) => String(item.id) !== String(row.id)));
+        setIncoming((currentIncoming) => currentIncoming?.id === row.id
+          ? { ...currentIncoming, luckyReward: row.lucky_reward }
+          : win);
       })
       .subscribe((status) => {
         if (active) setGiftFeedReady(status === 'SUBSCRIBED');
