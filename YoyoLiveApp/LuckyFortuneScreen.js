@@ -80,10 +80,7 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
   const ownedCount = inventory.reduce((sum,item)=>sum+Number(item.quantity||0),0);
 
   const revealReward = () => new Promise(resolve => {
-    Animated.sequence([
-      Animated.timing(reveal,{toValue:1,duration:650,easing:Easing.out(Easing.back(1.4)),useNativeDriver:true}),
-      Animated.timing(reveal,{toValue:0,duration:260,useNativeDriver:true}),
-    ]).start(() => resolve());
+    Animated.timing(reveal,{toValue:1,duration:650,easing:Easing.out(Easing.back(1.4)),useNativeDriver:true}).start(() => resolve());
   });
 
   const spin = async paid => {
