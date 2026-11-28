@@ -2,10 +2,41 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { supabase } from './supabase';
 
-const C = { bg:'#0B0912', card:'#191424', card2:'#241B35', purple:'#8655F5', pink:'#F34E9B', gold:'#F5C451', white:'#FFFFFF', muted:'#AAA1B8', border:'#3B304B' };
+const C = { bg:'#0B0912', card:'#191424', card2:'#241B35', purple:'#8655F5', pink:'#F34E9B', gold:'#F5C451', white:'#FFFFFF', muted:'#AAA1B8', border:'#3B304B', cyan:'#65D9F2' };
 const PAID_COST = 20;
-const COLORS = ['#8655F5','#F34E9B','#55B9F2','#F5C451','#45C99A'];
 const fmt = n => Number(n || 0).toLocaleString('ar-EG');
+
+function PortalVisual({ opening }) {
+  const breathe = useRef(new Animated.Value(1)).current;
+  const rotate = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(breathe,{toValue:1.07,duration:1150,easing:Easing.inOut(Easing.sin),useNativeDriver:true}),
+      Animated.timing(breathe,{toValue:1,duration:1150,easing:Easing.inOut(Easing.sin),useNativeDriver:true}),
+    ]));
+    const spin = Animated.loop(Animated.timing(rotate,{toValue:1,duration:9000,easing:Easing.linear,useNativeDriver:true}));
+    pulse.start(); spin.start();
+    return () => { pulse.stop(); spin.stop(); };
+  },[breathe,rotate]);
+  const ringRotation = rotate.interpolate({inputRange:[0,1],outputRange:['0deg','360deg']});
+  return <View style={p.visual}>
+    <View style={p.orbitBack}/>
+    <Animated.View style={[p.orbit,{transform:[{rotate:ringRotation},{scale:breathe}]}]}>
+      <View style={[p.orbitDot,{top:8,left:'48%'}]}/>
+      <View style={[p.orbitDot,{bottom:16,right:18,backgroundColor:C.pink}]}/>
+      <View style={[p.orbitDot,{bottom:22,left:17,backgroundColor:C.cyan}]}/>
+    </Animated.View>
+    <Animated.View style={[p.portal,{transform:[{scale:opening?1.08:breathe}]}]}>
+      <View style={p.portalInner}>
+        <Text style={p.portalSpark}>✦</Text>
+        <Text style={p.portalIcon}>{opening?'✨':'✧'}</Text>
+        <Text style={p.portalWord}>YOYO</Text>
+        <Text style={p.portalSub}>GATE OF SURPRISES</Text>
+      </View>
+    </Animated.View>
+    <View style={p.portalBase}><Text style={p.baseText}>بوابة المفاجآت</Text></View>
+  </View>;
+}
 
 export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
   const [status,setStatus] = useState(null);
@@ -17,7 +48,8 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
   const [lastReward,setLastReward] = useState(null);
   const [error,setError] = useState('');
   const [tab,setTab] = useState('play');
-  const rotation = useRef(new Animated.Value(0)).current;
+  const [portalOpening,setPortalOpening] = useState(false);
+  const reveal = useRef(new Animated.Value(0)).current;
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -36,8 +68,8 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
       setInventory(i.data || []);
       setHistory(Array.isArray(s.data?.recent_rewards) ? s.data.recent_rewards : []);
     } catch(e) {
-      setError('تعذر تحميل بيانات المحظوظة. حاول تحديث الصفحة.');
-      console.warn('YOYO lucky load:',e?.message || e);
+      setError('تعذر تحميل بيانات بوابة الحظ. حاول تحديث الصفحة.');
+      console.warn('YOYO portal load:',e?.message || e);
     } finally { setLoading(false); }
   },[userId]);
 
@@ -46,6 +78,13 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
   const totalWeight = rewards.reduce((sum,item)=>sum+Number(item.weight||0),0);
   const odds = item => totalWeight ? (Number(item.weight||0)*100/totalWeight) : 0;
   const ownedCount = inventory.reduce((sum,item)=>sum+Number(item.quantity||0),0);
+
+  const revealReward = () => new Promise(resolve => {
+    Animated.sequence([
+      Animated.timing(reveal,{toValue:1,duration:650,easing:Easing.out(Easing.back(1.4)),useNativeDriver:true}),
+      Animated.timing(reveal,{toValue:0,duration:260,useNativeDriver:true}),
+    ]).start(() => resolve());
+  });
 
   const spin = async paid => {
     if (spinning || loading) return;
@@ -59,117 +98,118 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
       Alert.alert('المحاولة المجانية انتهت','ارجع بكرة للمحاولة المجانية التالية.');
       return;
     }
-    setSpinning(true); setLastReward(null); rotation.setValue(0);
-    Animated.timing(rotation,{toValue:1,duration:2600,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start();
+    setSpinning(true); setLastReward(null); setPortalOpening(true); reveal.setValue(0);
     try {
-      const {data,error:spinError}=await supabase.rpc('yoyo_lucky_spin',{p_paid:paid});
-      if(spinError) throw spinError;
-      if(!data?.success || !data?.reward) throw new Error(data?.message || 'لم تكتمل المحاولة.');
-      setLastReward(data.reward);
-      await load();
-      Alert.alert('مبروك! 🎉','كسبت '+(data.reward.emoji||'🎁')+' '+(data.reward.name||'جائزة جديدة')+'. تم حفظها في مقتنياتك.');
-    } catch(e) {
-      Alert.alert('تعذر تشغيل المحظوظة',e?.message||'حاول مرة أخرى بعد قليل.');
-      await load();
-    } finally { rotation.stopAnimation(); setSpinning(false); }
-  };
-
-  const equip = async reward => {
-    if(reward.reward_type==='profile_frame') {
-      Alert.alert('تفعيل الإطار','هل تريد تفعيل '+reward.name+' على صورتك الشخصية؟',[
-        {text:'إلغاء',style:'cancel'},
-        {text:'تفعيل',onPress:async()=>{
-          const {error:e}=await supabase.rpc('yoyo_select_profile_frame',{p_frame_code:reward.reward_value});
-          if(e) Alert.alert('تعذر التفعيل',e.message);
-          else Alert.alert('تم التفعيل','الإطار أصبح محددًا لملفك الشخصي.');
-        }}
+      const [result] = await Promise.all([
+        supabase.rpc('yoyo_lucky_spin',{p_paid:paid}),
+        new Promise(resolve => setTimeout(resolve,2100)),
       ]);
-      return;
-    }
-    if(reward.reward_type==='title') {
-      Alert.alert('اللقب محفوظ','لقب نجم الحظ محفوظ في مقتنياتك. ربط تفعيله بواجهة الألقاب ما زال ضمن خطوة التطوير التالية.');
-      return;
-    }
-    Alert.alert('الجائزة محفوظة','هذه الجائزة موجودة في مقتنياتك. تجهيز عرض الشارات والملصقات على الملف الشخصي يحتاج ربط واجهة العرض.');
+      if(result.error) throw result.error;
+      if(!result.data?.success || !result.data?.reward) throw new Error(result.data?.message || 'لم تكتمل المحاولة.');
+      setLastReward(result.data.reward);
+      setPortalOpening(false);
+      await revealReward();
+      await load();
+    } catch(e) {
+      setPortalOpening(false);
+      Alert.alert('تعذر فتح البوابة',e?.message||'حاول مرة أخرى بعد قليل.');
+      await load();
+    } finally { setPortalOpening(false); setSpinning(false); }
   };
 
-  const spinTransform={transform:[{rotate:rotation.interpolate({inputRange:[0,1],outputRange:['0deg','1440deg']})}]};
+  const revealStyle={opacity:reveal.interpolate({inputRange:[0,1],outputRange:[0,1]}),transform:[{scale:reveal.interpolate({inputRange:[0,1],outputRange:[0.72,1]})}]};
 
   return <SafeAreaView style={s.safe}>
     <View style={s.header}>
       <TouchableOpacity onPress={onBack} style={s.back}><Text style={s.backText}>رجوع ←</Text></TouchableOpacity>
-      <Text style={s.title}>المحظوظة ✨</Text>
+      <Text style={s.title}>بوابة الحظ ✨</Text>
     </View>
     <View style={s.tabs}>
-      <TouchableOpacity onPress={()=>setTab('play')} style={[s.tab,tab==='play'&&s.tabActive]}><Text style={s.tabText}>🍀 العب واكسب</Text></TouchableOpacity>
+      <TouchableOpacity onPress={()=>setTab('play')} style={[s.tab,tab==='play'&&s.tabActive]}><Text style={s.tabText}>🌌 اكتشف المفاجأة</Text></TouchableOpacity>
       <TouchableOpacity onPress={()=>setTab('bag')} style={[s.tab,tab==='bag'&&s.tabActive]}><Text style={s.tabText}>🎒 مقتنياتي ({fmt(ownedCount)})</Text></TouchableOpacity>
     </View>
     {loading ? <ActivityIndicator color={C.pink} size="large" style={{marginTop:28}}/> : null}
     {!!error && <View style={s.notice}><Text style={s.noticeText}>{error}</Text><TouchableOpacity onPress={load}><Text style={s.retry}>إعادة المحاولة</Text></TouchableOpacity></View>}
     {tab==='play' ? <ScrollView contentContainerStyle={s.content}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>YOYO LIVE • LUCKY CLUB</Text>
-        <Text style={s.heroTitle}>الحظ ممكن يبتسم لك النهارده! 🍀</Text>
-        <Text style={s.heroText}>جوائز تجميلية تميز حسابك. كل الاحتمالات محسوبة من أوزان الجوائز الفعلية على الخادم.</Text>
-        <View style={s.wheelWrap}>
-          <Animated.View style={[s.wheel,spinTransform]}>
-            {rewards.map((item,index)=>{
-              const angle=(360/rewards.length)*index;
-              return <View key={item.id} style={[s.wheelPrize,{transform:[{rotate:angle+'deg'},{translateY:-61}]}]}>
-                <Text style={s.wheelEmoji}>{item.emoji||'🎁'}</Text>
-              </View>;
-            })}
-            <View style={s.wheelCenter}><Text style={s.centerEmoji}>🍀</Text><Text style={s.centerText}>YOYO</Text></View>
-          </Animated.View>
-          <View style={s.pointer}><Text style={{fontSize:22}}>▼</Text></View>
-        </View>
-        <Text style={s.balance}>رصيدك: 🪙 {fmt(status?.coins_balance)} كوينز</Text>
+        <Text style={s.eyebrow}>YOYO LIVE ORIGINAL EXPERIENCE</Text>
+        <Text style={s.heroTitle}>وراء البوابة… مفاجأة باسمك! ✨</Text>
+        <Text style={s.heroText}>افتح بوابة YOYO واكتشف قطعة جديدة تميز حضورك. كل الجوائز تجميلية وتُحفظ في مقتنياتك.</Text>
+        <PortalVisual opening={portalOpening}/>
+        <Text style={s.portalHint}>{portalOpening?'البوابة بتفتح… استعد لمفاجأتك':'كل مرة… حكاية ومفاجأة جديدة'}</Text>
+        <View style={s.balance}><Text style={s.balanceText}>رصيدك</Text><Text style={s.balanceValue}>🪙 {fmt(status?.coins_balance)} كوينز</Text></View>
         <View style={s.actions}>
           <TouchableOpacity disabled={loading||spinning||Number(status?.free_attempts_remaining||0)<1} onPress={()=>spin(false)} style={[s.freeButton,(loading||spinning||Number(status?.free_attempts_remaining||0)<1)&&s.disabled]}>
-            <Text style={s.buttonText}>{spinning?'جارٍ تدوير الحظ...':'🎯 المحاولة المجانية'}</Text>
-            <Text style={s.buttonSub}>المتبقي اليوم: {fmt(status?.free_attempts_remaining)}</Text>
+            <Text style={s.buttonText}>{spinning?'البوابة بتفتح…':'افتحها مجانًا'}</Text>
+            <Text style={s.buttonSub}>المحاولة المجانية المتبقية اليوم: {fmt(status?.free_attempts_remaining)}</Text>
           </TouchableOpacity>
           <TouchableOpacity disabled={loading||spinning} onPress={()=>spin(true)} style={[s.paidButton,(loading||spinning)&&s.disabled]}>
-            <Text style={s.buttonText}>✨ محاولة إضافية</Text><Text style={s.buttonSub}>🪙 {PAID_COST} كوينز</Text>
+            <Text style={s.buttonText}>افتح مفاجأة إضافية ✦</Text><Text style={s.buttonSub}>🪙 {PAID_COST} كوينز</Text>
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={onOpenPackages} style={s.recharge}><Text style={s.rechargeText}>شحن الكوينز ←</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onOpenPackages} style={s.recharge}><Text style={s.rechargeText}>تحتاج كوينز؟ اشحن من هنا ←</Text></TouchableOpacity>
       </View>
-      {lastReward&&<View style={s.winCard}><Text style={s.winTitle}>آخر جائزة فزت بها</Text><Text style={s.winEmoji}>{lastReward.emoji||'🎁'}</Text><Text style={s.winName}>{lastReward.name}</Text><Text style={s.winRarity}>{lastReward.rarity_label||lastReward.rarity||'جائزة'}</Text></View>}
-      <Text style={s.sectionTitle}>الجوائز واحتمالات الفوز</Text>
+      {lastReward&&<Animated.View style={[s.winCard,revealStyle]}>
+        <Text style={s.winEyebrow}>YOYO SURPRISE UNLOCKED</Text>
+        <Text style={s.winTitle}>دي مفاجأتك! 🎉</Text>
+        <View style={s.winHalo}><Text style={s.winEmoji}>{lastReward.emoji||'🎁'}</Text></View>
+        <Text style={s.winName}>{lastReward.name}</Text>
+        <Text style={s.winRarity}>{lastReward.rarity_label||lastReward.rarity||'جائزة مميزة'}</Text>
+        <Text style={s.winNote}>اتضافت تلقائيًا إلى حقيبة مقتنياتك</Text>
+      </Animated.View>}
+      <Text style={s.sectionTitle}>اكتشف مجموعات YOYO</Text>
+      <View style={s.collectionGrid}>
+        <View style={s.collectionCard}><Text style={s.collectionEmoji}>👑</Text><Text style={s.collectionTitle}>الهيبة</Text><Text style={s.collectionDesc}>إطارات ولمسات ملكية</Text></View>
+        <View style={s.collectionCard}><Text style={s.collectionEmoji}>🌠</Text><Text style={s.collectionTitle}>البريق</Text><Text style={s.collectionDesc}>تأثيرات وشارات نادرة</Text></View>
+        <View style={s.collectionCard}><Text style={s.collectionEmoji}>💫</Text><Text style={s.collectionTitle}>الحضور</Text><Text style={s.collectionDesc}>تميّز يظهر مع اسمك</Text></View>
+      </View>
+      <Text style={s.sectionTitle}>المفاجآت واحتمالاتها</Text>
       <View style={s.card}>
         {rewards.map((item,index)=><View key={item.id} style={s.rewardRow}>
-          <View style={[s.rewardIcon,{backgroundColor:COLORS[index%COLORS.length]+'22'}]}><Text style={{fontSize:22}}>{item.emoji||'🎁'}</Text></View>
+          <View style={s.rewardIcon}><Text style={{fontSize:22}}>{item.emoji||'🎁'}</Text></View>
           <View style={{flex:1}}><Text style={s.rewardName}>{item.name}</Text><Text style={s.rewardMeta}>{item.rarity_label||item.rarity} • {item.reward_type==='profile_frame'?'إطار صورة':item.reward_type==='title'?'لقب':'عنصر تجميلي'}</Text></View>
           <Text style={s.odds}>{odds(item).toFixed(odds(item)%1?2:0)}%</Text>
         </View>)}
-        <Text style={s.disclaimer}>الاحتمالات محسوبة مباشرة من أوزان الجوائز النشطة على الخادم، وتتغير إذا تغيرت الأوزان. المحاولة الإضافية تكلف 20 كوينز. الجوائز لا تمنح كوينز أو نقاط سحب نقدي.</Text>
+        <Text style={s.disclaimer}>الاحتمالات محسوبة من أوزان الجوائز النشطة على الخادم. المحاولة الإضافية تكلف 20 كوينز. الجوائز تجميلية فقط ولا تمنح كوينز أو نقاط سحب نقدي.</Text>
       </View>
-      <Text style={s.sectionTitle}>آخر الجوائز</Text>
-      {history.length?history.map((item,index)=><View key={String(item.id||index)} style={s.historyRow}><Text style={s.historyDate}>{item.created_at?new Date(item.created_at).toLocaleDateString('ar-EG'):''}</Text><Text style={s.historyName}>{item.emoji||'🎁'} {item.name||'جائزة'}</Text></View>):<Text style={s.empty}>لسه مفيش جوائز. جرب المحاولة المجانية!</Text>}
+      <Text style={s.sectionTitle}>آخر المفاجآت</Text>
+      {history.length?history.map((item,index)=><View key={String(item.id||index)} style={s.historyRow}><Text style={s.historyDate}>{item.created_at?new Date(item.created_at).toLocaleDateString('ar-EG'):''}</Text><Text style={s.historyName}>{item.emoji||'🎁'} {item.name||'جائزة'}</Text></View>):<Text style={s.empty}>لسه مفيش مفاجآت. افتح البوابة واكتشف أول واحدة!</Text>}
     </ScrollView>:<ScrollView contentContainerStyle={s.content}>
-      <View style={s.bagHero}><Text style={s.bagTitle}>🎒 حقيبة مقتنياتك</Text><Text style={s.bagSub}>كل جائزة كسبتها محفوظة هنا، والإطارات يمكن تفعيلها على صورتك الشخصية.</Text></View>
+      <View style={s.bagHero}><Text style={s.bagTitle}>🎒 خزانة مقتنيات YOYO</Text><Text style={s.bagSub}>كل قطعة تفتحها بتفضل محفوظة في حسابك. المقتنيات هنا للتميّز والشكل فقط.</Text></View>
       {inventory.length?inventory.map(item=>{
         const reward=rewards.find(r=>r.id===item.reward_id);
         if(!reward) return null;
         return <View key={item.reward_id} style={s.inventoryRow}>
           <View style={s.rewardIcon}><Text style={{fontSize:26}}>{reward.emoji||'🎁'}</Text></View>
-          <View style={{flex:1}}><Text style={s.rewardName}>{reward.name}</Text><Text style={s.rewardMeta}>{reward.rarity_label} • الكمية: {fmt(item.quantity)}</Text></View>
-          <TouchableOpacity onPress={()=>equip(reward)} style={s.equipButton}><Text style={s.equipText}>{reward.reward_type==='profile_frame'?'تفعيل':'عرض'}</Text></TouchableOpacity>
+          <View style={{flex:1}}><Text style={s.rewardName}>{reward.name}</Text><Text style={s.rewardMeta}>{reward.rarity_label||reward.rarity} • الكمية: {fmt(item.quantity)}</Text></View>
+          <View style={s.ownedPill}><Text style={s.ownedText}>مملوك ✓</Text></View>
         </View>;
-      }):<Text style={s.empty}>حقيبتك لسه فاضية. الجوائز اللي تكسبها هتظهر هنا.</Text>}
+      }):<Text style={s.empty}>خزانتك لسه فاضية. أول مفاجأة هتستناك هنا.</Text>}
     </ScrollView>}
   </SafeAreaView>;
 }
 
+const p=StyleSheet.create({
+ visual:{width:270,height:260,alignItems:'center',justifyContent:'center',marginTop:10},
+ orbitBack:{position:'absolute',width:228,height:228,borderRadius:114,borderWidth:1,borderColor:'#7650A455'},
+ orbit:{position:'absolute',width:226,height:226,borderRadius:113,borderWidth:2,borderColor:'#A77AFF',borderStyle:'dashed'},
+ orbitDot:{position:'absolute',width:13,height:13,borderRadius:7,backgroundColor:C.gold,shadowColor:C.gold,shadowOpacity:1,shadowRadius:8,elevation:6},
+ portal:{width:172,height:192,borderRadius:88,borderWidth:3,borderColor:C.gold,padding:7,backgroundColor:'#4A277A',shadowColor:C.pink,shadowOpacity:.9,shadowRadius:25,elevation:20},
+ portalInner:{flex:1,borderRadius:82,backgroundColor:'#100B20',borderWidth:2,borderColor:'#C18BFF',alignItems:'center',justifyContent:'center',overflow:'hidden'},
+ portalSpark:{position:'absolute',top:18,right:25,color:C.gold,fontSize:26},portalIcon:{fontSize:61,color:C.white,textShadowColor:C.pink,textShadowRadius:18},portalWord:{color:C.gold,fontSize:19,fontWeight:'900',letterSpacing:4,marginTop:2},portalSub:{color:'#D8C4F4',fontSize:7,fontWeight:'900',letterSpacing:2,marginTop:3},
+ portalBase:{position:'absolute',bottom:1,backgroundColor:'#302044',borderColor:C.gold,borderWidth:1,borderRadius:20,paddingHorizontal:17,paddingVertical:5},baseText:{color:C.white,fontWeight:'900',fontSize:11}
+});
+
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:18,paddingVertical:14,flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderBottomWidth:1,borderBottomColor:C.border},title:{color:C.white,fontSize:21,fontWeight:'900'},back:{padding:8},backText:{color:C.pink,fontWeight:'bold'},
  tabs:{flexDirection:'row',paddingHorizontal:14,paddingTop:12,gap:8},tab:{flex:1,padding:11,borderRadius:12,backgroundColor:C.card,alignItems:'center'},tabActive:{backgroundColor:'#39234F',borderWidth:1,borderColor:C.purple},tabText:{color:C.white,fontWeight:'900',fontSize:12},
- content:{padding:15,paddingBottom:36,gap:12},hero:{backgroundColor:'#21152F',borderRadius:22,borderWidth:1,borderColor:'#8050A8',padding:17,alignItems:'center',overflow:'hidden'},eyebrow:{color:C.gold,fontSize:10,fontWeight:'900',letterSpacing:2},heroTitle:{color:C.white,fontSize:21,fontWeight:'900',textAlign:'center',marginTop:10},heroText:{color:'#D5C9E4',fontSize:12,lineHeight:20,textAlign:'center',marginTop:6},
- wheelWrap:{width:190,height:190,alignItems:'center',justifyContent:'center',marginTop:16,marginBottom:8},wheel:{width:166,height:166,borderRadius:83,borderWidth:7,borderColor:C.gold,backgroundColor:'#302044',alignItems:'center',justifyContent:'center',shadowColor:C.pink,shadowOpacity:.65,shadowRadius:18,elevation:12},wheelPrize:{position:'absolute',top:'50%',left:'50%',marginLeft:-17,marginTop:-17,width:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center',backgroundColor:'#191424',borderWidth:1,borderColor:'#8D70AA'},wheelEmoji:{fontSize:20},wheelCenter:{width:68,height:68,borderRadius:34,backgroundColor:'#171020',borderWidth:2,borderColor:C.gold,alignItems:'center',justifyContent:'center'},centerEmoji:{fontSize:25},centerText:{color:C.gold,fontSize:9,fontWeight:'900'},pointer:{position:'absolute',top:-4,zIndex:4},balance:{color:C.gold,fontWeight:'900',marginTop:5,fontSize:15},
- actions:{width:'100%',gap:9,marginTop:14},freeButton:{backgroundColor:C.purple,borderRadius:14,padding:13,alignItems:'center'},paidButton:{backgroundColor:C.pink,borderRadius:14,padding:13,alignItems:'center'},disabled:{opacity:.45},buttonText:{color:C.white,fontWeight:'900',fontSize:14},buttonSub:{color:'#F6EFFF',fontSize:11,marginTop:4,fontWeight:'700'},recharge:{padding:9},rechargeText:{color:C.gold,fontWeight:'900'},
+ content:{padding:15,paddingBottom:36,gap:12},hero:{backgroundColor:'#21152F',borderRadius:22,borderWidth:1,borderColor:'#8050A8',padding:17,alignItems:'center',overflow:'hidden'},eyebrow:{color:C.gold,fontSize:9,fontWeight:'900',letterSpacing:1.5},heroTitle:{color:C.white,fontSize:21,fontWeight:'900',textAlign:'center',marginTop:10},heroText:{color:'#D5C9E4',fontSize:12,lineHeight:20,textAlign:'center',marginTop:6},
+ portalHint:{color:C.cyan,fontSize:12,fontWeight:'900',marginTop:0,marginBottom:10},balance:{width:'100%',backgroundColor:'#171020',borderWidth:1,borderColor:'#4A3860',borderRadius:13,padding:10,alignItems:'center',gap:3},balanceText:{color:C.muted,fontSize:10},balanceValue:{color:C.gold,fontWeight:'900',fontSize:15},
+ actions:{width:'100%',gap:9,marginTop:13},freeButton:{backgroundColor:C.purple,borderRadius:14,padding:14,alignItems:'center',borderWidth:1,borderColor:'#B99AFF'},paidButton:{backgroundColor:C.pink,borderRadius:14,padding:14,alignItems:'center'},disabled:{opacity:.45},buttonText:{color:C.white,fontWeight:'900',fontSize:14},buttonSub:{color:'#F6EFFF',fontSize:11,marginTop:4,fontWeight:'700'},recharge:{padding:9},rechargeText:{color:C.gold,fontWeight:'900'},
  sectionTitle:{color:C.white,fontSize:17,fontWeight:'900',textAlign:'right',marginTop:10},card:{backgroundColor:C.card,borderRadius:16,padding:13,borderWidth:1,borderColor:C.border,gap:8},rewardRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:7,borderBottomWidth:1,borderBottomColor:'#30263D'},rewardIcon:{width:42,height:42,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:C.card2},rewardName:{color:C.white,fontWeight:'900',textAlign:'right'},rewardMeta:{color:C.muted,fontSize:10,textAlign:'right',marginTop:3},odds:{color:C.gold,fontWeight:'900',fontSize:14,minWidth:54,textAlign:'left'},disclaimer:{color:C.muted,fontSize:10,lineHeight:18,textAlign:'right',marginTop:5},
- winCard:{backgroundColor:'#30203E',borderRadius:18,borderWidth:1,borderColor:C.gold,padding:17,alignItems:'center'},winTitle:{color:C.gold,fontWeight:'900'},winEmoji:{fontSize:46,marginTop:6},winName:{color:C.white,fontSize:19,fontWeight:'900',marginTop:4},winRarity:{color:C.gold,marginTop:3,fontWeight:'800'},historyRow:{backgroundColor:C.card,borderRadius:12,padding:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},historyName:{color:C.white,textAlign:'right',fontWeight:'900'},historyDate:{color:C.muted,fontSize:10},empty:{color:C.muted,textAlign:'center',backgroundColor:C.card,padding:17,borderRadius:13},
- bagHero:{backgroundColor:'#21152F',borderRadius:16,padding:16,borderWidth:1,borderColor:'#8050A8'},bagTitle:{color:C.white,fontSize:18,fontWeight:'900',textAlign:'right'},bagSub:{color:C.muted,fontSize:12,lineHeight:20,textAlign:'right',marginTop:6},inventoryRow:{backgroundColor:C.card,borderRadius:15,padding:12,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:C.border},equipButton:{backgroundColor:C.purple,paddingHorizontal:14,paddingVertical:9,borderRadius:10},equipText:{color:C.white,fontWeight:'900',fontSize:11},
+ winCard:{backgroundColor:'#30203E',borderRadius:20,borderWidth:1,borderColor:C.gold,padding:20,alignItems:'center',shadowColor:C.pink,shadowOpacity:.45,shadowRadius:16,elevation:12},winEyebrow:{color:C.cyan,fontSize:9,fontWeight:'900',letterSpacing:2},winTitle:{color:C.gold,fontWeight:'900',fontSize:20,marginTop:6},winHalo:{width:88,height:88,borderRadius:44,backgroundColor:'#21152F',borderWidth:2,borderColor:C.gold,alignItems:'center',justifyContent:'center',marginTop:12},winEmoji:{fontSize:48},winName:{color:C.white,fontSize:21,fontWeight:'900',marginTop:10},winRarity:{color:C.gold,marginTop:4,fontWeight:'800'},winNote:{color:C.muted,fontSize:10,marginTop:8},
+ collectionGrid:{flexDirection:'row',gap:8},collectionCard:{flex:1,backgroundColor:C.card,borderRadius:14,borderWidth:1,borderColor:C.border,padding:10,alignItems:'center'},collectionEmoji:{fontSize:25},collectionTitle:{color:C.white,fontWeight:'900',fontSize:12,marginTop:5},collectionDesc:{color:C.muted,fontSize:9,textAlign:'center',marginTop:4},
+ historyRow:{backgroundColor:C.card,borderRadius:12,padding:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},historyName:{color:C.white,textAlign:'right',fontWeight:'900'},historyDate:{color:C.muted,fontSize:10},empty:{color:C.muted,textAlign:'center',backgroundColor:C.card,padding:17,borderRadius:13},
+ bagHero:{backgroundColor:'#21152F',borderRadius:16,padding:16,borderWidth:1,borderColor:'#8050A8'},bagTitle:{color:C.white,fontSize:18,fontWeight:'900',textAlign:'right'},bagSub:{color:C.muted,fontSize:12,lineHeight:20,textAlign:'right',marginTop:6},inventoryRow:{backgroundColor:C.card,borderRadius:15,padding:12,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:C.border},ownedPill:{backgroundColor:'#233B39',paddingHorizontal:12,paddingVertical:8,borderRadius:10},ownedText:{color:'#80E0BC',fontWeight:'900',fontSize:10},
  notice:{margin:14,backgroundColor:C.card,borderWidth:1,borderColor:'#8E455D',padding:14,borderRadius:14,gap:8},noticeText:{color:'#F5C4CF',textAlign:'right',lineHeight:21},retry:{color:C.gold,fontWeight:'900',textAlign:'right'}
 });
