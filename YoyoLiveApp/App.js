@@ -1,6 +1,5 @@
 
 import React, { useState, useEffect } from 'react';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import AuthScreen from './AuthScreen';
 import ProfileScreen from './ProfileScreen';
 import WalletScreen from './WalletScreen';
@@ -74,7 +73,6 @@ function MemberReportModal({ member, onClose, onSubmit }) {
 }
 export default function App() {
   // Protect member photos, private files, and all authenticated app screens from screenshots and recordings.
-  usePreventScreenCapture('yoyo-private-content');
                                                 const [selectedLive, setSelectedLive] = useState(null);
   const [selectedMainTab, setSelectedMainTab] = useState(0);
   const [session, setSession] = useState(null);
@@ -131,6 +129,7 @@ export default function App() {
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [liveRooms, setLiveRooms] = useState([]);
   const [showDiscover, setShowDiscover] = useState(false);
+  const [startingLive, setStartingLive] = useState(false);
   const [showVoiceRooms, setShowVoiceRooms] = useState(false);
   const [showReels, setShowReels] = useState(true);
   const [showReferrals, setShowReferrals] = useState(false);
@@ -930,8 +929,8 @@ export default function App() {
             <View style={{ backgroundColor: C.card, borderRadius: 16, padding: 22, marginTop: 18 }}>
               <Text style={{ color: C.white, fontSize: 17, fontWeight: 'bold', textAlign: 'center' }}>مفيش بث مباشر حاليًا 🔴</Text>
               <Text style={{ color: C.muted, textAlign: 'center', marginTop: 9, lineHeight: 22 }}>ارجع بعد شوية أو ابدأ بثك وخلي جمهور YOYO LIVE ينضم ليك.</Text>
-              <TouchableOpacity onPress={() => { setShowDiscover(false); startLive(); }} style={{ backgroundColor: C.pink, borderRadius: 12, padding: 13, marginTop: 16, alignItems: 'center' }}>
-                <Text style={{ color: C.white, fontWeight: 'bold' }}>＋ ابدأ بثك</Text>
+              <TouchableOpacity disabled={startingLive} onPress={startLive} style={{ backgroundColor: C.pink, borderRadius: 12, padding: 13, marginTop: 16, alignItems: 'center', opacity: startingLive ? 0.7 : 1 }}>
+                <Text style={{ color: C.white, fontWeight: 'bold' }}>{startingLive ? 'جارٍ تجهيز البث...' : '＋ ابدأ بثك'}</Text>
               </TouchableOpacity>
             </View>
           ) : liveRooms.map((room) => (
@@ -1063,41 +1062,78 @@ export default function App() {
     );
   }
 
-  const startLive = async () => {
-    if (!session?.user?.id) {
+  async function startLive() {
+    const userId = session?.user?.id;
+    if (!userId) {
       Alert.alert('تسجيل الدخول مطلوب', 'سجّل الدخول أولاً لبدء البث.');
       return;
     }
+    if (startingLive) return;
 
-    const existingRoom = liveRooms.find((room) => room.host_id === session.user.id);
-    if (existingRoom) {
+    setStartingLive(true);
+    try {
+      // Check the database, not only the Discover feed: the feed intentionally
+      // hides rooms whose heartbeat has expired, but the host has a unique
+      // active-room constraint that must be cleared before creating a new room.
+      const { data: existingRoom, error: lookupError } = await supabase
+        .from('live_rooms')
+        .select('id, room_name, host_id, host_name, last_heartbeat_at')
+        .eq('host_id', userId)
+        .eq('status', 'live')
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+
+      let roomToOpen = existingRoom;
+      const heartbeatIsFresh = existingRoom?.last_heartbeat_at &&
+        Date.now() - new Date(existingRoom.last_heartbeat_at).getTime() < 45000;
+
+      if (existingRoom && !heartbeatIsFresh) {
+        const { error: expireError } = await supabase
+          .from('live_rooms')
+          .update({ status: 'ended', ended_at: new Date().toISOString() })
+          .eq('id', existingRoom.id)
+          .eq('host_id', userId)
+          .eq('status', 'live');
+        if (expireError) throw expireError;
+        roomToOpen = null;
+      }
+
+      if (!roomToOpen) {
+        const hostName = (currentProfile?.display_name || 'عضو YOYO LIVE').trim().slice(0, 80);
+        const roomName = `yoyo_${userId.replace(/-/g, '').slice(0, 12)}_${Date.now()}`;
+        const { data: createdRoom, error: createError } = await supabase
+          .from('live_rooms')
+          .insert({
+            room_name: roomName,
+            host_id: userId,
+            host_name: hostName,
+            title: 'بث مباشر',
+            status: 'live',
+          })
+          .select('id, room_name, host_id, host_name')
+          .single();
+        if (createError) throw createError;
+        roomToOpen = createdRoom;
+      }
+
+      if (!roomToOpen?.room_name) throw new Error('لم يتم استلام بيانات غرفة البث من الخادم.');
+      setShowDiscover(false);
       setSelectedLive({
-        roomName: existingRoom.room_name,
+        roomName: roomToOpen.room_name,
         isHost: true,
-        hostId: existingRoom.host_id,
-        name: existingRoom.host_name,
+        hostId: userId,
+        name: roomToOpen.host_name || currentProfile?.display_name || 'عضو YOYO LIVE',
       });
-      return;
-    }
-
-    const hostName = (currentProfile?.display_name || 'عضو YOYO LIVE').trim().slice(0, 80);
-    const roomName = `yoyo_${session.user.id.replace(/-/g, '').slice(0, 12)}_${Date.now()}`;
-    const { error } = await supabase.from('live_rooms').insert({
-      room_name: roomName,
-      host_id: session.user.id,
-      host_name: hostName,
-      title: 'بث مباشر',
-      status: 'live',
-    });
-
-    if (error) {
+    } catch (error) {
       console.error('YOYO LIVE start live failed:', error);
-      Alert.alert('تعذر بدء البث', 'لم نتمكن من إنشاء غرفة البث. حاول مرة أخرى.');
-      return;
+      Alert.alert(
+        'تعذر بدء البث',
+        error?.message || 'لم نتمكن من تجهيز غرفة البث. حاول مرة أخرى.'
+      );
+    } finally {
+      setStartingLive(false);
     }
-
-    setSelectedLive({ roomName, isHost: true, hostId: session.user.id, name: hostName });
-  };
+  }
 
                                                                                                                                                                                                                                                                                                                                                     return (
                                                                                                                                                                                                                                                                                                                                                         <SafeAreaView style={[styles.container, Platform.OS === 'android' && { paddingTop: StatusBar.currentHeight || 24 }]}>

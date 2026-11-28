@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Alert,
   Modal,
   Image,
@@ -52,7 +53,71 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
+  const [entryAnnouncement, setEntryAnnouncement] = useState(null);
+  const entryTimeoutRef = useRef(null);
+  const entryPulse = useRef(new Animated.Value(0)).current;
+  const vipEntryScale = entryPulse.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] });
   const showStandby = isHost ? isStandby : roomStandby;
+
+  useEffect(() => {
+    if (isCall || !roomName) return undefined;
+    let active = true;
+    const seenEntryIds = new Set();
+    const showEntry = (entry) => {
+      if (!active || !entry) return;
+      const eventId = String(entry.id || entry.created_at || entry.viewer_id || '');
+      if (eventId && seenEntryIds.has(eventId)) return;
+      if (eventId) seenEntryIds.add(eventId);
+      if (seenEntryIds.size > 40) seenEntryIds.clear();
+      setEntryAnnouncement(entry);
+      if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+      entryTimeoutRef.current = setTimeout(() => {
+        if (active) setEntryAnnouncement(null);
+      }, 5200);
+      if (entry.is_vip) {
+        entryPulse.setValue(0);
+        Animated.sequence([
+          Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+          Animated.timing(entryPulse, { toValue: 0, duration: 520, useNativeDriver: true }),
+          Animated.timing(entryPulse, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]).start();
+      }
+    };
+    const channel = supabase
+      .channel('live-entry-announcements-' + roomName)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'live_room_entry_events',
+        filter: 'room_name=eq.' + roomName,
+      }, (payload) => showEntry(payload.new))
+      .subscribe();
+
+    // The viewer heartbeat can complete before LiveKit finishes connecting and
+    // this Realtime listener mounts. Recover this member's own fresh entry.
+    if (userId) {
+      const recentSince = new Date(Date.now() - 120000).toISOString();
+      supabase.from('live_room_entry_events')
+        .select('id,room_name,viewer_id,display_name,avatar_url,is_vip,entry_effect,created_at')
+        .eq('room_name', roomName)
+        .eq('viewer_id', userId)
+        .gte('created_at', recentSince)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .then(({ data, error: lookupError }) => {
+          if (active && !lookupError && data) showEntry(data);
+          if (lookupError) console.warn('YOYO LIVE own entry recovery failed:', lookupError.message);
+        });
+    }
+
+    return () => {
+      active = false;
+      if (entryTimeoutRef.current) clearTimeout(entryTimeoutRef.current);
+      entryPulse.stopAnimation();
+      supabase.removeChannel(channel);
+    };
+  }, [roomName, isCall, userId, entryPulse]);
 
   useEffect(() => {
     if (isCall || !roomName) return undefined;
@@ -145,6 +210,38 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'أنت تشاهد البث المباشر'}</Text>
         </View>
       </View>
+      {entryAnnouncement ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.entryBanner,
+            entryAnnouncement.is_vip && styles.entryBannerVip,
+            entryAnnouncement.is_vip ? { transform: [{ scale: vipEntryScale }] } : null,
+          ]}
+        >
+          {entryAnnouncement.avatar_url ? (
+            <Image source={{ uri: entryAnnouncement.avatar_url }} style={styles.entryAvatar} />
+          ) : (
+            <View style={styles.entryAvatarFallback}>
+              <Text style={styles.entryAvatarEmoji}>{entryAnnouncement.is_vip ? '👑' : '👋'}</Text>
+            </View>
+          )}
+          <View style={styles.entryTextWrap}>
+            <Text numberOfLines={1} style={styles.entryTitle}>
+              {entryAnnouncement.display_name || 'عضو YOYO'} دخل البث
+            </Text>
+            {entryAnnouncement.is_vip ? (
+              <Text numberOfLines={1} style={styles.entryVipText}>
+                👑 دخول VIP ملكي ✨ {entryAnnouncement.entry_effect ? '• تأثير مميز' : ''}
+              </Text>
+            ) : (
+              <Text style={styles.entrySubtitle}>أهلاً بيك في YOYO LIVE</Text>
+            )}
+          </View>
+          {entryAnnouncement.is_vip ? <Text style={styles.entryCrown}>👑</Text> : null}
+        </Animated.View>
+      ) : null}
+
       {!isCall ? (
         <View style={styles.durationBadge}>
           <Text style={styles.durationLabel}>مدة البث</Text>
@@ -368,6 +465,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useEffect(() => {
     if (isCall || !isHost || !roomName || !userId) return undefined;
     let active = true;
+    let hostEntryAnnounced = false;
     const sendHeartbeat = async () => {
       const { data, error: heartbeatError } = await supabase.rpc('yoyo_touch_live_room', {
         p_room_name: roomName,
@@ -376,6 +474,12 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
         console.warn('YOYO LIVE host heartbeat failed:', heartbeatError.message);
       } else if (data !== true && active) {
         console.warn('YOYO LIVE host heartbeat did not match an active room.');
+      } else if (data === true && active && !hostEntryAnnounced) {
+        const { error: entryError } = await supabase.rpc('yoyo_live_host_entry_announcement', {
+          p_room_name: roomName,
+        });
+        if (!entryError) hostEntryAnnounced = true;
+        else console.warn('YOYO LIVE host entry announcement failed:', entryError.message);
       }
     };
     sendHeartbeat();
@@ -656,15 +760,25 @@ const styles = StyleSheet.create({
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '62%' },
   hostName: { color: '#FFFFFF', fontSize: 17, fontWeight: 'bold', textAlign: 'right', lineHeight: 22 },
   roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
-  durationBadge: { position: 'absolute', top: 106, left: 62, zIndex: 125, elevation: 40, minWidth: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.97)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11 },
+  entryBanner: { position: 'absolute', top: 76, left: 62, right: 62, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
+  entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+  entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
+  entryAvatarFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center' },
+  entryAvatarEmoji: { fontSize: 18 },
+  entryTextWrap: { flex: 1, alignItems: 'flex-end' },
+  entryTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right' },
+  entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
+  entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
+  entryCrown: { fontSize: 20 },
+  durationBadge: { position: 'absolute', top: 132, left: 62, zIndex: 125, elevation: 40, minWidth: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.97)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11 },
   durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '700', marginBottom: 2 },
   durationText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, backgroundColor: '#05040A', zIndex: 0, elevation: 0 },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
-  overlayPanelsScroll: { position: 'absolute', top: 210, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
-  filterPanel: { position: 'absolute', top: 210, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
+  overlayPanelsScroll: { position: 'absolute', top: 236, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
+  filterPanel: { position: 'absolute', top: 236, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
   filterPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
   filterPanelTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'right' },
   filterPanelClose: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#34263F' },
@@ -675,10 +789,10 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, top: 106, zIndex: 110, elevation: 30, width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: '#8655F5', backgroundColor: 'rgba(25,20,36,0.94)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 14, top: 132, zIndex: 110, elevation: 30, width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: '#8655F5', backgroundColor: 'rgba(25,20,36,0.94)', alignItems: 'center', justifyContent: 'center' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: 158, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
+  hostControls: { position: 'absolute', top: 184, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
   standbyButton: { flex: 1, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
   micButton: { flex: 1, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
   micButtonMuted: { backgroundColor: '#733347', borderColor: '#C45C78' },
@@ -709,6 +823,6 @@ const styles = StyleSheet.create({
   reportReasonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', textAlign: 'right' },
   reportCancelButton: { backgroundColor: '#382536', borderWidth: 1, borderColor: '#B85A82', borderRadius: 12, paddingVertical: 13, paddingHorizontal: 12, marginTop: 14, alignItems: 'center' },
   reportCancelText: { color: '#FFD6E5', fontSize: 14, fontWeight: '900' },
-  leaveButton: { position: 'absolute', top: 112, right: 14, minWidth: 142, minHeight: 46, zIndex: 300, elevation: 50, backgroundColor: '#D91F4B', borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 14, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  leaveButton: { position: 'absolute', top: 132, right: 14, minWidth: 142, minHeight: 46, zIndex: 300, elevation: 50, backgroundColor: '#D91F4B', borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 14, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   leaveButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', textAlign: 'center' },
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, ScrollView, StyleSheet, Text,
+  ActivityIndicator, Alert, Animated, Modal, ScrollView, StyleSheet, Text,
   TouchableOpacity, Vibration, View,
 } from 'react-native';
 import { supabase } from './supabase';
@@ -118,6 +118,13 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [giftMode, setGiftMode] = useState('fixed');
+  const [giftPanelTab, setGiftPanelTab] = useState('gifts');
+  const [luckyInventoryRows, setLuckyInventoryRows] = useState([]);
+  const [luckyRewardCatalog, setLuckyRewardCatalog] = useState([]);
+  const [luckyInventoryLoading, setLuckyInventoryLoading] = useState(false);
+  const [luckyInventoryError, setLuckyInventoryError] = useState('');
+  const [equippingLuckyReward, setEquippingLuckyReward] = useState('');
+
   const [sendNotice, setSendNotice] = useState('');
   const voiceGiftRequestId = useRef(null);
   const [giftFeedReady, setGiftFeedReady] = useState(false);
@@ -156,6 +163,51 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     const { data } = await supabase.from('wallets').select('purchased_coins')
       .eq('user_id', userId).maybeSingle();
     setBalance(Number(data?.purchased_coins || 0));
+  };
+
+  const loadLuckyInventory = async () => {
+    if (!userId) return;
+    setLuckyInventoryLoading(true);
+    setLuckyInventoryError('');
+    try {
+      const [inventoryResult, rewardsResult] = await Promise.all([
+        supabase.from('yoyo_lucky_inventory')
+          .select('reward_id,quantity,updated_at')
+          .eq('user_id', userId)
+          .order('updated_at', { ascending: false }),
+        supabase.from('yoyo_lucky_rewards')
+          .select('id,name,emoji,rarity,rarity_label,reward_type,reward_value,weight,active'),
+      ]);
+      if (inventoryResult.error) throw inventoryResult.error;
+      if (rewardsResult.error) throw rewardsResult.error;
+      setLuckyInventoryRows(inventoryResult.data || []);
+      setLuckyRewardCatalog(rewardsResult.data || []);
+    } catch (error) {
+      console.warn('YOYO lucky inventory load failed:', error?.message || error);
+      setLuckyInventoryError('تعذر تحميل مخزون المحظوظ. اضغط تحديث وحاول مرة أخرى.');
+    } finally {
+      setLuckyInventoryLoading(false);
+    }
+  };
+
+  const equipLuckyReward = async (reward) => {
+    if (!reward || equippingLuckyReward) return;
+    if (reward.reward_type !== 'profile_frame') {
+      Alert.alert('مقتنى محفوظ', 'الجائزة محفوظة في مخزونك، وسيظهر خيار استخدامها عند دعم هذا النوع من المقتنيات.');
+      return;
+    }
+    setEquippingLuckyReward(reward.id);
+    try {
+      const { error } = await supabase.rpc('yoyo_select_profile_frame', {
+        p_frame_code: reward.reward_value,
+      });
+      if (error) throw error;
+      Alert.alert('تم تفعيل الإطار', 'إطارك المحظوظ أصبح ظاهرًا على صورتك الشخصية.');
+    } catch (error) {
+      Alert.alert('تعذر تفعيل الجائزة', error?.message || 'حاول مرة أخرى.');
+    } finally {
+      setEquippingLuckyReward('');
+    }
   };
 
   useEffect(() => {
@@ -209,6 +261,26 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         };
         setGiftQueue((current) => [...current, receivedGift].slice(-12));
       })
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'live_gift_events',
+        filter: 'room_name=eq.' + roomName,
+      }, async ({ new: row }) => {
+        if (!row.lucky_reward) return;
+        const { data: sender } = await supabase.from('member_public_profiles')
+          .select('display_name').eq('id', row.sender_id).maybeSingle();
+        const win = {
+          id: row.id,
+          emoji: row.lucky_reward.emoji || '🍀',
+          name: row.lucky_reward.name || 'مكافأة محظوظة',
+          sender: sender?.display_name || 'أحد المتابعين',
+          quantity: 1,
+          coinCost: 0,
+          animationKey: 'star-sparkle',
+          soundKey: 'soft-chime',
+          luckyReward: row.lucky_reward,
+        };
+        setIncoming((current) => current?.id === row.id ? { ...current, luckyReward: row.lucky_reward } : win);
+      })
       .subscribe((status) => {
         if (active) setGiftFeedReady(status === 'SUBSCRIBED');
       });
@@ -235,6 +307,24 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           coinCost: Number(gift?.coin_cost || 0), animationKey: gift?.animation_key || '',
           soundKey: gift?.sound_key || 'soft-chime',
         }].slice(-12));
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'voice_room_gift_events', filter: 'room_id=eq.' + voiceRoomId }, async ({ new: row }) => {
+        if (!active || !row.lucky_reward) return;
+        const { data: sender } = await supabase.from('member_public_profiles')
+          .select('display_name').eq('id', row.sender_id).maybeSingle();
+        const luckyWin = {
+          id: row.id,
+          emoji: row.lucky_reward.emoji || '🍀',
+          name: row.lucky_reward.name || 'مكافأة محظوظة',
+          sender: sender?.display_name || 'أحد أعضاء الغرفة',
+          quantity: 1,
+          coinCost: 0,
+          animationKey: 'star-sparkle',
+          soundKey: 'soft-chime',
+          luckyReward: row.lucky_reward,
+        };
+        setGiftQueue((current) => current.filter((gift) => gift.id !== row.id));
+        setIncoming((current) => current?.id === row.id ? { ...current, luckyReward: row.lucky_reward } : luckyWin);
       })
       .subscribe((status) => { if (active) setVoiceGiftFeedReady(status === 'SUBSCRIBED'); });
     return () => { active = false; setVoiceGiftFeedReady(false); supabase.removeChannel(channel); };
@@ -318,7 +408,17 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     setSending(true);
     let error = null;
     let luckyReward = null;
-    if (voiceRoomId) {
+    if (voiceRoomId && giftMode === 'lucky') {
+      const result = await supabase.rpc('send_voice_room_lucky_gift', {
+        p_room_id: voiceRoomId,
+        p_gift_id: selectedGift.id,
+        p_quantity: quantity,
+        p_receiver_id: receiverId,
+        p_request_id: voiceGiftRequestId.current || (voiceGiftRequestId.current = makeGiftRequestId()),
+      });
+      error = result.error;
+      luckyReward = result.data?.reward || null;
+    } else if (voiceRoomId) {
       const result = await supabase.rpc('send_voice_room_gift', {
         p_room_id: voiceRoomId,
         p_gift_id: selectedGift.id,
@@ -364,11 +464,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     // avoid a blocking system alert over the video. Profile gifts get a small inline confirmation.
     if (profileMode) setSendNotice('تم إرسال ' + selectedGift.name + ' بنجاح 🎁');
     if (giftMode === 'lucky' && luckyReward) {
-      Alert.alert(
-        '🎉 هديتك المحظوظة',
-        (luckyReward.emoji || '✨') + ' ' + luckyReward.name + '\n' +
-          'مكافأة تجميلية أضيفت لحقيبتك. الهدية للمضيف اتسجلت بسعرها المعتاد ونصيبه المعتاد.'
-      );
+      setSendNotice('🎉 مبروك! كسبت ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name + ' — اتضافت لمخزونك');
+      await loadLuckyInventory();
     }
   };
 
@@ -407,8 +504,15 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         </Animated.View>
         <Text style={[styles.effectTitle, { color: tint }]}>{incoming.name}</Text>
         <Text style={styles.effectSubtitle}>
-          {incoming.sender} أرسل الهدية {incoming.quantity > 1 ? '× ' + incoming.quantity : ''}
+          {incoming.luckyReward ? '🍀 ' + incoming.sender + ' كسب جائزة محظوظة!' : incoming.sender + ' أرسل الهدية ' + (incoming.quantity > 1 ? '× ' + incoming.quantity : '')}
         </Text>
+        {incoming.luckyReward ? (
+          <View style={styles.luckyWinBanner}>
+            <Text style={styles.luckyWinTitle}>🎉 مبروك! المحظوظ كسب</Text>
+            <Text style={styles.luckyWinReward}>{incoming.luckyReward.emoji || '✨'} {incoming.luckyReward.name}</Text>
+            <Text style={styles.luckyWinRarity}>{incoming.luckyReward.rarity_label || incoming.luckyReward.rarity || 'جائزة مميزة'}</Text>
+          </View>
+        ) : null}
         {incoming.coinCost >= 100000 ? (
           <Text style={[styles.valueLabel, { color: tint }]}> {incoming.coinCost.toLocaleString('ar-EG')} عملة </Text>
         ) : null}
@@ -416,26 +520,71 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     </View>
   ) : null;
 
-  if (isHost && !voiceRoomId) return <>{liveSoundToggle}{incomingEffect}</>;
-
   return (
     <>
       {liveSoundToggle}
       {incomingEffect}
-      <TouchableOpacity disabled={!receiverId} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && { opacity: 0.45 }]} onPress={() => setVisible(true)}>
-        <Text style={styles.openButtonText}>{profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
+      <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
+        <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
       </TouchableOpacity>
+      {!profileMode && (roomName || voiceRoomId) ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('top'); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
+          <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
+        </TouchableOpacity>
+      ) : null}
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>هدايا YOYO LIVE ✨</Text>
+              <Text style={styles.sheetTitle}>{giftPanelTab === 'inventory' ? '🎒 مخزون المحظوظ' : 'هدايا YOYO LIVE ✨'}</Text>
               <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>إغلاق ✕</Text></TouchableOpacity>
             </View>
+            <View style={styles.giftSectionTabs}>
+              {!isHost ? (
+                <TouchableOpacity onPress={() => setGiftPanelTab('gifts')} style={[styles.giftSectionTab, giftPanelTab === 'gifts' && styles.giftSectionTabActive]}>
+                  <Text style={styles.giftSectionTabText}>🎁 الهدايا</Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity onPress={() => { setGiftPanelTab('inventory'); loadLuckyInventory(); }} style={[styles.giftSectionTab, giftPanelTab === 'inventory' && styles.giftSectionTabActive]}>
+                <Text style={styles.giftSectionTabText}>🎒 مخزون المحظوظ</Text>
+              </TouchableOpacity>
+            </View>
+            {giftPanelTab === 'inventory' ? (
+              <View style={styles.inventoryArea}>
+                <Text style={styles.inventoryIntro}>الجوائز التي كسبتها من الهدايا المحظوظة محفوظة هنا. لا تمنح كوينز أو نقاط سحب نقدي.</Text>
+                {luckyInventoryLoading ? <ActivityIndicator color={COLORS.gold} size="large" style={{ marginTop: 20 }} /> : (
+                  <>
+                    {!!luckyInventoryError && <TouchableOpacity onPress={loadLuckyInventory} style={styles.inventoryError}><Text style={styles.inventoryErrorText}>{luckyInventoryError} • إعادة المحاولة</Text></TouchableOpacity>}
+                    <ScrollView style={styles.inventoryScroll} showsVerticalScrollIndicator={false}>
+                      {luckyInventoryRows.map((row) => {
+                        const reward = luckyRewardCatalog.find((item) => item.id === row.reward_id);
+                        if (!reward) return null;
+                        return (
+                          <View key={row.reward_id} style={styles.inventoryItem}>
+                            <Text style={styles.inventoryEmoji}>{reward.emoji || '🎁'}</Text>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.inventoryName}>{reward.name}</Text>
+                              <Text style={styles.inventoryMeta}>{reward.rarity_label || reward.rarity || 'جائزة'} • الكمية: {Number(row.quantity || 0).toLocaleString('ar-EG')}</Text>
+                            </View>
+                            {reward.reward_type === 'profile_frame' ? (
+                              <TouchableOpacity disabled={!!equippingLuckyReward} onPress={() => equipLuckyReward(reward)} style={styles.inventoryUse}>
+                                {equippingLuckyReward === reward.id ? <ActivityIndicator color={COLORS.white} size="small" /> : <Text style={styles.inventoryUseText}>استخدام</Text>}
+                              </TouchableOpacity>
+                            ) : <Text style={styles.inventoryOwned}>مملوك ✓</Text>}
+                          </View>
+                        );
+                      })}
+                      {!luckyInventoryRows.length && <Text style={styles.inventoryEmpty}>لسه مفيش جوائز في المخزون. اختار «هدية محظوظة» عند إرسال هدية أثناء البث أو الغرفة الصوتية.</Text>}
+                    </ScrollView>
+                  </>
+                )}
+              </View>
+            ) : (
+              <>
             <Text style={styles.balance}>رصيدك: 🪙 {balance.toLocaleString('ar-EG')}</Text>
             <Text style={styles.catalogHint}>اختار هديتك، وحدد العدد، وشوف إجمالي الكوينز قبل الإرسال.</Text>
-            {!profileMode && roomName && !voiceRoomId ? (
+            {!profileMode && (roomName || voiceRoomId) ? (
               <View style={styles.giftModeRow}>
                 <TouchableOpacity onPress={() => setGiftMode('fixed')}
                   style={[styles.giftModeButton, giftMode === 'fixed' && styles.giftModeButtonActive]}>
@@ -443,14 +592,32 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => setGiftMode('lucky')}
                   style={[styles.giftModeButton, giftMode === 'lucky' && styles.giftModeLuckyActive]}>
-                  <Text style={styles.giftModeText}>🍀 محظوظ</Text>
+                  <Text style={styles.giftModeText}>🍀 هدية محظوظة</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
-            {!profileMode && roomName && !voiceRoomId && giftMode === 'lucky' ? (
-              <Text style={styles.luckySafetyNote}>
-                نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
-              </Text>
+            {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
+              <>
+                <Text style={styles.luckySafetyNote}>
+                  نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
+                </Text>
+                {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
+                  <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
+                    <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
+                    {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).map((reward) => {
+                      const activeRewards = luckyRewardCatalog.filter((item) => item.active && Number(item.weight) > 0);
+                      const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+                      const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
+                      return (
+                        <View key={reward.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                          <Text style={{ color: COLORS.white, fontSize: 10 }}>{reward.emoji || '🎁'} {reward.name}</Text>
+                          <Text style={{ color: COLORS.gold, fontSize: 10, fontWeight: '900' }}>{chance.toFixed(chance % 1 ? 1 : 0)}%</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </>
             ) : null}
             <TouchableOpacity style={styles.soundSetting} onPress={toggleGiftSounds}><Text style={styles.soundToggleText}>{soundEnabled ? '🔊 كتم أصوات الهدايا' : '🔇 تشغيل أصوات الهدايا'}</Text></TouchableOpacity>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
@@ -471,7 +638,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                         Number(gift.coin_cost) >= 100000 && styles.megaGift]}
                       onPress={() => { setSelectedGift(gift); setQuantity(1); }}>
                       <Text style={styles.giftEmoji}>{gift.emoji}</Text>
-                      <Text style={styles.giftName} numberOfLines={1}>{gift.name}</Text>
+                      <Text style={styles.giftName} numberOfLines={2}>{gift.name}</Text>
                       <Text style={styles.giftPrice}>🪙 {Number(gift.coin_cost).toLocaleString('ar-EG')}</Text>
                       {selectedCategory === 'top' && popularGiftCounts[gift.id] ? <Text style={styles.popularTag}>🔥 {Number(popularGiftCounts[gift.id]).toLocaleString('ar-EG')} إرسال</Text> : null}
                       {Number(gift.coin_cost) >= 100000 ? <Text style={styles.megaTag}>فائقة الندرة</Text> : Number(gift.coin_cost) >= 1000 ? <Text style={styles.megaTag}>VIP</Text> : null}
@@ -497,7 +664,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                   ))}
                 </View>
                 <Text style={styles.totalCost}>الإجمالي: {(Number(selectedGift.coin_cost) * quantity).toLocaleString('ar-EG')} كوينز</Text>
-                {!profileMode && roomName && !voiceRoomId && giftMode === 'lucky' ?
+                {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ?
                   <Text style={styles.luckySafetyNote}>لن يتم خصم أي كوينز إضافية مقابل المحظوظ.</Text> : null}
                 <TouchableOpacity style={[styles.sendButton, (sending || !receiverId || (!profileMode && !giftConnectionReady)) && { opacity: 0.6 }]}
                   onPress={sendGift} disabled={sending || (!profileMode && !giftConnectionReady)}>
@@ -506,6 +673,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                     <Text style={styles.sendText}>إرسال {selectedGift.emoji} — {(Number(selectedGift.coin_cost) * quantity).toLocaleString('ar-EG')} عملة</Text>}
                 </TouchableOpacity>
               </View>
+            )}
+              </>
             )}
           </View>
         </View>
@@ -521,7 +690,9 @@ const styles = StyleSheet.create({
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'flex-end', paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12, backgroundColor: COLORS.card2, marginBottom: 8 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 20, elevation: 8 },
+  openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 110, elevation: 42 },
+  luckyGameButton: { position: 'absolute', right: 16, bottom: 166, backgroundColor: '#286B48', borderWidth: 1, borderColor: '#8FE0A8', borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, zIndex: 110, elevation: 42 },
+  voiceLuckyGameButton: { bottom: 184, right: 16 }, 
   openButtonText: { color: '#fff', fontWeight: '900', fontSize: 15 },
   sendNotice: { position: 'absolute', right: 16, bottom: 164, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
@@ -534,6 +705,23 @@ const styles = StyleSheet.create({
   balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold' },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
   giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 6 },
+  giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  giftSectionTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: COLORS.card2, alignItems: 'center', borderWidth: 1, borderColor: '#45375B' },
+  giftSectionTabActive: { backgroundColor: '#49305E', borderColor: COLORS.pink },
+  giftSectionTabText: { color: COLORS.white, fontWeight: '900', fontSize: 12 },
+  inventoryArea: { minHeight: 250, maxHeight: 470 },
+  inventoryIntro: { color: COLORS.muted, fontSize: 11, lineHeight: 18, textAlign: 'right', marginBottom: 10 },
+  inventoryScroll: { maxHeight: 390 },
+  inventoryItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, marginBottom: 8, borderRadius: 13, backgroundColor: COLORS.card, borderWidth: 1, borderColor: '#45375B' },
+  inventoryEmoji: { fontSize: 27, width: 38, textAlign: 'center' },
+  inventoryName: { color: COLORS.white, fontWeight: '900', textAlign: 'right' },
+  inventoryMeta: { color: COLORS.muted, fontSize: 10, textAlign: 'right', marginTop: 4 },
+  inventoryUse: { backgroundColor: '#4A315F', borderRadius: 10, paddingVertical: 9, paddingHorizontal: 12, borderWidth: 1, borderColor: COLORS.gold },
+  inventoryUseText: { color: COLORS.gold, fontWeight: '900', fontSize: 11 },
+  inventoryOwned: { color: '#9FE0B8', fontSize: 10, fontWeight: '900' },
+  inventoryEmpty: { color: COLORS.muted, textAlign: 'center', lineHeight: 22, padding: 20, backgroundColor: COLORS.card, borderRadius: 12 },
+  inventoryError: { padding: 10, borderRadius: 10, backgroundColor: '#482336', marginBottom: 8 },
+  inventoryErrorText: { color: '#FFD3DE', textAlign: 'center', fontSize: 11, fontWeight: '800' },
   giftModeButton: { minWidth: 112, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center' },
   giftModeButtonActive: { backgroundColor: '#4A3B65', borderColor: COLORS.gold },
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
@@ -553,7 +741,7 @@ const styles = StyleSheet.create({
   megaGift: { borderColor: '#A783D5', backgroundColor: '#211832' },
   megaTag: { color: '#D6B4FF', fontSize: 9, fontWeight: '900', marginTop: 4 },
   giftEmoji: { fontSize: 32, marginBottom: 4 },
-  giftName: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
+  giftName: { color: COLORS.white, fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: '900', textAlign: 'center', width: '100%' },
   giftPrice: { color: COLORS.gold, fontSize: 11, marginTop: 4 },
   footer: { marginTop: 12, gap: 10 },
   selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 116, marginBottom: 2 },
@@ -577,5 +765,9 @@ const styles = StyleSheet.create({
   megaEmoji: { fontSize: 104 },
   effectTitle: { fontSize: 16, fontWeight: '900', marginTop: 2, textAlign: 'center' },
   effectSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 3, textAlign: 'center' },
+  luckyWinBanner: { width: '100%', marginTop: 9, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(87,61,25,0.76)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
+  luckyWinTitle: { color: '#FFE6A6', fontSize: 11, fontWeight: '900' },
+  luckyWinReward: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', marginTop: 3, textAlign: 'center' },
+  luckyWinRarity: { color: '#F5C451', fontSize: 10, fontWeight: '800', marginTop: 2 },
   valueLabel: { fontSize: 17, fontWeight: '900', marginTop: 10 },
 });

@@ -116,7 +116,7 @@ export default function LiveRoomChat({ roomName, userId }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 10, right: 94, bottom: 124, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '76%' },
+  wrap: { position: 'absolute', left: 10, right: 168, bottom: 124, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '52%' },
   header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'flex-start', marginBottom: 6, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
