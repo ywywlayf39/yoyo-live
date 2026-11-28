@@ -465,6 +465,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useEffect(() => {
     if (isCall || !isHost || !roomName || !userId) return undefined;
     let active = true;
+    let hostEntryAnnounced = false;
     const sendHeartbeat = async () => {
       const { data, error: heartbeatError } = await supabase.rpc('yoyo_touch_live_room', {
         p_room_name: roomName,
@@ -473,6 +474,12 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
         console.warn('YOYO LIVE host heartbeat failed:', heartbeatError.message);
       } else if (data !== true && active) {
         console.warn('YOYO LIVE host heartbeat did not match an active room.');
+      } else if (data === true && active && !hostEntryAnnounced) {
+        const { error: entryError } = await supabase.rpc('yoyo_live_host_entry_announcement', {
+          p_room_name: roomName,
+        });
+        if (!entryError) hostEntryAnnounced = true;
+        else console.warn('YOYO LIVE host entry announcement failed:', entryError.message);
       }
     };
     sendHeartbeat();
