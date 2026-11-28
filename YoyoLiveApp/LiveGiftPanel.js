@@ -7,7 +7,6 @@ import { supabase } from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer } from 'expo-audio';
 import { GIFT_SOUND_ASSETS } from './giftSoundPlayers';
-import LuckyFortuneScreen from './LuckyFortuneScreen';
 
 
 const giftSoundPlayers = {};
@@ -110,7 +109,6 @@ function effectFor(gift) {
 
 export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false }) {
   const [visible, setVisible] = useState(false);
-  const [luckyGameVisible, setLuckyGameVisible] = useState(false);
   const [gifts, setGifts] = useState([]);
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
   const [selectedCategory, setSelectedCategory] = useState('top');
@@ -178,7 +176,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           .eq('user_id', userId)
           .order('updated_at', { ascending: false }),
         supabase.from('yoyo_lucky_rewards')
-          .select('id,name,emoji,rarity,rarity_label,reward_type,reward_value'),
+          .select('id,name,emoji,rarity,rarity_label,reward_type,reward_value,weight,active'),
       ]);
       if (inventoryResult.error) throw inventoryResult.error;
       if (rewardsResult.error) throw rewardsResult.error;
@@ -502,8 +500,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
       </TouchableOpacity>
       {!profileMode && roomName && !voiceRoomId ? (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح لعبة المحظوظ" style={styles.luckyGameButton} onPress={() => setLuckyGameVisible(true)} activeOpacity={0.88}>
-          <Text style={styles.openButtonText}>🍀 لعبة المحظوظ</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={styles.luckyGameButton} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('top'); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
+          <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
         </TouchableOpacity>
       ) : null}
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
@@ -574,6 +572,22 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               <Text style={styles.luckySafetyNote}>
                 نفس سعر الهدية بالضبط — المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.
               </Text>
+              {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
+                <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
+                  <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
+                  {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).map((reward) => {
+                    const activeRewards = luckyRewardCatalog.filter((item) => item.active && Number(item.weight) > 0);
+                    const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+                    const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
+                    return (
+                      <View key={reward.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+                        <Text style={{ color: COLORS.white, fontSize: 10 }}>{reward.emoji || '🎁'} {reward.name}</Text>
+                        <Text style={{ color: COLORS.gold, fontSize: 10, fontWeight: '900' }}>{chance.toFixed(chance % 1 ? 1 : 0)}%</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
             ) : null}
             <TouchableOpacity style={styles.soundSetting} onPress={toggleGiftSounds}><Text style={styles.soundToggleText}>{soundEnabled ? '🔊 كتم أصوات الهدايا' : '🔇 تشغيل أصوات الهدايا'}</Text></TouchableOpacity>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
@@ -635,13 +649,6 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           </View>
         </View>
       </View> : null}
-      <Modal visible={luckyGameVisible} animationType="slide" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => setLuckyGameVisible(false)}>
-        <LuckyFortuneScreen
-          userId={userId}
-          onBack={() => setLuckyGameVisible(false)}
-          onOpenPackages={() => { setLuckyGameVisible(false); onOpenPackages?.(); }}
-        />
-      </Modal>
     </>
   );
 }
