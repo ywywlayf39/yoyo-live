@@ -107,7 +107,7 @@ function effectFor(gift) {
   return GIFT_ANIMATION_EFFECTS[gift.animation_key] || null;
 }
 
-export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false }) {
+export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
   const [visible, setVisible] = useState(false);
   const [gifts, setGifts] = useState([]);
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
@@ -214,6 +214,13 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       setEquippingLuckyReward('');
     }
   };
+
+  useEffect(() => {
+    if (!openGiftSignal) return;
+    setGiftMode('fixed');
+    setGiftPanelTab('gifts');
+    setVisible(true);
+  }, [openGiftSignal]);
 
   useEffect(() => {
     let active = true;
@@ -505,8 +512,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const rotateY = depthSpin.interpolate({ inputRange: [0, 1], outputRange: ['-16deg', '16deg'] });
   const rotateX = depthSpin.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['7deg', '-7deg', '7deg'] });
   const liveSoundToggle = (
-    <TouchableOpacity style={[styles.liveSoundToggle, voiceRoomId && styles.voiceLiveSoundToggle]} onPress={toggleGiftSounds}>
-      <Text style={styles.soundToggleText}>{soundEnabled ? '🔊 صوت الهدايا' : '🔇 صامت'}</Text>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا' : 'تشغيل صوت الهدايا'} style={[styles.liveSoundToggle, voiceRoomId && styles.voiceLiveSoundToggle]} onPress={toggleGiftSounds}>
+      <Text style={styles.soundToggleText}>{soundEnabled ? '🔊' : '🔇'}</Text>
     </TouchableOpacity>
   );
   const incomingEffect = incoming ? (
@@ -553,14 +560,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     <>
       {liveSoundToggle}
       {incomingEffect}
-      <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
-        <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
-      </TouchableOpacity>
-      {!profileMode && (roomName || voiceRoomId) ? (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('top'); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
-          <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
+      <View style={styles.giftActionRow}>
+        <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
+          <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
         </TouchableOpacity>
-      ) : null}
+        {!profileMode && (roomName || voiceRoomId) ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('top'); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
+            <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
         <View style={styles.backdrop}>
@@ -716,15 +725,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
 const styles = StyleSheet.create({
   hostSoundToggle: { position: 'absolute', top: 12, right: 12, zIndex: 100, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(20,14,30,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  liveSoundToggle: { position: 'absolute', left: 16, top: 66, zIndex: 25, elevation: 8, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 18, backgroundColor: 'rgba(36,27,53,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  voiceLiveSoundToggle: { top: undefined, bottom: 134, left: 16, right: undefined, minHeight: 42, paddingVertical: 10, paddingHorizontal: 14 },
+  liveSoundToggle: { position: 'absolute', left: 14, top: 136, zIndex: 125, elevation: 38, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.96)', borderWidth: 1.5, borderColor: '#B79AFF' },
+  voiceLiveSoundToggle: { top: undefined, bottom: 134, left: 16, right: undefined, minHeight: 42, width: 42, height: 42, paddingVertical: 8, paddingHorizontal: 8 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'flex-end', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, backgroundColor: COLORS.card2, marginTop: 10, marginBottom: 12 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  openButton: { position: 'absolute', right: 16, bottom: 116, backgroundColor: COLORS.pink, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 18, zIndex: 110, elevation: 42 },
-  luckyGameButton: { position: 'absolute', right: 16, bottom: 166, backgroundColor: '#286B48', borderWidth: 1, borderColor: '#8FE0A8', borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, zIndex: 110, elevation: 42 },
-  voiceLuckyGameButton: { bottom: 184, right: 16 }, 
-  openButtonText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  giftActionRow: { position: 'absolute', left: 12, right: 12, bottom: 82, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  openButton: { flex: 1, minHeight: 44, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  luckyGameButton: { flex: 1, minHeight: 44, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  voiceLuckyGameButton: { bottom: undefined, right: undefined },
+  openButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13, textAlign: 'center' },
   sendNotice: { position: 'absolute', right: 16, bottom: 164, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   modalOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 30 },
