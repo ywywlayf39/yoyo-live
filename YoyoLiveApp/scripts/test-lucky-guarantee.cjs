@@ -7,6 +7,7 @@ const screen = fs.readFileSync(path.join(root, 'LuckyFortuneScreen.js'), 'utf8')
 const migration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128210000_lucky_guarantee_20_and_rewards.sql'), 'utf8');
 const sharedMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261128213000_shared_lucky_guarantee_live_and_voice.sql'), 'utf8');
 const guaranteeMigration = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261129100000_lucky_guarantee_after_20_paid_attempts.sql'), 'utf8');
+const expandedRewards = fs.readFileSync(path.join(root, '..', 'supabase/migrations/20261129130000_expand_lucky_voice_prizes.sql'), 'utf8');
 const liveGifts = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 
 assert.ok(guaranteeMigration.includes("v_force_guarantee := v_paid_since_mythic >= 20") && guaranteeMigration.includes("greatest(0,21-v_paid_since_mythic)"),
@@ -17,6 +18,10 @@ assert.ok(migration.includes("paid_attempts_until_guarantee"),
   'The status RPC must expose the remaining paid attempts');
 assert.ok(migration.includes("and a.paid = true"),
   'Only paid attempts may advance the guarantee counter');
+assert.ok(expandedRewards.includes("'yoyo_sparkle_frame_badge'") && expandedRewards.includes("'moonlight_title'") && expandedRewards.includes("'royal_yoyo_title'") && expandedRewards.includes('never changes wallets or withdrawal points'),
+  'Live and voice lucky gifts must offer multiple additional cosmetic prizes without changing cash-out balances');
+assert.ok(liveGifts.includes("setSelectedCategory('all')") && liveGifts.includes('luckyRewardCard') && liveGifts.includes('luckyRewardChance'),
+  'Lucky gift mode must show the full gift catalog and a visual list of multiple possible prizes');
 assert.ok(migration.includes("update public.yoyo_lucky_rewards set weight = 30") &&
   migration.includes("('galaxy_badge'") && migration.includes("('phoenix_sticker'"),
   'The reward catalogue must include the new cosmetic items with updated weighted odds');
