@@ -68,11 +68,12 @@ assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && c
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
-assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration"),
+assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration") && room.includes("left: '39%'"),
   'Live leave action and duration must stay inside the header, away from room overlays');
 assert.ok(chat.includes("bottom: 24") && chat.includes("marginBottom: 8"),
   'Live chat composer must be raised above Android navigation controls');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
-assert.ok(voice.includes("bottom:16"),
-  'Voice room controls must sit above the Android system navigation area');
+assert.ok(voice.includes("bottom:30") && voice.includes("paddingBottom:330"),
+  'Voice room controls and scroll content must sit above Android navigation and gift controls');
+assert.ok(gift.includes("maxHeight: '82%'"), 'Gift sheet must leave part of the live broadcast visible behind it');
