@@ -136,10 +136,10 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
         <Text style={s.portalHint}>{portalOpening?'البوابة بتفتح… استعد لمفاجأتك':'كل مرة… حكاية ومفاجأة جديدة'}</Text>
         <View style={s.balance}><Text style={s.balanceText}>رصيدك</Text><Text style={s.balanceValue}>🪙 {fmt(status?.coins_balance)} كوينز</Text></View>
         <View style={s.guaranteeBox}>
-          <Text style={s.guaranteeText}>👑 الجائزة الكبرى مضمونة بعد 20 محاولة مدفوعة كحد أقصى</Text>
-          <Text style={s.guaranteeSub}>متبقي {fmt(status?.paid_attempts_until_guarantee ?? 20)} محاولة مدفوعة لضمانها</Text>
+          <Text style={s.guaranteeText}>👑 لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة</Text>
+          <Text style={s.guaranteeSub}>متبقي {fmt(status?.paid_attempts_until_guarantee ?? 21)} محاولة مدفوعة لضمانها</Text>
           <Text style={s.guaranteeScope}>العداد مشترك بين البوابة والهدايا المحظوظة في البث والغرف الصوتية</Text>
-          <View style={s.guaranteeTrack}><View style={[s.guaranteeFill,{width:`${Math.min(100,Math.max(0,(20-Number(status?.paid_attempts_until_guarantee ?? 20))/20*100))}%`}]}/></View>
+          <View style={s.guaranteeTrack}><View style={[s.guaranteeFill,{width:`${Math.min(100,Math.max(0,(21-Number(status?.paid_attempts_until_guarantee ?? 21))/21*100))}%`}]}/></View>
         </View>
         <View style={s.actions}>
           <TouchableOpacity disabled={loading||spinning||Number(status?.free_attempts_remaining||0)<1} onPress={()=>spin(false)} style={[s.freeButton,(loading||spinning||Number(status?.free_attempts_remaining||0)<1)&&s.disabled]}>
@@ -169,12 +169,13 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
       </View>
       <Text style={s.sectionTitle}>المفاجآت واحتمالاتها</Text>
       <View style={s.card}>
-        {rewards.map((item,index)=><View key={item.id} style={s.rewardRow}>
+        <Text style={{color:C.muted,fontSize:11,lineHeight:18,textAlign:'right',marginBottom:8}}>الفرصة بتتغير كل مرة، ومش معناها إنك هتاخد كل الجوائز دي.</Text>
+        {[...rewards].sort((a,b)=>odds(b)-odds(a)).map((item,index)=><View key={item.id} style={s.rewardRow}>
           <View style={s.rewardIcon}><Text style={{fontSize:22}}>{item.emoji||'🎁'}</Text></View>
           <View style={{flex:1}}><Text style={s.rewardName}>{item.name}</Text><Text style={s.rewardMeta}>{item.rarity_label||item.rarity} • {item.reward_type==='profile_frame'?'إطار صورة':item.reward_type==='title'?'لقب':'عنصر تجميلي'}</Text></View>
           <Text style={s.odds}>{odds(item).toFixed(odds(item)%1?2:0)}%</Text>
         </View>)}
-        <Text style={s.disclaimer}>الاحتمالات محسوبة من أوزان الجوائز النشطة. المحاولة المدفوعة تكلف 20 كوينز، والجائزة الخرافية مضمونة بحد أقصى 20 محاولة مدفوعة متتالية. المحاولات المجانية لا تدخل في عداد الضمان. الجوائز تجميلية فقط ولا تمنح كوينز أو نقاط سحب نقدي.</Text>
+        <Text style={s.disclaimer}>الاحتمالات محسوبة من أوزان الجوائز النشطة. المحاولة المدفوعة تكلف 20 كوينز، والجائزة الكبرى مضمونة في المحاولة رقم 21 بعد 20 محاولة مدفوعة بدون فوز. المحاولات المجانية لا تدخل في عداد الضمان. الجوائز تجميلية فقط ولا تمنح كوينز أو نقاط سحب نقدي.</Text>
       </View>
       <Text style={s.sectionTitle}>آخر المفاجآت</Text>
       {history.length?history.map((item,index)=><View key={String(item.id||index)} style={s.historyRow}><Text style={s.historyDate}>{item.created_at?new Date(item.created_at).toLocaleDateString('ar-EG'):''}</Text><Text style={s.historyName}>{item.emoji||'🎁'} {item.name||'جائزة'}</Text></View>):<Text style={s.empty}>لسه مفيش مفاجآت. افتح البوابة واكتشف أول واحدة!</Text>}
