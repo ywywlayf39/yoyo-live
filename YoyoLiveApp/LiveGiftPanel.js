@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#fff' },
   giftScroll: { maxHeight: 238, flexShrink: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingBottom: 14 },
-  gift: { width: '31.5%', minHeight: 126, backgroundColor: COLORS.card, borderRadius: 14, padding: 10, paddingBottom: 13, alignItems: 'center', borderWidth: 1, borderColor: COLORS.card2, marginBottom: 4 },
+  gift: { width: '23.5%', minHeight: 108, backgroundColor: COLORS.card, borderRadius: 12, padding: 6, paddingBottom: 8, alignItems: 'center', borderWidth: 1, borderColor: COLORS.card2, marginBottom: 4 },
   giftSelected: { borderColor: COLORS.gold, backgroundColor: '#30243A' },
   megaGift: { borderColor: '#A783D5', backgroundColor: '#211832' },
   megaTag: { color: '#D6B4FF', fontSize: 9, fontWeight: '900', marginTop: 4 },
