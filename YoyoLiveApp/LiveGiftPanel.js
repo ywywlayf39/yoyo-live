@@ -37,14 +37,10 @@ const COLORS = {
   pink: '#F34E9B', gold: '#F5C451', white: '#FFFFFF', muted: '#AAA1B8',
 };
 const CATEGORIES = [
-  { id: 'all', label: '🎁 الكل' },
-  { id: 'top', label: '🔥 الأكثر إرسالاً' },
-  { id: 'starter', label: '🌸 اقتصادية' },
-  { id: 'popular', label: '💖 مميزة' },
-  { id: 'premium', label: '💎 فخمة' },
-  { id: 'legendary', label: '👑 أسطورية' },
-  { id: 'animals', label: '🐾 الحيوانات' },
-  { id: 'vip', label: '✨ VIP' },
+  { id: 'all', label: 'الكل' },
+  { id: 'top', label: 'الشائع' },
+  { id: 'vip', label: 'VIP' },
+  { id: 'new', label: 'الجديد' },
 ];
 
 const GIFT_ANIMATION_EFFECTS = {
@@ -418,6 +414,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         (popularGiftCounts[b.id] || 0) - (popularGiftCounts[a.id] || 0) ||
         Number(b.coin_cost) - Number(a.coin_cost));
     }
+    if (selectedCategory === 'new') return [...list].sort((a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id)));
     return [...list].sort((a, b) => Number(a.coin_cost) - Number(b.coin_cost));
   }, [gifts, selectedCategory, popularGiftCounts]);
 
@@ -560,7 +557,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     <>
       {liveSoundToggle}
       {incomingEffect}
-      <View style={styles.giftActionRow}>
+      <View style={[styles.giftActionRow, voiceRoomId && styles.voiceGiftActionRow]}>
         <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
           <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
         </TouchableOpacity>
@@ -576,7 +573,10 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           <View style={styles.sheet}>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>{giftPanelTab === 'inventory' ? '🎒 مخزون المحظوظ' : 'هدايا YOYO LIVE ✨'}</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>إغلاق ✕</Text></TouchableOpacity>
+              <View style={styles.sheetHeaderActions}>
+                <TouchableOpacity onPress={toggleGiftSounds} style={styles.soundHeaderButton} accessibilityLabel={soundEnabled ? 'كتم أصوات الهدايا' : 'تشغيل أصوات الهدايا'}><Text style={styles.soundHeaderText}>{soundEnabled ? '🔊' : '🔇'}</Text></TouchableOpacity>
+                <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>إغلاق ✕</Text></TouchableOpacity>
+              </View>
             </View>
             <View style={styles.giftSectionTabs}>
               {!isHost ? (
@@ -636,13 +636,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             ) : null}
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
-                <Text style={styles.luckySafetyNote}>
-                  نفس سعر الهدية بالضبط.{"\\n"}المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.{"\\n"}الجائزة الكبرى مضمونة بعد 20 محاولة مدفوعة؛ المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.
-                </Text>
+                <View style={styles.luckySafetyNote}>
+                  <Text style={styles.luckySafetyLine}>نفس سعر الهدية بالضبط.</Text>
+                  <Text style={styles.luckySafetyLine}>المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.</Text>
+                  <Text style={styles.luckySafetyLine}>لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة. المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.</Text>
+                </View>
                 {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
                   <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
                     <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
-                    {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).map((reward) => {
+                    <Text style={styles.oddsDisclaimer}>الفرصة بتتغير كل مرة، ومش معناها إنك هتاخد كل الجوائز دي.</Text>
+                    {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).sort((a, b) => Number(b.weight) - Number(a.weight)).map((reward) => {
                       const activeRewards = luckyRewardCatalog.filter((item) => item.active && Number(item.weight) > 0);
                       const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
                       const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
@@ -657,7 +660,6 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 ) : null}
               </>
             ) : null}
-            <TouchableOpacity style={styles.soundSetting} onPress={toggleGiftSounds}><Text style={styles.soundToggleText}>{soundEnabled ? '🔊 كتم أصوات الهدايا' : '🔇 تشغيل أصوات الهدايا'}</Text></TouchableOpacity>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
               {CATEGORIES.map((item) => (
                 <TouchableOpacity key={item.id}
@@ -725,28 +727,33 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
 const styles = StyleSheet.create({
   hostSoundToggle: { position: 'absolute', top: 12, right: 12, zIndex: 100, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(20,14,30,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  liveSoundToggle: { position: 'absolute', right: 14, top: 136, zIndex: 125, elevation: 38, width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.96)', borderWidth: 1.5, borderColor: '#B79AFF' },
-  voiceLiveSoundToggle: { top: undefined, bottom: 134, left: 16, right: undefined, minHeight: 42, width: 42, height: 42, paddingVertical: 8, paddingHorizontal: 8 },
+  liveSoundToggle: { position: 'absolute', right: 14, top: 132, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
+  voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16, minHeight: 48, width: 48, height: 48, paddingVertical: 8, paddingHorizontal: 8 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
-  soundSetting: { alignSelf: 'flex-end', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, backgroundColor: COLORS.card2, marginTop: 10, marginBottom: 12 },
+  soundSetting: { alignSelf: 'center', paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.card2, marginTop: 0, marginBottom: 0 },
+  sheetHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  soundHeaderButton: { width: 36, height: 34, borderRadius: 10, backgroundColor: COLORS.card2, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#67527D' },
+  soundHeaderText: { color: COLORS.white, fontSize: 17 },
+  oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  giftActionRow: { position: 'absolute', left: 12, right: 12, bottom: 82, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  giftActionRow: { position: 'absolute', left: 12, right: 12, bottom: 176, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  voiceGiftActionRow: { bottom: 142 },
   openButton: { flex: 1, minHeight: 44, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   luckyGameButton: { flex: 1, minHeight: 44, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   voiceLuckyGameButton: { bottom: undefined, right: undefined },
   openButtonText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13, textAlign: 'center' },
-  sendNotice: { position: 'absolute', right: 16, bottom: 164, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
+  sendNotice: { position: 'absolute', right: 16, bottom: 236, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   modalOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 30 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: COLORS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 90, maxHeight: '94%', borderWidth: 1, borderColor: '#45375B' },
+  sheet: { backgroundColor: COLORS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 104, maxHeight: '96%', borderWidth: 1, borderColor: '#45375B' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   sheetTitle: { color: COLORS.white, fontSize: 18, fontWeight: '900', flex: 1, marginRight: 12, textAlign: 'right' },
   close: { color: COLORS.muted, fontSize: 13 },
   balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold', fontSize: 14 },
   balanceValue: { color: COLORS.gold, writingDirection: 'ltr', textAlign: 'left', fontVariant: ['tabular-nums'] },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
-  giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 6 },
+  giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 8 },
   giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   giftSectionTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: COLORS.card2, alignItems: 'center', borderWidth: 1, borderColor: '#45375B' },
   giftSectionTabActive: { backgroundColor: '#49305E', borderColor: COLORS.pink },
@@ -764,11 +771,12 @@ const styles = StyleSheet.create({
   inventoryEmpty: { color: COLORS.muted, textAlign: 'center', lineHeight: 22, padding: 20, backgroundColor: COLORS.card, borderRadius: 12 },
   inventoryError: { padding: 10, borderRadius: 10, backgroundColor: '#482336', marginBottom: 8 },
   inventoryErrorText: { color: '#FFD3DE', textAlign: 'center', fontSize: 11, fontWeight: '800' },
-  giftModeButton: { minWidth: 112, paddingVertical: 10, paddingHorizontal: 18, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center' },
+  giftModeButton: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center', justifyContent: 'center' },
   giftModeButtonActive: { backgroundColor: '#4A3B65', borderColor: COLORS.gold },
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
   giftModeText: { color: COLORS.white, fontWeight: '900', fontSize: 13 },
-  luckySafetyNote: { color: '#BCE8C4', fontSize: 12, lineHeight: 20, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 7, marginVertical: 5 },
+  luckySafetyNote: { color: '#BCE8C4', fontSize: 12, lineHeight: 19, textAlign: 'center', paddingHorizontal: 12, paddingVertical: 8, marginVertical: 5, backgroundColor: 'rgba(34,72,49,0.22)', borderRadius: 10, gap: 3 },
+  luckySafetyLine: { color: '#BCE8C4', fontSize: 12, lineHeight: 19, textAlign: 'center' },
   totalCost: { color: COLORS.gold, textAlign: 'center', fontSize: 13, fontWeight: '900' },
   popularTag: { color: '#FFB86B', fontSize: 9, fontWeight: '900', marginTop: 3 },
   tabs: { gap: 8, paddingBottom: 12 },
@@ -776,28 +784,28 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: COLORS.pink },
   tabText: { color: COLORS.muted, fontWeight: 'bold' },
   tabTextActive: { color: '#fff' },
-  giftScroll: { maxHeight: 260, flexShrink: 1 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingBottom: 4 },
-  gift: { width: '31.5%', minHeight: 112, backgroundColor: COLORS.card, borderRadius: 14, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: COLORS.card2, marginBottom: 2 },
+  giftScroll: { maxHeight: 238, flexShrink: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingBottom: 14 },
+  gift: { width: '31.5%', minHeight: 126, backgroundColor: COLORS.card, borderRadius: 14, padding: 10, paddingBottom: 13, alignItems: 'center', borderWidth: 1, borderColor: COLORS.card2, marginBottom: 4 },
   giftSelected: { borderColor: COLORS.gold, backgroundColor: '#30243A' },
   megaGift: { borderColor: '#A783D5', backgroundColor: '#211832' },
   megaTag: { color: '#D6B4FF', fontSize: 9, fontWeight: '900', marginTop: 4 },
   giftEmoji: { fontSize: 32, marginBottom: 4 },
   giftName: { color: COLORS.white, fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: '900', textAlign: 'center', width: '100%' },
   giftPrice: { color: COLORS.gold, fontSize: 11, marginTop: 4 },
-  footer: { marginTop: 12, paddingBottom: 14, gap: 12 },
-  selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 150, marginBottom: 2, overflow: 'visible' },
+  footer: { marginTop: 18, paddingBottom: 18, gap: 10 },
+  selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 104, marginBottom: 2, overflow: 'visible' },
   previewWrap: { alignItems: 'center', justifyContent: 'center', gap: 7 },
-  previewStage: { width: 112, height: 112, borderRadius: 56, backgroundColor: '#241B35', borderWidth: 2, borderColor: '#8A5BEA', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#B78BFF', shadowOpacity: 0.45, shadowRadius: 14, elevation: 8 },
-  previewEmojiLarge: { fontSize: 58, textAlign: 'center', includeFontPadding: false },
+  previewStage: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#241B35', borderWidth: 2, borderColor: '#8A5BEA', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', shadowColor: '#B78BFF', shadowOpacity: 0.45, shadowRadius: 14, elevation: 8 },
+  previewEmojiLarge: { fontSize: 46, textAlign: 'center', includeFontPadding: false },
   selectedPreviewEmoji: { fontSize: 64, textShadowColor: '#F5C451', textShadowRadius: 16 },
   previewEmoji: { fontSize: 48, textShadowColor: '#F5C451', textShadowRadius: 12 },
   previewCaption: { color: '#E0D1FF', fontSize: 12, fontWeight: '900', marginTop: 1, textAlign: 'center' },
-  quantityRow: { flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center', gap: 9, paddingHorizontal: 2 },
+  quantityRow: { flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center', gap: 9, paddingHorizontal: 2, marginVertical: 2 },
   quantity: { flex: 1, maxWidth: 58, minHeight: 38, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, backgroundColor: COLORS.card2, alignItems: 'center', justifyContent: 'center' },
   quantityActive: { backgroundColor: '#704078' },
   quantityText: { color: '#fff', fontWeight: 'bold' },
-  sendButton: { backgroundColor: COLORS.pink, borderRadius: 14, padding: 14, minHeight: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  sendButton: { backgroundColor: COLORS.pink, borderRadius: 14, padding: 14, minHeight: 50, alignItems: 'center', justifyContent: 'center', marginBottom: 4, marginTop: 4 },
   sendText: { color: '#fff', fontWeight: '900' },
   effectLayer: { position: 'absolute', left: 12, right: 12, top: '38%', bottom: undefined, zIndex: 80, alignItems: 'center', justifyContent: 'center' },
   effectGlow: { position: 'absolute', width: 142, height: 142, borderWidth: 3, borderRadius: 71, backgroundColor: 'rgba(170,120,255,0.06)' },
