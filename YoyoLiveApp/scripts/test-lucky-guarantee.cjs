@@ -43,7 +43,7 @@ assert.ok(screen.includes('const PAID_COST = 20'),
 
 console.log('YOYO LIVE lucky guarantee and reward catalogue regression checks passed.');
 
-assert.ok(liveGifts.includes("paddingBottom: 104") && liveGifts.includes("maxHeight: '96%'"),
+assert.ok(liveGifts.includes("paddingBottom: 28") && liveGifts.includes("maxHeight: '82%'"),
   'The gift sheet must reserve bottom safe-area space and fit the screen');
 assert.ok(liveGifts.includes("writingDirection: 'ltr'") && liveGifts.includes("toLocaleString('en-US')"),
   'The wallet balance must display digits left-to-right');
