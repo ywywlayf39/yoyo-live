@@ -119,7 +119,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [luckyRewardCatalog, setLuckyRewardCatalog] = useState([]);
   const [luckyInventoryLoading, setLuckyInventoryLoading] = useState(false);
   const [luckyInventoryError, setLuckyInventoryError] = useState('');
-  const [luckyGuaranteeRemaining, setLuckyGuaranteeRemaining] = useState(20);
+  const [luckyGuaranteeRemaining, setLuckyGuaranteeRemaining] = useState(21);
   const [equippingLuckyReward, setEquippingLuckyReward] = useState('');
 
   const [sendNotice, setSendNotice] = useState('');
@@ -182,7 +182,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       if (rewardsResult.error) throw rewardsResult.error;
       setLuckyInventoryRows(inventoryResult.data || []);
       setLuckyRewardCatalog(rewardsResult.data || []);
-      if (!statusResult.error) setLuckyGuaranteeRemaining(Math.max(0, Number(statusResult.data?.paid_attempts_until_guarantee ?? 20)));
+      if (!statusResult.error) setLuckyGuaranteeRemaining(Math.max(0, Number(statusResult.data?.paid_attempts_until_guarantee ?? 21)));
     } catch (error) {
       console.warn('YOYO lucky inventory load failed:', error?.message || error);
       setLuckyInventoryError('تعذر تحميل مخزون المحظوظ. اضغط تحديث وحاول مرة أخرى.');
