@@ -570,7 +570,7 @@ export default function App() {
         const title = clean(notification.title);
         const body = clean(notification.body);
         const followerFromTitle = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
-        const followerFromBody = body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1];
+        const followerFromBody = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
         const actor = followerFromTitle && !/^جديد$/u.test(followerFromTitle) ? followerFromTitle : (followerFromBody || '');
         const displayTitle = notification.notification_type === 'new_follower' ? 'متابع جديد 💗' : (title || '🎁 وصلك هدية جديدة');
         const displayBody = notification.notification_type === 'new_follower'
@@ -636,7 +636,7 @@ export default function App() {
       const title = clean(item.title);
       const body = clean(item.body);
       const titleActor = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
-      const bodyActor = body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1];
+      const bodyActor = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
       const actor = titleActor && !/^جديد$/u.test(titleActor) ? titleActor : (bodyActor || '');
       const isFollower = item.notification_type === 'new_follower' || /متابع/u.test(title + ' ' + body);
       const formatted = {
