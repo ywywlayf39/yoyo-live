@@ -499,7 +499,7 @@ const s = StyleSheet.create({
   roomCard:{backgroundColor:C.card,borderRadius:15,padding:15,marginBottom:10,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:'#302640'},
   liveDot:{width:10,height:10,borderRadius:5,backgroundColor:C.pink},roomTitle:{color:C.white,fontWeight:'bold',fontSize:16},join:{color:C.pink,fontWeight:'bold'},
   empty:{color:C.muted,textAlign:'center',lineHeight:24,backgroundColor:C.card,padding:20,borderRadius:14},error:{color:'#FF8A9C',marginTop:12},
-  stageScroll:{padding:14,paddingBottom:250},stageHeader:{alignItems:'center',marginTop:18,marginBottom:20,gap:8},
+  stageScroll:{padding:14,paddingBottom:330},stageHeader:{alignItems:'center',marginTop:18,marginBottom:20,gap:8},
   bulkSeatActions:{flexDirection:'row',justifyContent:'center',marginBottom:14},bulkOpen:{width:'78%',maxWidth:280,backgroundColor:'#1F6249',paddingVertical:10,paddingHorizontal:10,borderRadius:12,alignItems:'center',minHeight:42},bulkClose:{width:'78%',maxWidth:280,backgroundColor:'#71334B',paddingVertical:10,paddingHorizontal:10,borderRadius:12,alignItems:'center',minHeight:42},bulkText:{color:C.white,fontWeight:'900',fontSize:11},
   seatGrid:{direction:'ltr',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},
   seatCard:{width:'22%',minHeight:132,backgroundColor:C.card,borderRadius:15,alignItems:'center',justifyContent:'flex-start',padding:6,paddingTop:8,paddingBottom:7,borderWidth:1,borderColor:'#382A4B'},
@@ -525,7 +525,7 @@ const s = StyleSheet.create({
   participantEmoji:{fontSize:18},participantAvatar:{width:36,height:36,borderRadius:18,backgroundColor:C.card2},participantAvatarFallback:{width:36,height:36,borderRadius:18,backgroundColor:C.card2,alignItems:'center',justifyContent:'center'},audioInfo:{marginTop:14,backgroundColor:C.card,borderRadius:12,paddingHorizontal:14,paddingVertical:13,flexDirection:'row-reverse',alignItems:'flex-start',justifyContent:'flex-start',gap:9,width:'100%'},infoIcon:{fontSize:17,marginLeft:3,marginTop:1},infoText:{color:C.white,fontSize:11,textAlign:'right',lineHeight:20,flex:1,flexShrink:1,minWidth:0,includeFontPadding:true},
   giftTargetCard:{marginTop:14,backgroundColor:C.card,borderRadius:12,padding:12},giftTargetTitle:{color:C.white,fontWeight:'900',marginBottom:8,textAlign:'right'},
   giftTargetRow:{gap:8},targetChip:{paddingVertical:8,paddingHorizontal:12,backgroundColor:C.card2,borderRadius:18},targetChipActive:{backgroundColor:C.pink},targetChipText:{color:C.white,fontSize:12,fontWeight:'800'},
-  bottomControls:{position:'absolute',left:0,right:0,bottom:16,paddingHorizontal:20,paddingTop:10,paddingBottom:12,backgroundColor:'rgba(11,9,18,0.98)',borderTopWidth:1,borderTopColor:'#302640',flexDirection:'row',justifyContent:'center',alignItems:'center',gap:16},
+  bottomControls:{position:'absolute',left:0,right:0,bottom:30,paddingHorizontal:20,paddingTop:10,paddingBottom:18,backgroundColor:'rgba(11,9,18,0.98)',borderTopWidth:1,borderTopColor:'#302640',flexDirection:'row',justifyContent:'center',alignItems:'center',gap:16},
   control:{height:56,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,paddingHorizontal:14,borderRadius:15,minWidth:0,flex:1,maxWidth:190},controlOn:{backgroundColor:'#382A4B'},controlOff:{backgroundColor:'#5A2D43'},leave:{backgroundColor:'#A52D4C'},disabledControl:{opacity:0.45},
   controlEmoji:{fontSize:18},controlText:{color:C.white,fontWeight:'bold',marginTop:0,fontSize:11},
 });
