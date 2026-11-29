@@ -225,6 +225,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
+          {!cleanView ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isHost ? 'إنهاء البث' : 'مغادرة البث'} style={styles.headerLeaveButton} onPress={() => Alert.alert(isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث', isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟', [{ text: 'استمرار', style: 'cancel' }, { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() }])} activeOpacity={0.85}><Text style={styles.headerLeaveButtonText}>×</Text></TouchableOpacity> : null}
         </View>
         <View style={styles.headerInfo}>
           <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
@@ -237,6 +238,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             </TouchableOpacity>
           </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
+          {!isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
         </View>
       </View> : null}
       {entryAnnouncement ? (
@@ -269,13 +271,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </View>
           {entryAnnouncement.is_vip ? <Text style={styles.entryCrown}>👑</Text> : null}
         </Animated.View>
-      ) : null}
-
-      {!cleanView && !isCall ? (
-        <View style={styles.durationBadge}>
-          <Text style={styles.durationLabel}>مدة البث</Text>
-          <Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text>
-        </View>
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -415,16 +410,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
-      {!cleanView ? <TouchableOpacity style={styles.leaveButton} onPress={() => Alert.alert(
-        isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث',
-        isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟',
-        [
-          { text: 'استمرار', style: 'cancel' },
-          { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() },
-        ],
-      )} activeOpacity={0.85}>
-        <Text style={styles.leaveButtonText}>{isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث' : 'مغادرة البث'}</Text>
-      </TouchableOpacity> : null}
+      {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
+
 
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
@@ -787,6 +774,8 @@ const styles = StyleSheet.create({
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
   roomHeader: { position: 'absolute', top: 18, left: 12, right: 12, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  headerLeaveButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
+  headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
   backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   backButtonText: { color: '#FFFFFF', fontSize: 34, lineHeight: 38, fontWeight: '900', marginTop: -4 },
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '58%' },
@@ -806,7 +795,7 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  durationBadge: { position: 'absolute', top: 18, left: '38%', right: '38%', zIndex: 170, elevation: 65, minWidth: 100, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1.5, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 7, borderRadius: 13 },
+  headerDuration: { alignSelf: 'flex-end', minWidth: 112, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.82)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 11, marginTop: 5 },
   durationLabel: { color: '#F2DDFB', fontSize: 11, fontWeight: '800', marginBottom: 2 },
   durationText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.6 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
@@ -861,6 +850,6 @@ const styles = StyleSheet.create({
   reportReasonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', textAlign: 'right' },
   reportCancelButton: { backgroundColor: '#382536', borderWidth: 1, borderColor: '#B85A82', borderRadius: 12, paddingVertical: 13, paddingHorizontal: 12, marginTop: 14, alignItems: 'center' },
   reportCancelText: { color: '#FFD6E5', fontSize: 14, fontWeight: '900' },
-  leaveButton: { position: 'absolute', top: 82, right: 14, minWidth: 92, minHeight: 36, zIndex: 300, elevation: 50, backgroundColor: '#D91F4B', borderWidth: 1.5, borderColor: '#FFFFFF', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  leaveButton: { minWidth: 92, minHeight: 36, backgroundColor: '#9D4158', borderWidth: 1, borderColor: '#D98A9E', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   leaveButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center' },
 });
