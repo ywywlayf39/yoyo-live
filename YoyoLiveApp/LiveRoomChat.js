@@ -117,7 +117,7 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 10, right: 10, bottom: 24, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
+  wrap: { position: 'absolute', left: 10, right: 10, bottom: 32, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
   header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'flex-start', marginBottom: 6, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   name: { color: '#D9C9FF', fontSize: 11, fontWeight: 'bold' },
   body: { color: COLORS.white, fontSize: 12, flex: 1, lineHeight: 17, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3 },
   
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, marginBottom: 8, padding: 7, backgroundColor: 'rgba(12,9,20,0.78)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.55)' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 9, marginBottom: 16, padding: 7, backgroundColor: 'rgba(12,9,20,0.78)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.55)' },
   input: { flex: 1, color: COLORS.white, backgroundColor: 'rgba(50,40,69,0.96)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, textAlign: 'right', fontSize: 13, minWidth: 0 },
   quickGift: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#7045A8', borderWidth: 1, borderColor: '#C5A7FF', alignItems: 'center', justifyContent: 'center' },
   quickGiftText: { fontSize: 20 },
