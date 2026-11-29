@@ -621,7 +621,7 @@ export default function App() {
 
   const openNotifications = async () => {
     const { data, error } = await supabase.from('user_notifications')
-      .select('id,title,body,created_at,read_at')
+      .select('id,title,body,notification_type,created_at,read_at')
       .eq('recipient_id', session.user.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -630,9 +630,27 @@ export default function App() {
       return;
     }
     const rows = data || [];
-    Alert.alert('الإشعارات 🔔', rows.length
-      ? rows.map((item) => (item.title || 'إشعار') + '\\n' + (item.body || '')).join('\\n\\n')
-      : 'لا توجد إشعارات جديدة حاليًا.');
+    const clean = (value) => String(value || '').replace(/\\\\n/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
+    const seen = new Set();
+    const formattedRows = rows.map((item) => {
+      const title = clean(item.title);
+      const body = clean(item.body);
+      const titleActor = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').trim();
+      const bodyActor = body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1];
+      const actor = titleActor && !/^جديد$/u.test(titleActor) ? titleActor : (bodyActor || '');
+      const isFollower = item.notification_type === 'new_follower' || /متابع/u.test(title + ' ' + body);
+      const formatted = {
+        id: item.id,
+        title: isFollower ? 'متابع جديد 💗' : (title || 'إشعار'),
+        body: isFollower ? (actor ? actor + ' بدأ متابعتك' : 'بدأ أحد الأعضاء متابعتك.') : body,
+      };
+      const key = (formatted.title + '|' + formatted.body).toLocaleLowerCase();
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return formatted;
+    }).filter(Boolean);
+    setNotificationRows(formattedRows);
+    setShowNotificationModal(true);
     const unreadIds = rows.filter((item) => !item.read_at).map((item) => item.id);
     if (unreadIds.length) {
       await supabase.from('user_notifications').update({ read_at: new Date().toISOString() }).in('id', unreadIds);
