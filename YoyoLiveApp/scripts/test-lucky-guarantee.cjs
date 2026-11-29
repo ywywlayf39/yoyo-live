@@ -61,3 +61,6 @@ assert.ok(liveGifts.includes("الإجمالي:") && liveGifts.includes("Number(
   'Selected gift preview and total must be derived from the same selected gift and quantity');
 assert.ok(liveGifts.includes("label: 'الكل'") && liveGifts.includes("label: 'الشائع'") && liveGifts.includes("label: 'VIP'") && liveGifts.includes("label: 'الجديد'"),
   'Gift categories must have visible labels');
+
+assert.ok(liveGifts.includes("previewCaptionButton") && liveGifts.includes("previewVisible") && liveGifts.includes("previewModalCard"),
+  'Gift preview must be a clear action that opens the currently selected gift in a larger preview');
