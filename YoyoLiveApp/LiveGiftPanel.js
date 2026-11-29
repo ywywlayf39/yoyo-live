@@ -563,7 +563,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
         </TouchableOpacity>
         {!profileMode && (roomName || voiceRoomId) ? (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('top'); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('all'); setSelectedGift(gifts[0] || null); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
             <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
           </TouchableOpacity>
         ) : null}
@@ -643,7 +643,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                   <Text style={styles.luckySafetyLine}>لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة. المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.</Text>
                 </View>
                 {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
-                  <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8 }}>
+                  <View style={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 9, marginBottom: 8, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
                     <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
                     <Text style={styles.oddsDisclaimer}>الفرصة بتتغير كل مرة، ومش معناها إنك هتاخد كل الجوائز دي.</Text>
                     {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).sort((a, b) => Number(b.weight) - Number(a.weight)).map((reward) => {
@@ -651,9 +651,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                       const totalWeight = activeRewards.reduce((sum, item) => sum + Number(item.weight || 0), 0);
                       const chance = totalWeight ? (Number(reward.weight) * 100 / totalWeight) : 0;
                       return (
-                        <View key={reward.id} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
-                          <Text style={{ color: COLORS.white, fontSize: 10 }}>{reward.emoji || '🎁'} {reward.name}</Text>
-                          <Text style={{ color: COLORS.gold, fontSize: 10, fontWeight: '900' }}>{chance.toFixed(chance % 1 ? 1 : 0)}%</Text>
+                        <View key={reward.id} style={styles.luckyRewardCard}>
+                          <Text style={styles.luckyRewardName}>{reward.emoji || '🎁'} {reward.name}</Text>
+                          <Text style={styles.luckyRewardChance}>{chance.toFixed(chance % 1 ? 1 : 0)}% فرصة</Text>
                         </View>
                       );
                     })}
@@ -836,6 +836,9 @@ const styles = StyleSheet.create({
   megaEmoji: { fontSize: 104 },
   effectTitle: { fontSize: 16, fontWeight: '900', marginTop: 2, textAlign: 'center' },
   effectSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 3, textAlign: 'center' },
+  luckyRewardCard: { width: '48%', minHeight: 54, padding: 7, borderRadius: 10, backgroundColor: '#211B2D', borderWidth: 1, borderColor: '#51416A', alignItems: 'center', justifyContent: 'center' },
+  luckyRewardName: { color: COLORS.white, fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  luckyRewardChance: { color: COLORS.gold, fontSize: 10, fontWeight: '900', marginTop: 4 },
   luckyWinBanner: { width: '100%', marginTop: 9, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(87,61,25,0.76)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
   luckyWinTitle: { color: '#FFE6A6', fontSize: 11, fontWeight: '900' },
   luckyGuaranteedLabel: { color: '#F5C451', fontSize: 12, fontWeight: '900', marginTop: 3 },
