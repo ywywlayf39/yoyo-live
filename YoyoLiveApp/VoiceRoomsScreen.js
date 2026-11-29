@@ -8,6 +8,7 @@ import LiveMusicSync from './LiveMusicSync';
 
 const C = { bg: '#0B0912', card: '#191424', card2: '#241B35', pink: '#F34E9B', purple: '#8655F5', white: '#FFFFFF', muted: '#AAA1B8', gold: '#F5C451', green: '#62D6A4' };
 
+// Voice room footer controls are kept outside the seat grid and above Android navigation.
 function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const participants = useParticipants();
