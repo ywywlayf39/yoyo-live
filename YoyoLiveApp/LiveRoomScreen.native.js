@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
   durationText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
-  videoStage: { ...StyleSheet.absoluteFillObject, top: 138, bottom: 118, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
+  videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
   overlayPanelsScroll: { position: 'absolute', top: 236, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
   filterPanel: { position: 'absolute', top: 236, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
