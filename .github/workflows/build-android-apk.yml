@@ -13,6 +13,7 @@ on:
       - fix/discover-live-start-and-lucky-inventory
       - feature/lucky-guarantee-20
       - fix/live-room-music-exit
+      - fix/yoyo-live-ui-overlaps-2026-11
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
