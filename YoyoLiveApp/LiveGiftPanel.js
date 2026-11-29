@@ -109,6 +109,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
   const [selectedCategory, setSelectedCategory] = useState('top');
   const [selectedGift, setSelectedGift] = useState(null);
+  const [previewVisible, setPreviewVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [balance, setBalance] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -694,7 +695,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                     <View style={styles.previewStage}>
                       <Text style={styles.previewEmojiLarge}>{selectedGift.emoji || "🎁"}</Text>
                     </View>
-                    <Text style={styles.previewCaption}>معاينة الهدية</Text>
+                    <TouchableOpacity accessibilityRole="button" onPress={() => setPreviewVisible(true)} style={styles.previewCaptionButton}><Text style={styles.previewCaption}>معاينة الهدية</Text></TouchableOpacity>
                   </View>
                 </View>
                 <View style={styles.quantityRow}>
@@ -720,6 +721,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             )}
           </View>
         </View>
+        {previewVisible && selectedGift ? (
+          <View style={styles.previewModalOverlay}>
+            <View style={styles.previewModalCard}>
+              <Text style={styles.previewModalEmoji}>{selectedGift.emoji || '🎁'}</Text>
+              <Text style={styles.previewModalName}>{selectedGift.name}</Text>
+              <Text style={styles.previewModalPrice}>🪙 {Number(selectedGift.coin_cost).toLocaleString('ar-EG')} كوينز</Text>
+              <TouchableOpacity onPress={() => setPreviewVisible(false)} style={styles.previewModalClose}><Text style={styles.previewModalCloseText}>إغلاق</Text></TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
       </View> : null}
     </>
   );
@@ -800,7 +811,15 @@ const styles = StyleSheet.create({
   previewEmojiLarge: { fontSize: 46, textAlign: 'center', includeFontPadding: false },
   selectedPreviewEmoji: { fontSize: 64, textShadowColor: '#F5C451', textShadowRadius: 16 },
   previewEmoji: { fontSize: 48, textShadowColor: '#F5C451', textShadowRadius: 12 },
-  previewCaption: { color: '#E0D1FF', fontSize: 12, fontWeight: '900', marginTop: 1, textAlign: 'center' },
+  previewCaptionButton: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 11, borderWidth: 1, borderColor: '#B79AFF', backgroundColor: '#34254A', marginTop: 2 },
+  previewCaption: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center' },
+  previewModalOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2200, elevation: 2200, backgroundColor: 'rgba(5,3,10,0.88)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  previewModalCard: { width: '100%', maxWidth: 300, backgroundColor: COLORS.card, borderWidth: 1.5, borderColor: COLORS.gold, borderRadius: 22, padding: 22, alignItems: 'center', gap: 10 },
+  previewModalEmoji: { fontSize: 76, textAlign: 'center' },
+  previewModalName: { color: COLORS.white, fontSize: 17, fontWeight: '900', textAlign: 'center' },
+  previewModalPrice: { color: COLORS.gold, fontSize: 13, fontWeight: '900' },
+  previewModalClose: { backgroundColor: COLORS.pink, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 26, marginTop: 5 },
+  previewModalCloseText: { color: COLORS.white, fontWeight: '900' },
   quantityRow: { flexDirection: 'row', direction: 'ltr', justifyContent: 'space-between', alignItems: 'center', gap: 9, paddingHorizontal: 2, marginVertical: 2 },
   quantity: { flex: 1, maxWidth: 58, minHeight: 38, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 10, backgroundColor: COLORS.card2, alignItems: 'center', justifyContent: 'center' },
   quantityActive: { backgroundColor: '#704078' },
