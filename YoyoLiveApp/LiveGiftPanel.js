@@ -638,7 +638,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
                 <View style={styles.luckySafetyNote}>
-                  <Text style={styles.luckySafetyLine}>نفس سعر الهدية بالضبط.</Text>
+                  <Text style={styles.luckySafetyLine}>اختار أي هدية من الكتالوج؛ كل اختيار يصبح محاولة محظوظة بنفس سعر الهدية.</Text>
                   <Text style={styles.luckySafetyLine}>المضيف يحصل على 70% كالمعتاد، ومكافأتك تجميلية فقط وليست كوينز أو نقاط سحب.</Text>
                   <Text style={styles.luckySafetyLine}>لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة. المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.</Text>
                 </View>
@@ -747,8 +747,8 @@ const styles = StyleSheet.create({
   soundHeaderText: { color: COLORS.white, fontSize: 17 },
   oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  giftActionRow: { position: 'absolute', left: 12, right: 12, bottom: 236, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  voiceGiftActionRow: { bottom: 142 },
+  giftActionRow: { position: 'absolute', left: 12, right: 12, bottom: 190, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  voiceGiftActionRow: { position: 'relative', left: undefined, right: undefined, bottom: undefined, marginHorizontal: 12, marginTop: 10, zIndex: 12, elevation: 12 },
   openButton: { flex: 1, minHeight: 44, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   luckyGameButton: { flex: 1, minHeight: 44, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   voiceLuckyGameButton: { bottom: undefined, right: undefined },
@@ -756,8 +756,8 @@ const styles = StyleSheet.create({
   sendNotice: { position: 'absolute', right: 16, bottom: 296, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
   sendNoticeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   modalOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000, elevation: 30 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: COLORS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 104, maxHeight: '96%', borderWidth: 1, borderColor: '#45375B' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 12 },
+  sheet: { backgroundColor: COLORS.bg, borderRadius: 24, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 28, maxHeight: '82%', borderWidth: 1, borderColor: '#45375B' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   sheetTitle: { color: COLORS.white, fontSize: 18, fontWeight: '900', flex: 1, marginRight: 12, textAlign: 'right' },
   close: { color: COLORS.muted, fontSize: 13 },
