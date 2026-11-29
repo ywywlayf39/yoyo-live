@@ -11,7 +11,8 @@ const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
 
-assert.ok(app.includes("memberListCard: { width: '100%'" ) && app.includes('memberListName: { color: C.white') && app.includes("flexDirection: 'row',\n                                                                                                                                                                                                                                                                " ) === false || app.includes('memberListCard: { width: \'100%\''), 'Home member cards must retain their original card and readable-name styles');
+assert.ok(app.includes("memberListCard: { width: '100%'") && app.includes("memberListName: { color: C.white") && app.includes("flexDirection: 'row'") && app.includes("justifyContent: 'space-between'"),
+  'Home member cards must retain their original card layout and readable member-name styles');
 
 const liveRoute = app.indexOf('if (selectedLive)');
 const packagesRoute = app.indexOf('if (showPackages)');
