@@ -9,6 +9,7 @@ const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
 const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
+const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
 
 const liveRoute = app.indexOf('if (selectedLive)');
 const packagesRoute = app.indexOf('if (showPackages)');
@@ -66,3 +67,12 @@ assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && c
   'Chat composer must include a separated quick-gift button');
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
+
+assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration"),
+  'Live leave action and duration must stay inside the header, away from room overlays');
+assert.ok(chat.includes("bottom: 24") && chat.includes("marginBottom: 8"),
+  'Live chat composer must be raised above Android navigation controls');
+assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
+  'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
+assert.ok(voice.includes("bottom:16"),
+  'Voice room controls must sit above the Android system navigation area');
