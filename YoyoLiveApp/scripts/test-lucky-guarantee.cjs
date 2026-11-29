@@ -53,7 +53,7 @@ assert.ok(liveGifts.includes("gap: 9, paddingHorizontal: 2") && liveGifts.includ
   'Gift quantity buttons must have comfortable spacing');
 assert.ok(liveGifts.includes("luckySafetyLine") && liveGifts.includes("fontSize: 12, lineHeight: 19"),
   'The sound toggle and lucky explanation must have readable spacing and typography');
-assert.ok(liveGifts.includes('paddingBottom: 104') && liveGifts.includes('marginRight: 12'),
+assert.ok(liveGifts.includes('paddingBottom: 28') && liveGifts.includes('marginRight: 12'),
   'The send action and sheet title must remain clear of system controls and the close button');
 console.log('YOYO LIVE gift panel layout regression checks passed.');
 
