@@ -65,7 +65,7 @@ assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
   'End-live action must be compact instead of occupying the bottom screen');
 assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && chat.includes("gap: 10"),
   'Chat composer must include a separated quick-gift button');
-assert.ok(gift.includes("fontSize: 26, lineHeight: 30") && gift.includes("width: 60, height: 60") && gift.includes("previewEmojiLarge: { fontSize: 34") , 'Gift catalogue and selected preview artwork must stay compact');
+assert.ok(gift.includes("width: '23.5%', minHeight: 108") && gift.includes("fontSize: 26, lineHeight: 30") && gift.includes("width: 60, height: 60") && gift.includes("previewEmojiLarge: { fontSize: 34") , 'Gift catalogue and selected preview artwork must stay compact');
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
