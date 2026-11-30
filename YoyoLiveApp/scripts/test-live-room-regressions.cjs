@@ -84,4 +84,7 @@ assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpt
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
 assert.ok(voice.includes("bottom:30") && voice.includes("paddingBottom:330"),
   'Voice room controls and scroll content must sit above Android navigation and gift controls');
-assert.ok(gift.includes("maxHeight: '82%'"), 'Gift sheet must leave part of the live broadcast visible behind it');
+assert.ok(gift.includes("maxHeight: '76%'") && gift.includes('paddingBottom: 38'), 'Gift sheet must stay above Android navigation with a compact height');
+assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), 'Gift send action must remain compact and visible above Android navigation');
+assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
+assert.ok(room.includes('top: 104, right: 14, left: undefined, width: 136'), 'Broadcast duration must be positioned independently on the right without covering the header');
