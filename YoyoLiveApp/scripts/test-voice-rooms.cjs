@@ -78,3 +78,7 @@ console.log('YOYO LIVE voice room seats, gifts, and shared music regression chec
 assert.ok(screen.includes('roomHeading') && screen.includes('hostIdentityCard'), 'The room name and connected count must share one clear header line with a separate host identity card');
 assert.ok(screen.includes('participantAvatar:{width:36,height:36') && screen.includes('participant:{minWidth:68'), 'Connected member cards and avatars must fit compactly above the footer');
 assert.ok(gifts.includes('voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16') && gifts.includes("voiceGiftActionRow: { position: 'relative'"), 'Voice gift sound and gift buttons must be aligned above the footer and away from connected avatars');
+assert.ok(gifts.includes('voiceGiftSideRail') && gifts.includes('voiceGiftRailToggle') && gifts.includes('voiceGiftSideOptions'), 'Voice room inventory and gift actions must open from a compact side arrow drawer');
+assert.ok(gifts.includes('مخزوني') && gifts.includes('الهدايا</Text>') && gifts.includes("setGiftPanelTab('inventory')"), 'The side drawer must keep inventory and gifts as separate actions');
+assert.ok(gifts.includes('الهدايا الثابتة') && gifts.includes('الهدايا المحظوظة') && gifts.includes('giftModeSectionTitle'), 'Fixed-price gifts and lucky gifts must appear as clearly separated sections');
+
