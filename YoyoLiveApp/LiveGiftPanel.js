@@ -132,6 +132,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const giftConnectionReady = voiceRoomId ? voiceGiftFeedReady : giftFeedReady;
   const [incoming, setIncoming] = useState(null);
   const [giftQueue, setGiftQueue] = useState([]);
+  const [voiceComboBanners, setVoiceComboBanners] = useState([]);
+  const voiceComboTimersRef = useRef({});
   const [soundEnabled, setSoundEnabled] = useState(true);
   const soundEnabledRef = useRef(true);
   const pulse = useRef(new Animated.Value(0.86)).current;
@@ -325,15 +327,32 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'voice_room_gift_events', filter: 'room_id=eq.' + voiceRoomId }, async ({ new: row }) => {
         const [{ data: gift }, { data: sender }] = await Promise.all([
           supabase.from('gift_catalog').select('name,emoji,coin_cost,animation_key,sound_key').eq('id', row.gift_id).maybeSingle(),
-          supabase.from('member_public_profiles').select('display_name').eq('id', row.sender_id).maybeSingle(),
+          supabase.from('member_public_profiles').select('display_name,avatar_url').eq('id', row.sender_id).maybeSingle(),
         ]);
         if (!active) return;
-        setGiftQueue((current) => [...current, {
-          id: row.id, emoji: gift?.emoji || '🎁', name: gift?.name || 'هدية جديدة',
-          sender: sender?.display_name || 'أحد أعضاء الغرفة', quantity: row.quantity || 1,
-          coinCost: Number(gift?.coin_cost || 0), animationKey: gift?.animation_key || '',
-          soundKey: gift?.sound_key || 'soft-chime',
-        }].slice(-12));
+        const voiceGift = {
+          id: row.id, senderId: row.sender_id, giftId: row.gift_id,
+          emoji: gift?.emoji || '🎁', name: gift?.name || 'هدية جديدة',
+          sender: sender?.display_name || 'أحد أعضاء الغرفة', avatar: sender?.avatar_url || null,
+          quantity: Number(row.quantity || 1), coinCost: Number(gift?.coin_cost || 0),
+          animationKey: gift?.animation_key || '', soundKey: gift?.sound_key || 'soft-chime',
+        };
+        const comboKey = String(row.sender_id) + ':' + String(row.gift_id);
+        setVoiceComboBanners((current) => {
+          const existing = current.find((item) => item.comboKey === comboKey);
+          if (existing) return current.map((item) => item.comboKey === comboKey
+            ? { ...item, ...voiceGift, quantity: Number(item.quantity || 0) + voiceGift.quantity }
+            : item).slice(-2);
+          return [...current, { ...voiceGift, comboKey }].slice(-2);
+        });
+        if (voiceComboTimersRef.current[comboKey]) clearTimeout(voiceComboTimersRef.current[comboKey]);
+        voiceComboTimersRef.current[comboKey] = setTimeout(() => {
+          setVoiceComboBanners((current) => current.filter((item) => item.comboKey !== comboKey));
+          delete voiceComboTimersRef.current[comboKey];
+        }, 3000);
+        if (voiceGift.coinCost >= 100000) {
+          setGiftQueue((current) => [...current, voiceGift].slice(-12));
+        }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'voice_room_gift_events', filter: 'room_id=eq.' + voiceRoomId }, async ({ new: row }) => {
         if (!active || !row.lucky_reward) return;
@@ -514,6 +533,20 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       <Text style={styles.soundToggleText}>{soundEnabled ? '🔊' : '🔇'}</Text>
     </TouchableOpacity>
   );
+  const voiceComboLayer = voiceRoomId && voiceComboBanners.length ? (
+    <View pointerEvents="none" style={styles.voiceComboStack}>
+      {voiceComboBanners.map((banner, index) => (
+        <View key={banner.comboKey} style={[styles.voiceComboBanner, { marginTop: index ? 7 : 0 }]}>
+          {banner.avatar ? <Image source={{ uri: banner.avatar }} style={styles.voiceComboAvatar} /> : <View style={styles.voiceComboAvatarFallback}><Text>👤</Text></View>}
+          <View style={styles.voiceComboText}>
+            <Text numberOfLines={1} style={styles.voiceComboSender}>{banner.sender}</Text>
+            <Text numberOfLines={1} style={styles.voiceComboGift}>إهداء {banner.name} {banner.emoji}</Text>
+          </View>
+          <Text style={styles.voiceComboCount}>x{Number(banner.quantity || 1).toLocaleString('en-US')}</Text>
+        </View>
+      ))}
+    </View>
+  ) : null;
   const incomingEffect = incoming ? (
     <View pointerEvents="none" style={styles.effectLayer}>
       <Animated.View style={[styles.effectGlow, {
@@ -557,6 +590,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   return (
     <>
       {liveSoundToggle}
+      {voiceComboLayer}
       {incomingEffect}
       <View style={[styles.giftActionRow, voiceRoomId && styles.voiceGiftActionRow]}>
         <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
@@ -826,6 +860,14 @@ const styles = StyleSheet.create({
   quantityText: { color: '#fff', fontWeight: 'bold' },
   sendButton: { backgroundColor: COLORS.pink, borderRadius: 12, padding: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 0, marginTop: 2 },
   sendText: { color: '#fff', fontWeight: '900' },
+  voiceComboStack: { position: 'absolute', left: 12, right: 12, top: -104, zIndex: 92, elevation: 24, alignItems: 'stretch' },
+  voiceComboBanner: { minHeight: 62, borderRadius: 18, borderWidth: 1.5, borderColor: '#FFD36A', backgroundColor: '#D97819', paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: '#FFB52E', shadowOpacity: 0.65, shadowRadius: 12, elevation: 10 },
+  voiceComboAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: '#FFF1B8', backgroundColor: '#3B2758' },
+  voiceComboAvatarFallback: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#4B326A', alignItems: 'center', justifyContent: 'center' },
+  voiceComboText: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
+  voiceComboSender: { color: '#FFF9E8', fontSize: 14, fontWeight: '900', textAlign: 'right' },
+  voiceComboGift: { color: '#FFF0C2', fontSize: 11, fontWeight: '800', textAlign: 'right', marginTop: 2 },
+  voiceComboCount: { color: '#2E8B57', fontSize: 28, fontWeight: '900', textShadowColor: '#FFF4B7', textShadowRadius: 5 },
   effectLayer: { position: 'absolute', left: 12, right: 12, top: '38%', bottom: undefined, zIndex: 80, alignItems: 'center', justifyContent: 'center' },
   effectGlow: { position: 'absolute', width: 142, height: 142, borderWidth: 3, borderRadius: 71, backgroundColor: 'rgba(170,120,255,0.06)' },
   effectCard: { width: 224, maxWidth: '78%', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(13,8,23,0.78)', borderWidth: 1.5, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 12, elevation: 12, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
