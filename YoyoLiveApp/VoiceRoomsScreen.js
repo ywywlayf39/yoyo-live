@@ -32,7 +32,7 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
     ]);
     if (seatError) console.warn('Voice seats:', seatError.message);
     if (requestError) console.warn('Voice seat requests:', requestError.message);
-    const nextSeats = seatRows || [];
+    const nextSeats = (seatRows || []).filter((seat) => Number(seat.seat_number) <= 5);
     const nextRequests = requestRows || [];
     setSeats(nextSeats);
     setRequests(nextRequests);
