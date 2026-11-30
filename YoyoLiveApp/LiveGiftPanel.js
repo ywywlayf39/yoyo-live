@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
   oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 222, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
-  voiceGiftSideRail: { position: 'absolute', right: 8, bottom: 154, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  voiceGiftSideRail: { position: 'absolute', right: 8, bottom: 124, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
   quickGiftDock: { position: 'absolute', left: 16, bottom: 190, zIndex: 175, elevation: 70, alignItems: 'center', justifyContent: 'center' },
   quickGiftCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(45,29,66,0.97)', borderWidth: 2, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.55, shadowRadius: 10, elevation: 12 },
   quickGiftEmoji: { fontSize: 32, textAlign: 'center' },
