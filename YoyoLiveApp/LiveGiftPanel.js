@@ -110,6 +110,10 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
   const [selectedCategory, setSelectedCategory] = useState('top');
   const [selectedGift, setSelectedGift] = useState(null);
+  const [quickGiftVisible, setQuickGiftVisible] = useState(false);
+  const [quickGiftSentCount, setQuickGiftSentCount] = useState(0);
+  const quickGiftHideTimerRef = useRef(null);
+  const quickGiftActiveRef = useRef(false);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [balance, setBalance] = useState(0);
@@ -521,6 +525,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     setVisible(false);
     // In a live room the realtime gift event renders the actual gift animation for everyone;
     // avoid a blocking system alert over the video. Profile gifts get a small inline confirmation.
+    if (quickGiftActiveRef.current) setQuickGiftSentCount((count) => count + quantity);
     if (profileMode) setSendNotice('تم إرسال ' + selectedGift.name + ' بنجاح 🎁');
     if (giftMode === 'lucky' && luckyReward) {
       setSendNotice(luckyGuaranteed
@@ -528,6 +533,35 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         : '🎉 مبروك! كسبت ' + (luckyReward.emoji || '✨') + ' ' + luckyReward.name + ' — اتضافت لمخزونك');
       await loadLuckyInventory();
     }
+  };
+
+
+  const scheduleQuickGiftHide = () => {
+    if (quickGiftHideTimerRef.current) clearTimeout(quickGiftHideTimerRef.current);
+    quickGiftHideTimerRef.current = setTimeout(() => {
+      quickGiftActiveRef.current = false;
+      setQuickGiftVisible(false);
+      setQuickGiftSentCount(0);
+      quickGiftHideTimerRef.current = null;
+    }, 4500);
+  };
+
+  const dismissQuickGift = () => {
+    if (quickGiftHideTimerRef.current) clearTimeout(quickGiftHideTimerRef.current);
+    quickGiftHideTimerRef.current = null;
+    quickGiftActiveRef.current = false;
+    setQuickGiftVisible(false);
+    setQuickGiftSentCount(0);
+  };
+
+  useEffect(() => () => {
+    if (quickGiftHideTimerRef.current) clearTimeout(quickGiftHideTimerRef.current);
+  }, []);
+
+  const sendQuickGift = () => {
+    if (!quickGiftActiveRef.current || sending || !selectedGift) return;
+    scheduleQuickGiftHide();
+    sendGift();
   };
 
   const effect = incoming ? effectFor({ animation_key: incoming.animationKey }) : null;
@@ -672,6 +706,27 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           ) : null}
         </View>
       )}
+      {voiceRoomId && quickGiftVisible && selectedGift ? (
+        <View style={styles.quickGiftDock} pointerEvents="box-none">
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={'إرسال هدية ' + selectedGift.name}
+            onPress={sendQuickGift}
+            disabled={sending || !giftConnectionReady}
+            activeOpacity={0.78}
+            style={[styles.quickGiftCircle, (sending || !giftConnectionReady) && { opacity: 0.65 }]}
+          >
+            <Text style={styles.quickGiftEmoji}>{selectedGift.emoji || '🎁'}</Text>
+            {quickGiftSentCount > 0 ? (
+              <View style={styles.quickGiftCombo}><Text style={styles.quickGiftComboText}>×{quickGiftSentCount}</Text></View>
+            ) : null}
+            {sending ? <ActivityIndicator color="#FFFFFF" size="small" style={styles.quickGiftSpinner} /> : null}
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="إغلاق دائرة إرسال الهدية" onPress={dismissQuickGift} style={styles.quickGiftClose}>
+            <Text style={styles.quickGiftCloseText}>×</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
         <View style={styles.backdrop}>
@@ -794,7 +849,17 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                     <TouchableOpacity key={gift.id}
                       style={[styles.gift, selectedGift?.id === gift.id && styles.giftSelected,
                         Number(gift.coin_cost) >= 100000 && styles.megaGift]}
-                      onPress={() => { setSelectedGift(gift); setQuantity(1); }}>
+                      onPress={() => {
+                        setSelectedGift(gift);
+                        setQuantity(1);
+                        if (voiceRoomId) {
+                          setQuickGiftSentCount(0);
+                          quickGiftActiveRef.current = true;
+                          setQuickGiftVisible(true);
+                          setVisible(false);
+                          scheduleQuickGiftHide();
+                        }
+                      }}>
                       <Text style={styles.giftEmoji}>{gift.emoji}</Text>
                       <Text style={styles.giftName} numberOfLines={2}>{gift.name}</Text>
                       <Text style={styles.giftPrice}>🪙 {Number(gift.coin_cost).toLocaleString('ar-EG')}</Text>
@@ -866,6 +931,14 @@ const styles = StyleSheet.create({
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 222, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   voiceGiftSideRail: { position: 'absolute', right: 8, bottom: 154, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  quickGiftDock: { position: 'absolute', left: 16, bottom: 190, zIndex: 175, elevation: 70, alignItems: 'center', justifyContent: 'center' },
+  quickGiftCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(45,29,66,0.97)', borderWidth: 2, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.55, shadowRadius: 10, elevation: 12 },
+  quickGiftEmoji: { fontSize: 32, textAlign: 'center' },
+  quickGiftCombo: { position: 'absolute', top: -13, right: -12, minWidth: 34, height: 25, paddingHorizontal: 6, borderRadius: 13, backgroundColor: '#F5C451', borderWidth: 1, borderColor: '#FFF0B8', alignItems: 'center', justifyContent: 'center' },
+  quickGiftComboText: { color: '#26172F', fontSize: 12, fontWeight: '900' },
+  quickGiftSpinner: { position: 'absolute', bottom: -22 },
+  quickGiftClose: { position: 'absolute', top: -8, left: -8, width: 22, height: 22, borderRadius: 11, backgroundColor: '#31243F', borderWidth: 1, borderColor: '#D5C5EA', alignItems: 'center', justifyContent: 'center' },
+  quickGiftCloseText: { color: '#FFFFFF', fontSize: 17, lineHeight: 19, fontWeight: '900' },
   voiceGiftRailToggle: { width: 42, minHeight: 88, borderRadius: 15, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(47,31,70,0.97)', borderWidth: 1.5, borderColor: '#B99AFF', shadowColor: '#A78BFA', shadowOpacity: 0.45, shadowRadius: 9, elevation: 9 },
   voiceGiftRailArrow: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', lineHeight: 25 },
   voiceGiftRailIcon: { fontSize: 20, marginTop: 2 },
