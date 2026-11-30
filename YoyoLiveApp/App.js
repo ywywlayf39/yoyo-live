@@ -1230,6 +1230,17 @@ export default function App() {
             <Text style={{ color: C.white, fontWeight: '900' }}>افتح الريلز ←</Text>
           </View>
         </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setShowVoiceRooms(true)}
+          activeOpacity={0.88}
+          style={{ marginHorizontal: 18, marginTop: 12, backgroundColor: '#171F2B', borderWidth: 1, borderColor: '#35BFA4', borderRadius: 18, padding: 16, overflow: 'hidden' }}
+        >
+          <Text style={{ color: '#72E2CB', fontWeight: '900', textAlign: 'right', fontSize: 17 }}>🎙️ غرف YOYO الصوتية</Text>
+          <Text style={{ color: C.white, textAlign: 'right', marginTop: 6, lineHeight: 22, fontSize: 13 }}>ادخل غرف صوتية مباشرة واتكلم مع أصحابك وشارك في النقاشات.</Text>
+          <View style={{ alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#238D7C', borderRadius: 11, paddingVertical: 9, paddingHorizontal: 16 }}>
+            <Text style={{ color: C.white, fontWeight: '900' }}>استكشف الغرف الصوتية ←</Text>
+          </View>
+        </TouchableOpacity>
         <TouchableOpacity onPress={startLive} activeOpacity={0.9} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: '#D92F83', borderWidth: 1, borderColor: '#FF8AC3', borderRadius: 30, minHeight: 62, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, elevation: 5 }}>
           <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>🔴  ابدأ البث المباشر</Text>
         </TouchableOpacity>
