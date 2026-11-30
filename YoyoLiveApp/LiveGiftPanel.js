@@ -802,7 +802,7 @@ const styles = StyleSheet.create({
   megaGift: { borderColor: '#A783D5', backgroundColor: '#211832' },
   megaTag: { color: '#D6B4FF', fontSize: 9, fontWeight: '900', marginTop: 4 },
   giftEmoji: { fontSize: 26, lineHeight: 30, marginBottom: 2 },
-  giftName: { color: COLORS.white, fontSize: 11, lineHeight: 14, minHeight: 28, fontWeight: '900', textAlign: 'center', width: '100%' },
+  giftName: { color: COLORS.white, fontSize: 12, lineHeight: 16, minHeight: 32, fontWeight: '900', textAlign: 'center', width: '100%' },
   giftPrice: { color: COLORS.gold, fontSize: 11, marginTop: 4 },
   footer: { marginTop: 6, paddingBottom: 2, gap: 5 },
   selectedGiftPreview: { alignItems: 'center', justifyContent: 'center', minHeight: 48, marginBottom: 0, overflow: 'visible' },
