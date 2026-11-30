@@ -337,7 +337,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <VideoTrack
             key={track.publication.trackSid || `${track.participant.identity}-${index}`}
             trackRef={track}
-            objectFit="cover"
+            objectFit="contain"
             style={styles.video}
           />
         )) : (
@@ -774,19 +774,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
   roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  headerLeaveButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
+  headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
   headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
-  backButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
-  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '58%' },
+  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
   hostName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
   liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
   liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
   likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
-  entryBanner: { position: 'absolute', top: 76, left: 62, right: 62, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
+  entryBanner: { position: 'absolute', top: 226, left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
   entryAvatarFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center' },
@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { position: 'absolute', top: 104, right: 14, left: undefined, width: 136, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
+  headerDuration: { position: 'absolute', top: 78, left: 14, right: undefined, width: 122, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
   durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '800', marginBottom: 1 },
   durationText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
@@ -815,12 +815,12 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', right: 10, top: 82, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  cleanViewToggle: { position: 'absolute', right: 10, top: 124, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: 118, left: 54, right: 54, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 0 },
+  hostControls: { position: 'absolute', top: 174, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 0 },
   standbyButton: { flex: 1, minHeight: 38, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   micButton: { flex: 1, minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
