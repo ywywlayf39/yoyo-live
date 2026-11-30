@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
   liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
   likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
+  roomStatus: { color: '#F1E8F8', fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 4, textAlign: 'right' },
   entryBanner: { position: 'absolute', top: 226, left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
