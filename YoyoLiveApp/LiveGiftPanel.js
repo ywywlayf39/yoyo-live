@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
   quantityText: { color: '#fff', fontWeight: 'bold' },
   sendButton: { backgroundColor: COLORS.pink, borderRadius: 12, padding: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 0, marginTop: 2 },
   sendText: { color: '#fff', fontWeight: '900' },
-  voiceComboStack: { position: 'absolute', left: 12, right: 12, top: -104, zIndex: 92, elevation: 24, alignItems: 'stretch' },
+  voiceComboStack: { position: 'absolute', left: 12, right: 12, bottom: 126, zIndex: 92, elevation: 24, alignItems: 'stretch' },
   voiceComboBanner: { minHeight: 62, borderRadius: 18, borderWidth: 1.5, borderColor: '#FFD36A', backgroundColor: '#D97819', paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: '#FFB52E', shadowOpacity: 0.65, shadowRadius: 12, elevation: 10 },
   voiceComboAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: '#FFF1B8', backgroundColor: '#3B2758' },
   voiceComboAvatarFallback: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#4B326A', alignItems: 'center', justifyContent: 'center' },
