@@ -648,7 +648,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       {voiceGiftFeedLayer}
       {voiceComboLayer}
       {incomingEffect}
-      {voiceRoomId ? (
+      {!profileMode && (voiceRoomId || roomName) ? (
         <View style={styles.voiceGiftSideRail}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -706,7 +706,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           ) : null}
         </View>
       )}
-      {voiceRoomId && quickGiftVisible && selectedGift ? (
+      {!profileMode && (voiceRoomId || roomName) && quickGiftVisible && selectedGift ? (
         <View style={styles.quickGiftDock} pointerEvents="box-none">
           <TouchableOpacity
             accessibilityRole="button"
@@ -852,7 +852,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                       onPress={() => {
                         setSelectedGift(gift);
                         setQuantity(1);
-                        if (voiceRoomId) {
+                        if (voiceRoomId || roomName) {
                           setQuickGiftSentCount(0);
                           quickGiftActiveRef.current = true;
                           setQuickGiftVisible(true);
