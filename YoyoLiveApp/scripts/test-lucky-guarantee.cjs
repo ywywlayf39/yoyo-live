@@ -58,8 +58,8 @@ assert.ok(liveGifts.includes("gap: 9, paddingHorizontal: 2") && liveGifts.includ
   'Gift quantity buttons must have comfortable spacing');
 assert.ok(liveGifts.includes("luckySafetyLine") && liveGifts.includes("fontSize: 12, lineHeight: 19"),
   'The sound toggle and lucky explanation must have readable spacing and typography');
-assert.ok(liveGifts.includes('paddingBottom: 28') && liveGifts.includes('marginRight: 12'),
-  'The send action and sheet title must remain clear of system controls and the close button');
+assert.ok(liveGifts.includes("paddingBottom: 38") && liveGifts.includes("marginRight: 12") && liveGifts.includes("marginBottom: 0, marginTop: 2"),
+  'The gift sheet must reserve Android system space, keep the title clear of close, and keep send action above the system bar');
 console.log('YOYO LIVE gift panel layout regression checks passed.');
 
 assert.ok(liveGifts.includes("الإجمالي:") && liveGifts.includes("Number(selectedGift.coin_cost) * quantity") && liveGifts.includes("{selectedGift.emoji || \"🎁\"}"),
