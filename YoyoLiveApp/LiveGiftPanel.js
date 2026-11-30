@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
   giftModeText: { color: COLORS.white, fontWeight: '900', fontSize: 13 },
   luckySafetyNote: { color: '#BCE8C4', fontSize: 10, lineHeight: 15, textAlign: 'center', paddingHorizontal: 8, paddingVertical: 5, marginVertical: 3, backgroundColor: 'rgba(34,72,49,0.22)', borderRadius: 9, gap: 2 },
-  luckySafetyLine: { color: '#BCE8C4', fontSize: 10, lineHeight: 15, textAlign: 'center' },
+  luckySafetyLine: { color: '#BCE8C4', fontSize: 12, lineHeight: 19, textAlign: 'center' },
   totalCost: { color: COLORS.gold, textAlign: 'center', fontSize: 13, fontWeight: '900' },
   popularTag: { color: '#FFB86B', fontSize: 9, fontWeight: '900', marginTop: 3 },
   tabs: { gap: 8, paddingBottom: 12 },
