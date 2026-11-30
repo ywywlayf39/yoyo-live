@@ -82,3 +82,9 @@ assert.ok(gifts.includes('voiceGiftSideRail') && gifts.includes('voiceGiftRailTo
 assert.ok(gifts.includes('مخزوني') && gifts.includes('الهدايا</Text>') && gifts.includes("setGiftPanelTab('inventory')"), 'The side drawer must keep inventory and gifts as separate actions');
 assert.ok(gifts.includes('الهدايا الثابتة') && gifts.includes('الهدايا المحظوظة') && gifts.includes('giftModeSectionTitle'), 'Fixed-price gifts and lucky gifts must appear as clearly separated sections');
 
+
+assert.ok(gifts.includes('quickGiftVisible') && gifts.includes('quickGiftCircle'), 'Selecting a voice-room gift must show a floating quick-send circle');
+assert.ok(gifts.includes('setVisible(false)') && gifts.includes('setQuickGiftVisible(true)'), 'Selecting a voice-room gift must close the gift sheet and show the quick-send circle');
+assert.ok(gifts.includes('4500') && gifts.includes('scheduleQuickGiftHide'), 'The quick-send circle must auto-hide after 4.5 seconds without interaction');
+assert.ok(gifts.includes('sendQuickGift') && gifts.includes('quickGiftSentCount'), 'The quick-send circle must repeatedly send the selected gift and show its combo count');
+assert.ok(gifts.includes('dismissQuickGift') && gifts.includes('quickGiftClose'), 'The quick-send circle must have a manual close control');
