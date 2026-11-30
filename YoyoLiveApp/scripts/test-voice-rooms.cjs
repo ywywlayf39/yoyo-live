@@ -19,7 +19,8 @@ assert.ok(screen.includes('AudioSession.startAudioSession()') && screen.includes
 const connectBlock = screen.slice(screen.indexOf('const connect = async (room) => {'), screen.indexOf('const createRoom = async () => {'));
 assert.ok(connectBlock.indexOf("rpc('join_voice_room'") < connectBlock.indexOf("functions.invoke('livekit-token'"), 'Membership must be confirmed before a LiveKit token is issued');
 assert.ok(screen.includes("rpc('join_voice_room'") && screen.includes("rpc('leave_voice_room'"), 'Room membership must use server-authorized RPCs');
-assert.ok(screen.includes('Array.from({ length: 8 }'), 'The room must render exactly eight seat slots');
+assert.ok(screen.includes('Array.from({ length: 5 }'), 'The voice room stage must show five horizontal seat slots');
+assert.ok(seatsMigration.includes('generate_series(1, 8)'), 'The existing eight-seat backend capacity must remain unchanged');
 assert.ok(screen.includes('request_voice_room_seat') && screen.includes('manage_voice_room_seat'), 'Members must request seats and hosts must approve/control them');
 assert.ok(screen.includes('chairBack') && screen.includes('chairBase') && screen.includes('chairLegs'), 'Voice room seats must render as recognizable chair shapes');
 assert.ok(screen.includes('source={{ uri: seatAvatar }}') && screen.includes('seatAvatar = occupied ? avatars[seat.user_id]'), 'Occupied chairs must display the seated member real profile avatar');
@@ -31,6 +32,8 @@ assert.ok(token.includes('canPublish: isCall || isHost || (isVoiceRoom && voiceS
 assert.ok(screen.includes('LiveGiftPanel') && gifts.includes('p_receiver_id: receiverId'), 'Voice room gifts must support a selected recipient');
 assert.ok(gifts.includes('isHost && !voiceRoomId'), 'Hosts may send gifts in voice rooms while retaining the host-only live-stream behavior');
 assert.ok(gifts.includes('voice_room_gift_events'), 'Voice room gift animations must use realtime gift events');
+assert.ok(gifts.includes('voiceComboBanners') && gifts.includes('voiceComboCount') && gifts.includes('3000'), 'Voice room gifts must show expiring combo banners');
+assert.ok(gifts.includes('coinCost >= 100000'), 'Only ultra-premium voice room gifts should trigger the full-screen animation queue');
 assert.ok(seatsMigration.includes('generate_series(1, 8)') && seatsMigration.includes('revoke insert, update, delete on public.voice_room_seats'), 'Eight seats must be initialized and direct client seat writes must be blocked');
 assert.ok(giftsMigration.includes('v_receiver_id <> v_room.host_id') && giftsMigration.includes('voice_room_seats s'), 'Gift recipients must be limited to the host or an approved speaker');
 assert.ok(giftsMigration.includes('round(v_gross_points * 0.70)'), 'Voice room gifts must preserve the 70/30 revenue split');
