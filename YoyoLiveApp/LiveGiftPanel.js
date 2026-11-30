@@ -728,6 +728,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             <Text style={styles.balance}>رصيدك: 🪙 <Text style={styles.balanceValue}>{Number(balance).toLocaleString('en-US')}</Text></Text>
             <Text style={styles.catalogHint}>اختار هديتك، وحدد العدد، وشوف إجمالي الكوينز قبل الإرسال.</Text>
             {!profileMode && (roomName || voiceRoomId) ? (
+              <>
               <View style={styles.giftModeRow}>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -749,6 +750,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               <Text style={[styles.giftModeSectionTitle, giftMode === 'lucky' && styles.giftModeLuckyTitle]}>
                 {giftMode === 'lucky' ? '🍀 قسم الهدايا المحظوظة' : '🎁 قسم الهدايا الثابتة'}
               </Text>
+              </>
             ) : null}
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
