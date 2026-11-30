@@ -32,7 +32,7 @@ assert.ok(screen.includes('seat_permissions') && token.includes('updateParticipa
 assert.ok(token.includes('targetUserId !== user.id'), 'A speaker may revoke only their own mic permission; only the host may change another member');
 assert.ok(token.includes('canPublish: isCall || isHost || (isVoiceRoom && voiceSeatHolder)'), 'Only hosts and approved seat holders may publish in voice rooms');
 assert.ok(screen.includes('LiveGiftPanel') && gifts.includes('p_receiver_id: receiverId'), 'Voice room gifts must support a selected recipient');
-assert.ok(gifts.includes('isHost && !voiceRoomId'), 'Hosts may send gifts in voice rooms while retaining the host-only live-stream behavior');
+assert.ok(gifts.includes("isHost ? 'inventory' : 'gifts'") && gifts.includes('disabled={!receiverId && !isHost}'), 'Host inventory and member gift actions must retain their existing access behavior outside voice-room drawer mode');
 assert.ok(gifts.includes('voice_room_gift_events'), 'Voice room gift animations must use realtime gift events');
 assert.ok(gifts.includes('voiceComboBanners') && gifts.includes('voiceComboCount') && gifts.includes('3000'), 'Voice room gifts must show expiring combo banners');
 assert.ok(gifts.includes('voiceGiftFeedLayer') && gifts.includes('voiceGiftFeedAvatar') && gifts.includes('5000'), 'Voice room must show a temporary sender and gift ticker above the seats');
