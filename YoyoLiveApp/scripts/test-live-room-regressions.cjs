@@ -87,4 +87,5 @@ assert.ok(voice.includes("bottom:30") && voice.includes("paddingBottom:330"),
 assert.ok(gift.includes("maxHeight: '76%'") && gift.includes('paddingBottom: 38'), 'Gift sheet must stay above Android navigation with a compact height');
 assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), 'Gift send action must remain compact and visible above Android navigation');
 assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
+assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
 assert.ok(room.includes('top: 104, right: 14, left: undefined, width: 136'), 'Broadcast duration must be positioned independently on the right without covering the header');
