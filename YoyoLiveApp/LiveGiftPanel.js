@@ -738,7 +738,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
 const styles = StyleSheet.create({
   hostSoundToggle: { position: 'absolute', top: 12, right: 12, zIndex: 100, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(20,14,30,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  liveSoundToggle: { position: 'absolute', right: 14, top: 132, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
+  liveSoundToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 276, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
   voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16, minHeight: 48, width: 48, height: 48, paddingVertical: 8, paddingHorizontal: 8 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'center', paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.card2, marginTop: 0, marginBottom: 0 },
@@ -747,10 +747,10 @@ const styles = StyleSheet.create({
   soundHeaderText: { color: COLORS.white, fontSize: 17 },
   oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 174, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 222, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   voiceGiftActionRow: { position: 'relative', left: undefined, right: undefined, bottom: undefined, marginHorizontal: 12, marginTop: 10, zIndex: 12, elevation: 12 },
-  openButton: { flex: 1, minHeight: 34, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  luckyGameButton: { flex: 1, minHeight: 34, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  openButton: { flex: 1, minHeight: 42, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  luckyGameButton: { flex: 1, minHeight: 42, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   voiceLuckyGameButton: { bottom: undefined, right: undefined },
   openButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 11, textAlign: 'center' },
   sendNotice: { position: 'absolute', right: 16, bottom: 296, backgroundColor: 'rgba(25,20,36,0.94)', borderWidth: 1, borderColor: '#4D3A65', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, zIndex: 30 },
