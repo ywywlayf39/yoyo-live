@@ -643,7 +643,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                   <Text style={styles.luckySafetyLine}>لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة. المتبقي {Number(luckyGuaranteeRemaining).toLocaleString('en-US')} محاولة.</Text>
                 </View>
                 {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).length ? (
-                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ maxHeight: 112 }} contentContainerStyle={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 8, marginBottom: 6, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 7 }}>
+                  <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ maxHeight: 156 }} contentContainerStyle={{ backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: '#46624A', padding: 8, marginBottom: 6, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 7 }}>
                     <Text style={{ color: '#A9DDB2', fontSize: 11, fontWeight: '900', textAlign: 'right', marginBottom: 6 }}>🎯 فرص الجوائز قبل الإرسال</Text>
                     <Text style={styles.oddsDisclaimer}>الفرصة بتتغير كل مرة، ومش معناها إنك هتاخد كل الجوائز دي.</Text>
                     {luckyRewardCatalog.filter((reward) => reward.active && Number(reward.weight) > 0).sort((a, b) => Number(b.weight) - Number(a.weight)).map((reward) => {
@@ -836,8 +836,8 @@ const styles = StyleSheet.create({
   megaEmoji: { fontSize: 78 },
   effectTitle: { fontSize: 16, fontWeight: '900', marginTop: 2, textAlign: 'center' },
   effectSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 3, textAlign: 'center' },
-  luckyRewardCard: { width: '48%', minHeight: 54, padding: 7, borderRadius: 10, backgroundColor: '#211B2D', borderWidth: 1, borderColor: '#51416A', alignItems: 'center', justifyContent: 'center' },
-  luckyRewardName: { color: COLORS.white, fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  luckyRewardCard: { width: '48%', minHeight: 62, padding: 8, borderRadius: 10, backgroundColor: '#211B2D', borderWidth: 1, borderColor: '#51416A', alignItems: 'center', justifyContent: 'center' },
+  luckyRewardName: { color: COLORS.white, fontSize: 11, fontWeight: '800', textAlign: 'center' },
   luckyRewardChance: { color: COLORS.gold, fontSize: 10, fontWeight: '900', marginTop: 4 },
   luckyWinBanner: { width: '100%', marginTop: 9, paddingVertical: 8, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(87,61,25,0.76)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
   luckyWinTitle: { color: '#FFE6A6', fontSize: 11, fontWeight: '900' },
