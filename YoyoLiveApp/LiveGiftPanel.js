@@ -381,7 +381,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         setIncoming((current) => current?.id === row.id ? { ...current, luckyReward: row.lucky_reward } : luckyWin);
       })
       .subscribe((status) => { if (active) setVoiceGiftFeedReady(status === 'SUBSCRIBED'); });
-    return () => { active = false; setVoiceGiftFeedReady(false); supabase.removeChannel(channel); };
+    return () => { active = false; setVoiceGiftFeedReady(false); Object.values(voiceComboTimersRef.current).forEach(clearTimeout); voiceComboTimersRef.current = {}; Object.values(voiceGiftFeedTimersRef.current).forEach(clearTimeout); voiceGiftFeedTimersRef.current = {}; supabase.removeChannel(channel); };
   }, [userId, voiceRoomId, profileMode]);
 
   useEffect(() => {
