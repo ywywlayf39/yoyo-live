@@ -105,6 +105,7 @@ function effectFor(gift) {
 
 export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
   const [visible, setVisible] = useState(false);
+  const [voiceGiftRailOpen, setVoiceGiftRailOpen] = useState(false);
   const [gifts, setGifts] = useState([]);
   const [popularGiftCounts, setPopularGiftCounts] = useState({});
   const [selectedCategory, setSelectedCategory] = useState('top');
@@ -613,16 +614,64 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       {voiceGiftFeedLayer}
       {voiceComboLayer}
       {incomingEffect}
-      <View style={[styles.giftActionRow, voiceRoomId && styles.voiceGiftActionRow]}>
-        <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, voiceRoomId && styles.voiceOpenButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost && !voiceRoomId ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
-          <Text style={styles.openButtonText}>{isHost && !voiceRoomId ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
-        </TouchableOpacity>
-        {!profileMode && (roomName || voiceRoomId) ? (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={[styles.luckyGameButton, voiceRoomId && styles.voiceLuckyGameButton]} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('all'); setSelectedGift(gifts[0] || null); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
-            <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
+      {voiceRoomId ? (
+        <View style={styles.voiceGiftSideRail}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={voiceGiftRailOpen ? 'إغلاق قائمة الهدايا والمخزون' : 'فتح قائمة الهدايا والمخزون'}
+            onPress={() => setVoiceGiftRailOpen((open) => !open)}
+            activeOpacity={0.88}
+            style={styles.voiceGiftRailToggle}
+          >
+            <Text style={styles.voiceGiftRailArrow}>{voiceGiftRailOpen ? '›' : '‹'}</Text>
+            <Text style={styles.voiceGiftRailIcon}>🎁</Text>
+            <Text style={styles.voiceGiftRailLabel}>القائمة</Text>
           </TouchableOpacity>
-        ) : null}
-      </View>
+          {voiceGiftRailOpen ? (
+            <View style={styles.voiceGiftSideOptions}>
+              <TouchableOpacity
+                disabled={!receiverId && !isHost}
+                accessibilityRole="button"
+                onPress={() => {
+                  setGiftMode('fixed');
+                  setGiftPanelTab('gifts');
+                  setSelectedGift(null);
+                  setVisible(true);
+                  setVoiceGiftRailOpen(false);
+                }}
+                style={[styles.voiceGiftSideButton, !receiverId && !isHost && { opacity: 0.45 }]}
+              >
+                <Text style={styles.voiceGiftSideButtonIcon}>🎁</Text>
+                <Text style={styles.voiceGiftSideButtonText}>الهدايا</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => {
+                  setGiftPanelTab('inventory');
+                  loadLuckyInventory();
+                  setVisible(true);
+                  setVoiceGiftRailOpen(false);
+                }}
+                style={[styles.voiceGiftSideButton, styles.voiceInventorySideButton]}
+              >
+                <Text style={styles.voiceGiftSideButtonIcon}>🎒</Text>
+                <Text style={styles.voiceGiftSideButtonText}>مخزوني</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </View>
+      ) : (
+        <View style={styles.giftActionRow}>
+          <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
+            <Text style={styles.openButtonText}>{isHost ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
+          </TouchableOpacity>
+          {!profileMode && roomName ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="فتح الهدايا المحظوظة" style={styles.luckyGameButton} onPress={() => { setGiftMode('lucky'); setGiftPanelTab('gifts'); setSelectedCategory('all'); setSelectedGift(gifts[0] || null); loadLuckyInventory(); setVisible(true); }} activeOpacity={0.88}>
+              <Text style={styles.openButtonText}>🍀 الهدايا المحظوظة</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      )}
       {sendNotice ? <View style={styles.sendNotice}><Text style={styles.sendNoticeText}>{sendNotice}</Text></View> : null}
       {visible ? <View style={styles.modalOverlay}>
         <View style={styles.backdrop}>
@@ -680,15 +729,26 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             <Text style={styles.catalogHint}>اختار هديتك، وحدد العدد، وشوف إجمالي الكوينز قبل الإرسال.</Text>
             {!profileMode && (roomName || voiceRoomId) ? (
               <View style={styles.giftModeRow}>
-                <TouchableOpacity onPress={() => setGiftMode('fixed')}
-                  style={[styles.giftModeButton, giftMode === 'fixed' && styles.giftModeButtonActive]}>
-                  <Text style={styles.giftModeText}>🎁 ثابت</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => { setGiftMode('fixed'); setSelectedGift(null); }}
+                  style={[styles.giftModeButton, giftMode === 'fixed' && styles.giftModeButtonActive]}
+                >
+                  <Text style={styles.giftModeText}>🎁 الهدايا الثابتة</Text>
+                  <Text style={styles.giftModeHint}>سعر محدد قبل الإرسال</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => setGiftMode('lucky')}
-                  style={[styles.giftModeButton, giftMode === 'lucky' && styles.giftModeLuckyActive]}>
-                  <Text style={styles.giftModeText}>🍀 هدية محظوظة</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => { setGiftMode('lucky'); setSelectedGift(null); }}
+                  style={[styles.giftModeButton, giftMode === 'lucky' && styles.giftModeLuckyActive]}
+                >
+                  <Text style={styles.giftModeText}>🍀 الهدايا المحظوظة</Text>
+                  <Text style={styles.giftModeHint}>محاولة وجائزة محتملة</Text>
                 </TouchableOpacity>
               </View>
+              <Text style={[styles.giftModeSectionTitle, giftMode === 'lucky' && styles.giftModeLuckyTitle]}>
+                {giftMode === 'lucky' ? '🍀 قسم الهدايا المحظوظة' : '🎁 قسم الهدايا الثابتة'}
+              </Text>
             ) : null}
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
               <>
@@ -803,7 +863,16 @@ const styles = StyleSheet.create({
   oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 222, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
-  voiceGiftActionRow: { position: 'relative', left: undefined, right: undefined, bottom: undefined, marginHorizontal: 12, marginTop: 10, zIndex: 12, elevation: 12 },
+  voiceGiftSideRail: { position: 'absolute', right: 8, bottom: 154, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  voiceGiftRailToggle: { width: 42, minHeight: 88, borderRadius: 15, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(47,31,70,0.97)', borderWidth: 1.5, borderColor: '#B99AFF', shadowColor: '#A78BFA', shadowOpacity: 0.45, shadowRadius: 9, elevation: 9 },
+  voiceGiftRailArrow: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', lineHeight: 25 },
+  voiceGiftRailIcon: { fontSize: 20, marginTop: 2 },
+  voiceGiftRailLabel: { color: '#E9DFFF', fontSize: 9, fontWeight: '900', marginTop: 3 },
+  voiceGiftSideOptions: { width: 112, gap: 8, padding: 7, borderRadius: 15, backgroundColor: 'rgba(17,12,27,0.97)', borderWidth: 1, borderColor: '#7652A8' },
+  voiceGiftSideButton: { minHeight: 47, borderRadius: 11, backgroundColor: '#68418C', borderWidth: 1, borderColor: '#C39BFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 5 },
+  voiceInventorySideButton: { backgroundColor: '#3B315A', borderColor: '#E4BD69' },
+  voiceGiftSideButtonIcon: { fontSize: 16 },
+  voiceGiftSideButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   openButton: { flex: 1, minHeight: 42, backgroundColor: '#B84F91', borderWidth: 1, borderColor: '#F7B4DA', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   luckyGameButton: { flex: 1, minHeight: 42, backgroundColor: '#347B55', borderWidth: 1, borderColor: '#A8F0BE', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   voiceLuckyGameButton: { bottom: undefined, right: undefined },
@@ -837,10 +906,13 @@ const styles = StyleSheet.create({
   inventoryEmpty: { color: COLORS.muted, textAlign: 'center', lineHeight: 22, padding: 20, backgroundColor: COLORS.card, borderRadius: 12 },
   inventoryError: { padding: 10, borderRadius: 10, backgroundColor: '#482336', marginBottom: 8 },
   inventoryErrorText: { color: '#FFD3DE', textAlign: 'center', fontSize: 11, fontWeight: '800' },
-  giftModeButton: { flex: 1, minWidth: 0, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center', justifyContent: 'center' },
+  giftModeButton: { flex: 1, minWidth: 0, minHeight: 58, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 14, backgroundColor: COLORS.card2, borderWidth: 1, borderColor: '#45375B', alignItems: 'center', justifyContent: 'center', gap: 3 },
   giftModeButtonActive: { backgroundColor: '#4A3B65', borderColor: COLORS.gold },
   giftModeLuckyActive: { backgroundColor: '#3C3150', borderColor: '#8EDB9B' },
-  giftModeText: { color: COLORS.white, fontWeight: '900', fontSize: 13 },
+  giftModeText: { color: COLORS.white, fontWeight: '900', fontSize: 12, textAlign: 'center' },
+  giftModeHint: { color: '#C8BED2', fontSize: 9, textAlign: 'center', fontWeight: '700' },
+  giftModeSectionTitle: { color: '#E6D9FF', fontSize: 12, fontWeight: '900', textAlign: 'right', marginBottom: 5 },
+  giftModeLuckyTitle: { color: '#A9DDB2' },
   luckySafetyNote: { color: '#BCE8C4', fontSize: 10, lineHeight: 15, textAlign: 'center', paddingHorizontal: 8, paddingVertical: 5, marginVertical: 3, backgroundColor: 'rgba(34,72,49,0.22)', borderRadius: 9, gap: 2 },
   luckySafetyLine: { color: '#BCE8C4', fontSize: 12, lineHeight: 19, textAlign: 'center' },
   totalCost: { color: COLORS.gold, textAlign: 'center', fontSize: 13, fontWeight: '900' },
