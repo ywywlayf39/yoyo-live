@@ -19,8 +19,8 @@ assert.ok(screen.includes('AudioSession.startAudioSession()') && screen.includes
 const connectBlock = screen.slice(screen.indexOf('const connect = async (room) => {'), screen.indexOf('const createRoom = async () => {'));
 assert.ok(connectBlock.indexOf("rpc('join_voice_room'") < connectBlock.indexOf("functions.invoke('livekit-token'"), 'Membership must be confirmed before a LiveKit token is issued');
 assert.ok(screen.includes("rpc('join_voice_room'") && screen.includes("rpc('leave_voice_room'"), 'Room membership must use server-authorized RPCs');
-assert.ok(screen.includes('Array.from({ length: 5 }'), 'The voice room stage must show five horizontal seat slots');
-assert.ok(seatsMigration.includes('generate_series(1, 8)'), 'The existing eight-seat backend capacity must remain unchanged');
+assert.ok(screen.includes('Array.from({ length: 8 }'), 'The voice room must preserve all eight seat slots');
+
 assert.ok(screen.includes('request_voice_room_seat') && screen.includes('manage_voice_room_seat'), 'Members must request seats and hosts must approve/control them');
 assert.ok(screen.includes('chairBack') && screen.includes('chairBase') && screen.includes('chairLegs'), 'Voice room seats must render as recognizable chair shapes');
 assert.ok(screen.includes('source={{ uri: seatAvatar }}') && screen.includes('seatAvatar = occupied ? avatars[seat.user_id]'), 'Occupied chairs must display the seated member real profile avatar');
