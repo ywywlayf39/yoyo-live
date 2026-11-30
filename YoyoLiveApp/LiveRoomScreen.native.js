@@ -796,7 +796,7 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { position: 'absolute', top: 72, left: 12, right: undefined, width: 104, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
+  headerDuration: { position: 'absolute', top: 104, right: 14, left: undefined, width: 136, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
   durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '800', marginBottom: 1 },
   durationText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
