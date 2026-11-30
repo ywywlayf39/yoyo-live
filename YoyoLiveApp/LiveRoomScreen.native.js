@@ -238,9 +238,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             </TouchableOpacity>
           </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
-          {!isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
         </View>
       </View> : null}
+      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -310,7 +310,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             }}
             activeOpacity={0.85}
           >
-            <Text style={styles.standbyButtonText}>{micBusy ? '...' : isMicrophoneEnabled ? '🎙️ الميكروفون مفتوح' : '🔇 الميكروفون مكتوم'}</Text>
+            <View style={styles.micButtonContent}><Text style={styles.micIcon}>{micBusy ? '…' : isMicrophoneEnabled ? '🎙️' : '🔇'}</Text><Text style={styles.micLabel}>{micBusy ? 'انتظر' : isMicrophoneEnabled ? 'الميكروفون مفتوح' : 'الميكروفون مكتوم'}</Text></View>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.filterMenuButton}
@@ -342,8 +342,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           />
         )) : (
           <View style={styles.waiting}>
-            <Text style={styles.waitingEmoji}>{isCall && callType === 'audio' ? '📞' : '📹'}</Text>
-            <Text style={styles.waitingText}>{isCall && callType === 'audio' ? 'المكالمة الصوتية جاهزة. يمكنك التحدث الآن.' : 'جاري الاتصال بالبث واستقبال الصورة...'}</Text>
+            {hostAvatar ? <Image source={{ uri: hostAvatar }} style={styles.waitingAvatar} /> : <View style={styles.waitingAvatarFallback}><Text style={styles.waitingEmoji}>{isCall && callType === 'audio' ? '📞' : '📹'}</Text></View>}
+            <Text style={styles.waitingTitle}>{hostName || 'YOYO LIVE'}</Text>
+            <Text style={styles.waitingText}>{isCall && callType === 'audio' ? 'المكالمة الصوتية جاهزة. يمكنك التحدث الآن.' : 'الكاميرا في انتظار بدء الصورة المباشرة'}</Text>
           </View>
         )}
       </View>
@@ -772,20 +773,20 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
-  roomHeader: { position: 'absolute', top: 18, left: 12, right: 12, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  headerLeaveButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
+  roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
+  headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
   headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
-  backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { color: '#FFFFFF', fontSize: 34, lineHeight: 38, fontWeight: '900', marginTop: -4 },
-  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '58%' },
-  hostName: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
+  backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
+  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
+  hostName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
   liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
   liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
   likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
-  entryBanner: { position: 'absolute', top: 76, left: 62, right: 62, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
+  roomStatus: { color: '#F1E8F8', fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 4, textAlign: 'right' },
+  entryBanner: { position: 'absolute', top: 226, left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
   entryAvatarFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center' },
@@ -795,12 +796,12 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { alignSelf: 'flex-end', minWidth: 112, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.82)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 11, marginTop: 5 },
-  durationLabel: { color: '#F2DDFB', fontSize: 11, fontWeight: '800', marginBottom: 2 },
-  durationText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.6 },
+  headerDuration: { position: 'absolute', top: 78, left: 14, right: undefined, width: 122, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
+  durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '800', marginBottom: 1 },
+  durationText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
-  videoStage: { ...StyleSheet.absoluteFillObject, backgroundColor: '#05040A', zIndex: 0, elevation: 0 },
+  videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
   overlayPanelsScroll: { position: 'absolute', top: 236, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
   filterPanel: { position: 'absolute', top: 236, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
@@ -814,18 +815,21 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, top: 82, zIndex: 110, elevation: 30, width: 42, height: 42, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  cleanViewToggle: { position: 'absolute', left: 14, top: 132, zIndex: 320, elevation: 70, width: 42, height: 42, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: 184, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
-  standbyButton: { flex: 1, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
-  micButton: { flex: 1, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
+  hostControls: { position: 'absolute', top: 174, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 0 },
+  standbyButton: { flex: 1, minHeight: 38, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  micButton: { flex: 1, minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  micIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
+  micLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center' },
   micButtonMuted: { backgroundColor: '#733347', borderColor: '#C45C78' },
-  filterMenuButton: { flex: 0.72, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center' },
+  filterMenuButton: { flex: 0.72, minHeight: 38, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   standbyButtonActive: { backgroundColor: '#245A48', borderColor: '#3E9B78' },
-  standbyButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: 'bold' },
+  standbyButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: 'bold' },
   standbyView: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20 },
   standbyAvatar: { width: 126, height: 126, borderRadius: 63, borderWidth: 3, borderColor: '#F5C451', marginBottom: 14 },
   standbyAvatarFallback: { width: 126, height: 126, borderRadius: 63, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
@@ -833,7 +837,10 @@ const styles = StyleSheet.create({
   standbyTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
   standbyText: { color: '#F5C451', fontSize: 15, fontWeight: 'bold', marginTop: 7 },
   standbySubtext: { color: '#AAA1B8', fontSize: 12, marginTop: 8 },
-  waiting: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20 },
+  waiting: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20, gap: 8 },
+  waitingAvatar: { width: 112, height: 112, borderRadius: 56, borderWidth: 2, borderColor: '#8655F5', backgroundColor: '#34263F', marginBottom: 5 },
+  waitingAvatarFallback: { width: 112, height: 112, borderRadius: 56, borderWidth: 2, borderColor: '#8655F5', backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
+  waitingTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', textAlign: 'center' },
   waitingEmoji: { fontSize: 44, marginBottom: 12 },
   waitingText: { color: '#FFFFFF', fontSize: 15, textAlign: 'center' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18 },

@@ -8,6 +8,7 @@ import LiveMusicSync from './LiveMusicSync';
 
 const C = { bg: '#0B0912', card: '#191424', card2: '#241B35', pink: '#F34E9B', purple: '#8655F5', white: '#FFFFFF', muted: '#AAA1B8', gold: '#F5C451', green: '#62D6A4' };
 
+// Voice room footer controls are kept outside the seat grid and above Android navigation.
 function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const participants = useParticipants();
@@ -197,6 +198,17 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
         <View style={s.stageHeader}>
           <Text style={s.section}>مقاعد المتحدثين · 8</Text>
           <Text style={s.sub}>{isHost ? 'أنت تتحكم في المقاعد وطلبات التحدث' : 'اطلب مقعدًا للتحدث مع الجميع'}</Text>
+        </View>
+        <View style={s.hostIdentityCard}>
+          {avatars[room.host_id] ? <Image source={{ uri: avatars[room.host_id] }} style={s.hostIdentityAvatar} /> : <View style={s.hostIdentityFallback}><Text style={s.hostIdentityEmoji}>👑</Text></View>}
+          <View style={s.hostIdentityText}>
+            <Text numberOfLines={1} style={s.hostIdentityName}>{names[room.host_id] || 'مضيف الغرفة'}</Text>
+            <View style={s.hostIdentityBadges}>
+              <Text style={s.hostVipBadge}>VIP 10</Text>
+              <Text style={s.hostLevelBadge}>LV 190</Text>
+            </View>
+          </View>
+          <Text style={s.hostKiss}>💋</Text>
         </View>
         {isHost ? (
           <View style={s.bulkSeatActions}>
@@ -491,7 +503,7 @@ export default function VoiceRoomsScreen({ userId, onBack, onOpenPackages }) {
 }
 
 const s = StyleSheet.create({
-  root:{flex:1,backgroundColor:C.bg},top:{paddingHorizontal:18,paddingTop:40,paddingBottom:18,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#2C233A'},roomTop:{paddingTop:40},roomHeading:{color:C.white,fontWeight:'bold',fontSize:14,textAlign:'right',flexShrink:1},
+  root:{flex:1,backgroundColor:C.bg},top:{paddingHorizontal:18,paddingTop:40,paddingBottom:18,flexDirection:'row',alignItems:'center',borderBottomWidth:1,borderBottomColor:'#2C233A'},roomTop:{paddingTop:40,backgroundColor:'#171027',borderBottomColor:'#5A3C88'},roomHeading:{color:C.white,fontWeight:'900',fontSize:14,textAlign:'right',flexShrink:1,textShadowColor:'#8D63FF',textShadowRadius:8},
   back:{color:C.pink,fontWeight:'bold',fontSize:15},title:{color:C.white,fontWeight:'bold',fontSize:20},sub:{color:C.muted,fontSize:12,marginTop:5},
   createCard:{backgroundColor:C.card,borderRadius:18,padding:16,borderWidth:1,borderColor:'#4A326A'},section:{color:C.white,fontWeight:'bold',fontSize:17},
   input:{backgroundColor:C.card2,color:C.white,borderRadius:12,padding:13,marginTop:14,textAlign:'right'},
@@ -499,21 +511,32 @@ const s = StyleSheet.create({
   roomCard:{backgroundColor:C.card,borderRadius:15,padding:15,marginBottom:10,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:'#302640'},
   liveDot:{width:10,height:10,borderRadius:5,backgroundColor:C.pink},roomTitle:{color:C.white,fontWeight:'bold',fontSize:16},join:{color:C.pink,fontWeight:'bold'},
   empty:{color:C.muted,textAlign:'center',lineHeight:24,backgroundColor:C.card,padding:20,borderRadius:14},error:{color:'#FF8A9C',marginTop:12},
-  stageScroll:{padding:14,paddingBottom:250},stageHeader:{alignItems:'center',marginTop:18,marginBottom:20,gap:8},
+  stageScroll:{paddingHorizontal:10,paddingTop:64,paddingBottom:330},stageHeader:{alignItems:'center',marginTop:8,marginBottom:10,gap:6},
+  hostIdentityCard:{width:'100%',minHeight:76,backgroundColor:'#211832',borderWidth:1.5,borderColor:'#9B70E8',borderRadius:18,paddingHorizontal:12,paddingVertical:9,flexDirection:'row',alignItems:'center',gap:10,marginBottom:12,shadowColor:'#8D63FF',shadowOpacity:0.25,shadowRadius:10,elevation:5},
+  hostIdentityAvatar:{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:C.gold,backgroundColor:C.card2},
+  hostIdentityFallback:{width:54,height:54,borderRadius:27,borderWidth:2,borderColor:C.gold,backgroundColor:'#49345F',alignItems:'center',justifyContent:'center'},
+  hostIdentityEmoji:{fontSize:27},
+  hostIdentityText:{flex:1,minWidth:0,alignItems:'flex-start',gap:5},
+  hostIdentityName:{color:C.white,fontSize:15,fontWeight:'900',maxWidth:'100%'},
+  hostIdentityBadges:{flexDirection:'row',alignItems:'center',gap:6},
+  hostVipBadge:{color:'#402A08',backgroundColor:'#F5C451',overflow:'hidden',borderRadius:8,paddingHorizontal:8,paddingVertical:3,fontSize:10,fontWeight:'900'},
+  hostLevelBadge:{color:'#E5D8FF',backgroundColor:'#49366D',overflow:'hidden',borderRadius:8,paddingHorizontal:8,paddingVertical:3,fontSize:10,fontWeight:'900'},
+  hostKiss:{fontSize:25,marginLeft:'auto'},
+
   bulkSeatActions:{flexDirection:'row',justifyContent:'center',marginBottom:14},bulkOpen:{width:'78%',maxWidth:280,backgroundColor:'#1F6249',paddingVertical:10,paddingHorizontal:10,borderRadius:12,alignItems:'center',minHeight:42},bulkClose:{width:'78%',maxWidth:280,backgroundColor:'#71334B',paddingVertical:10,paddingHorizontal:10,borderRadius:12,alignItems:'center',minHeight:42},bulkText:{color:C.white,fontWeight:'900',fontSize:11},
-  seatGrid:{direction:'ltr',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},
-  seatCard:{width:'22%',minHeight:132,backgroundColor:C.card,borderRadius:15,alignItems:'center',justifyContent:'flex-start',padding:6,paddingTop:8,paddingBottom:7,borderWidth:1,borderColor:'#382A4B'},
+  seatGrid:{direction:'ltr',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'flex-start',rowGap:10,columnGap:5,marginTop:8,marginBottom:14},
+  seatCard:{width:'23.5%',minHeight:128,backgroundColor:'#211832',borderRadius:16,alignItems:'center',justifyContent:'flex-start',padding:4,paddingTop:7,paddingBottom:7,borderWidth:1.5,borderColor:'#8056C8',shadowColor:'#8A5BFF',shadowOpacity:0.28,shadowRadius:8,elevation:5},
   seatEmpty:{backgroundColor:'#292235',borderColor:'#514663'},
   seatTapReady:{borderColor:C.pink,backgroundColor:'#21172B'},seatOccupied:{borderColor:C.green,backgroundColor:'#172A29'},seatLocked:{borderColor:'#594B69',backgroundColor:'#17131F'},hostSeat:{borderColor:C.gold,backgroundColor:'#302718',borderWidth:2},seatMine:{borderColor:C.gold,backgroundColor:'#302718'},
-  seatNumber:{color:C.muted,fontSize:10,fontWeight:'800',marginBottom:5},
-  chairBack:{width:60,height:60,borderTopLeftRadius:17,borderTopRightRadius:17,borderBottomLeftRadius:8,borderBottomRightRadius:8,backgroundColor:'#4A3565',borderWidth:2,borderColor:'#B58AFF',alignItems:'center',justifyContent:'center',marginTop:2},
+  seatNumber:{color:C.gold,fontSize:9,fontWeight:'900',marginBottom:3},
+  chairBack:{width:58,height:58,borderRadius:29,backgroundColor:'#4A3565',borderWidth:2,borderColor:'#B58AFF',alignItems:'center',justifyContent:'center',marginTop:2,overflow:'hidden'},
   chairBackOccupied:{backgroundColor:'#21483D',borderColor:C.green},chairBackLocked:{backgroundColor:'#25202D',borderColor:'#51475D'},chairBackHost:{backgroundColor:'#5B4520',borderColor:C.gold},
   chairAvatar:{width:52,height:52,borderRadius:26,borderWidth:2,borderColor:C.white,backgroundColor:C.card2},
   chairAvatarFallback:{width:52,height:52,borderRadius:26,backgroundColor:'#4A3565',alignItems:'center',justifyContent:'center'},
   chairAvatarFallbackOccupied:{backgroundColor:'#28624C'},chairAvatarGlyph:{color:C.white,fontSize:22,fontWeight:'900'},
-  chairBase:{width:58,height:9,borderRadius:5,backgroundColor:'#B58AFF',marginTop:3},chairBaseOccupied:{backgroundColor:C.green},chairBaseLocked:{backgroundColor:'#514B5B'},
-  chairLegs:{width:43,flexDirection:'row',justifyContent:'space-between',paddingHorizontal:5},chairLeg:{width:5,height:10,borderBottomLeftRadius:3,borderBottomRightRadius:3,backgroundColor:'#B58AFF'},chairLegOccupied:{backgroundColor:C.green},chairLegLocked:{backgroundColor:'#514B5B'},
-  seatName:{color:C.white,fontSize:10,fontWeight:'700',marginTop:5,maxWidth:'100%',textAlign:'center'},seatStatus:{fontSize:9,fontWeight:'900',marginTop:3},seatStatusOccupied:{color:'#8FE0B8'},seatStatusHost:{color:C.gold},seatStatusEmpty:{color:'#BDB2CC'},seatStatusLocked:{color:'#91869D'},seatProfileName:{color:'#A9F0D0'},seatMineName:{color:C.gold,fontWeight:'900',fontSize:12},hostSeatName:{color:C.gold,fontWeight:'900'},
+  chairBase:{width:52,height:7,borderRadius:5,backgroundColor:'#B58AFF',marginTop:3},chairBaseOccupied:{backgroundColor:C.green},chairBaseLocked:{backgroundColor:'#514B5B'},
+  chairLegs:{width:43,flexDirection:'row',justifyContent:'space-between',paddingHorizontal:5},chairLeg:{width:4,height:7,borderBottomLeftRadius:3,borderBottomRightRadius:3,backgroundColor:'#B58AFF'},chairLegOccupied:{backgroundColor:C.green},chairLegLocked:{backgroundColor:'#514B5B'},
+  seatName:{color:C.white,fontSize:9,fontWeight:'900',marginTop:4,maxWidth:'100%',textAlign:'center'},seatStatus:{fontSize:8,fontWeight:'900',marginTop:2},seatStatusOccupied:{color:'#8FE0B8'},seatStatusHost:{color:C.gold},seatStatusEmpty:{color:'#BDB2CC'},seatStatusLocked:{color:'#91869D'},seatProfileName:{color:'#A9F0D0'},seatMineName:{color:C.gold,fontWeight:'900',fontSize:12},hostSeatName:{color:C.gold,fontWeight:'900'},
   seatActions:{marginTop:6},smallAction:{paddingHorizontal:10,paddingVertical:5,backgroundColor:C.card2,borderRadius:9},smallActionText:{color:C.pink,fontSize:10,fontWeight:'900'},
   requestCard:{marginTop:16,padding:13,backgroundColor:C.card,borderRadius:14,borderWidth:1,borderColor:'#4A326A'},
   requestRow:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10},requestName:{flex:1,color:C.white,fontWeight:'700'},
@@ -525,7 +548,7 @@ const s = StyleSheet.create({
   participantEmoji:{fontSize:18},participantAvatar:{width:36,height:36,borderRadius:18,backgroundColor:C.card2},participantAvatarFallback:{width:36,height:36,borderRadius:18,backgroundColor:C.card2,alignItems:'center',justifyContent:'center'},audioInfo:{marginTop:14,backgroundColor:C.card,borderRadius:12,paddingHorizontal:14,paddingVertical:13,flexDirection:'row-reverse',alignItems:'flex-start',justifyContent:'flex-start',gap:9,width:'100%'},infoIcon:{fontSize:17,marginLeft:3,marginTop:1},infoText:{color:C.white,fontSize:11,textAlign:'right',lineHeight:20,flex:1,flexShrink:1,minWidth:0,includeFontPadding:true},
   giftTargetCard:{marginTop:14,backgroundColor:C.card,borderRadius:12,padding:12},giftTargetTitle:{color:C.white,fontWeight:'900',marginBottom:8,textAlign:'right'},
   giftTargetRow:{gap:8},targetChip:{paddingVertical:8,paddingHorizontal:12,backgroundColor:C.card2,borderRadius:18},targetChipActive:{backgroundColor:C.pink},targetChipText:{color:C.white,fontSize:12,fontWeight:'800'},
-  bottomControls:{position:'absolute',left:0,right:0,bottom:16,paddingHorizontal:20,paddingTop:10,paddingBottom:12,backgroundColor:'rgba(11,9,18,0.98)',borderTopWidth:1,borderTopColor:'#302640',flexDirection:'row',justifyContent:'center',alignItems:'center',gap:16},
-  control:{height:56,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8,paddingHorizontal:14,borderRadius:15,minWidth:0,flex:1,maxWidth:190},controlOn:{backgroundColor:'#382A4B'},controlOff:{backgroundColor:'#5A2D43'},leave:{backgroundColor:'#A52D4C'},disabledControl:{opacity:0.45},
-  controlEmoji:{fontSize:18},controlText:{color:C.white,fontWeight:'bold',marginTop:0,fontSize:11},
+  bottomControls:{position:'absolute',left:0,right:0,bottom:30,paddingHorizontal:20,paddingTop:10,paddingBottom:18,backgroundColor:'rgba(11,9,18,0.98)',borderTopWidth:1,borderTopColor:'#302640',flexDirection:'row',justifyContent:'center',alignItems:'center',gap:12},
+  control:{height:70,minHeight:70,alignItems:'center',justifyContent:'center',flexDirection:'column',gap:4,paddingHorizontal:14,borderRadius:15,minWidth:0,flex:1,maxWidth:190},controlOn:{backgroundColor:'#382A4B'},controlOff:{backgroundColor:'#5A2D43'},leave:{backgroundColor:'#A52D4C'},disabledControl:{opacity:0.45},
+  controlEmoji:{fontSize:25,lineHeight:30,textAlign:'center',includeFontPadding:false},controlText:{color:C.white,fontWeight:'bold',marginTop:0,fontSize:11,textAlign:'center'},
 });

@@ -14,6 +14,7 @@ on:
       - feature/lucky-guarantee-20
       - fix/live-room-music-exit
       - fix/yoyo-live-ui-overlaps-2026-11
+      - fix/ui-overlap-voice-gifts-449
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"

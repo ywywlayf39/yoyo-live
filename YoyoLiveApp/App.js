@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AuthScreen from './AuthScreen';
 import ProfileScreen from './ProfileScreen';
 import WalletScreen from './WalletScreen';
@@ -122,6 +122,9 @@ export default function App() {
   const [reportingMember, setReportingMember] = useState(null);
   const [chatMember, setChatMember] = useState(null);
   const [showInbox, setShowInbox] = useState(false);
+  const [notificationRows, setNotificationRows] = useState([]);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const lastRealtimeNotificationRef = useRef({ key: '', at: 0 });
   const [showFollowScreen, setShowFollowScreen] = useState(false);
   const [followedSelectedMember, setFollowedSelectedMember] = useState(false);
   const [followCounts, setFollowCounts] = useState({ followers: 0, following: 0 });
@@ -131,7 +134,7 @@ export default function App() {
   const [showDiscover, setShowDiscover] = useState(false);
   const [startingLive, setStartingLive] = useState(false);
   const [showVoiceRooms, setShowVoiceRooms] = useState(false);
-  const [showReels, setShowReels] = useState(true);
+  const [showReels, setShowReels] = useState(false);
   const [showReferrals, setShowReferrals] = useState(false);
   const [pendingReferralCode, setPendingReferralCode] = useState('');
   const [selectedCall, setSelectedCall] = useState(null);
@@ -562,11 +565,23 @@ export default function App() {
     const channel = supabase.channel('yoyo-notifications-' + session.user.id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_notifications', filter: 'recipient_id=eq.' + session.user.id }, (payload) => {
         const notification = payload.new;
-        if (notification?.notification_type === 'new_follower') {
-          Alert.alert(notification.title || 'متابع جديد 💗', notification.body || 'بدأ أحد الأعضاء متابعتك.');
-        } else if (notification?.notification_type === 'gift_received') {
-          Alert.alert(notification.title || '🎁 وصلك هدية جديدة', notification.body || 'أرسل لك أحد الأعضاء هدية.');
-        }
+        if (!['new_follower', 'gift_received'].includes(notification?.notification_type)) return;
+        const clean = (value) => String(value || '').replace(/\\\\n/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
+        const title = clean(notification.title);
+        const body = clean(notification.body);
+        const followerFromTitle = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
+        const followerFromBody = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
+        const actor = followerFromTitle && !/^جديد$/u.test(followerFromTitle) ? followerFromTitle : (followerFromBody || '');
+        const displayTitle = notification.notification_type === 'new_follower' ? 'متابع جديد 💗' : (title || '🎁 وصلك هدية جديدة');
+        const displayBody = notification.notification_type === 'new_follower'
+          ? (actor ? actor + ' بدأ متابعتك' : 'بدأ أحد الأعضاء متابعتك.')
+          : (body || 'أرسل لك أحد الأعضاء هدية.');
+        const fingerprint = notification.notification_type + ':' + clean(actor || displayBody).toLocaleLowerCase();
+        const now = Date.now();
+        if (lastRealtimeNotificationRef.current.key === fingerprint && now - lastRealtimeNotificationRef.current.at < 15000) return;
+        lastRealtimeNotificationRef.current = { key: fingerprint, at: now };
+        setNotificationRows((current) => [{ id: notification.id || String(now), title: displayTitle, body: displayBody }, ...current].slice(0, 20));
+        setShowNotificationModal(true);
       }).subscribe();
     return () => supabase.removeChannel(channel);
   }, [session?.user?.id]);
@@ -606,7 +621,7 @@ export default function App() {
 
   const openNotifications = async () => {
     const { data, error } = await supabase.from('user_notifications')
-      .select('id,title,body,created_at,read_at')
+      .select('id,title,body,notification_type,created_at,read_at')
       .eq('recipient_id', session.user.id)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -615,9 +630,27 @@ export default function App() {
       return;
     }
     const rows = data || [];
-    Alert.alert('الإشعارات 🔔', rows.length
-      ? rows.map((item) => (item.title || 'إشعار') + '\\n' + (item.body || '')).join('\\n\\n')
-      : 'لا توجد إشعارات جديدة حاليًا.');
+    const clean = (value) => String(value || '').replace(/\\\\n/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
+    const seen = new Set();
+    const formattedRows = rows.map((item) => {
+      const title = clean(item.title);
+      const body = clean(item.body);
+      const titleActor = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
+      const bodyActor = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
+      const actor = titleActor && !/^جديد$/u.test(titleActor) ? titleActor : (bodyActor || '');
+      const isFollower = item.notification_type === 'new_follower' || /متابع/u.test(title + ' ' + body);
+      const formatted = {
+        id: item.id,
+        title: isFollower ? 'متابع جديد 💗' : (title || 'إشعار'),
+        body: isFollower ? (actor ? actor + ' بدأ متابعتك' : 'بدأ أحد الأعضاء متابعتك.') : body,
+      };
+      const key = (formatted.title + '|' + formatted.body).toLocaleLowerCase();
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return formatted;
+    }).filter(Boolean);
+    setNotificationRows(formattedRows);
+    setShowNotificationModal(true);
     const unreadIds = rows.filter((item) => !item.read_at).map((item) => item.id);
     if (unreadIds.length) {
       await supabase.from('user_notifications').update({ read_at: new Date().toISOString() }).in('id', unreadIds);
@@ -1186,8 +1219,30 @@ export default function App() {
             <Text style={{ color: C.white, fontWeight: '900' }}>اعرض كود الدعوة ←</Text>
           </View>
         </TouchableOpacity>
-        <TouchableOpacity onPress={startLive} activeOpacity={0.9} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: C.pink, borderRadius: 30, minHeight: 58, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, elevation: 5 }}>
-          <Text style={{ color: C.white, fontSize: 18, fontWeight: '900' }}>◉  ابدأ البث المباشر</Text>
+        <TouchableOpacity
+          onPress={() => setShowReels(true)}
+          activeOpacity={0.88}
+          style={{ marginHorizontal: 18, marginTop: 12, backgroundColor: '#17152B', borderWidth: 1, borderColor: '#7652C8', borderRadius: 18, padding: 16, overflow: 'hidden' }}
+        >
+          <Text style={{ color: '#B99AFF', fontWeight: '900', textAlign: 'right', fontSize: 17 }}>🎬 ريلز YOYO LIVE</Text>
+          <Text style={{ color: C.white, textAlign: 'right', marginTop: 6, lineHeight: 22, fontSize: 13 }}>شاهد الفيديوهات القصيرة وشارك لحظاتك مع مجتمع YOYO LIVE.</Text>
+          <View style={{ alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#7652C8', borderRadius: 11, paddingVertical: 9, paddingHorizontal: 16 }}>
+            <Text style={{ color: C.white, fontWeight: '900' }}>افتح الريلز ←</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setShowVoiceRooms(true)}
+          activeOpacity={0.88}
+          style={{ marginHorizontal: 18, marginTop: 12, backgroundColor: '#171F2B', borderWidth: 1, borderColor: '#35BFA4', borderRadius: 18, padding: 16, overflow: 'hidden' }}
+        >
+          <Text style={{ color: '#72E2CB', fontWeight: '900', textAlign: 'right', fontSize: 17 }}>🎙️ غرف YOYO الصوتية</Text>
+          <Text style={{ color: C.white, textAlign: 'right', marginTop: 6, lineHeight: 22, fontSize: 13 }}>ادخل غرف صوتية مباشرة واتكلم مع أصحابك وشارك في النقاشات.</Text>
+          <View style={{ alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#238D7C', borderRadius: 11, paddingVertical: 9, paddingHorizontal: 16 }}>
+            <Text style={{ color: C.white, fontWeight: '900' }}>استكشف الغرف الصوتية ←</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={startLive} activeOpacity={0.9} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: '#D92F83', borderWidth: 1, borderColor: '#FF8AC3', borderRadius: 30, minHeight: 62, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, elevation: 5 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900' }}>🔴  ابدأ البث المباشر</Text>
         </TouchableOpacity>
         <Text style={{ color: C.muted, textAlign: 'center', marginTop: 8, marginBottom: 8, fontSize: 12 }}>شارك لحظاتك .. وكون نجمًا</Text>
 
@@ -1295,7 +1350,25 @@ export default function App() {
 ))}
 </View>
 <View style={styles.bottomNavSystemInset} />
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              </SafeAreaView>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <Modal visible={showNotificationModal} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setShowNotificationModal(false)}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(4,2,10,0.38)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 }}>
+            <View style={{ width: '100%', maxWidth: 420, maxHeight: '46%', backgroundColor: '#171222', borderRadius: 20, borderWidth: 1, borderColor: '#8B5BC2', padding: 16, elevation: 18 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', textAlign: 'right', marginBottom: 10 }}>الإشعارات 🔔</Text>
+              <ScrollView style={{ flexGrow: 0, maxHeight: 230 }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator>
+                {notificationRows.length ? notificationRows.map((item) => (
+                  <View key={item.id} style={{ backgroundColor: '#251B35', borderRadius: 12, borderWidth: 1, borderColor: '#49365F', padding: 11, marginBottom: 8 }}>
+                    <Text style={{ color: '#F5C451', fontSize: 13, fontWeight: '900', textAlign: 'right' }}>{item.title}</Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 21, textAlign: 'right', marginTop: 4 }}>{item.body}</Text>
+                  </View>
+                )) : <Text style={{ color: '#E7DDF2', textAlign: 'center', paddingVertical: 14 }}>لا توجد إشعارات جديدة حاليًا.</Text>}
+              </ScrollView>
+              <TouchableOpacity onPress={() => setShowNotificationModal(false)} activeOpacity={0.85} style={{ alignSelf: 'flex-end', minWidth: 88, marginTop: 10, backgroundColor: '#8655F5', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 18, alignItems: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>OK</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+</SafeAreaView>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 );
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 }
 
@@ -1312,11 +1385,7 @@ const styles = StyleSheet.create({
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           fontSize: 27,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               fontWeight: '900',
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  subtitle: {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      color: C.muted,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          marginTop: 5,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              fontSize: 13,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  subtitle: { color: '#E7DDF2', marginTop: 7, fontSize: 14, fontWeight: '700' },
   currentUser: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 12, paddingVertical: 6, paddingHorizontal: 9, borderRadius: 22, backgroundColor: C.card, maxWidth: 230 },
   currentUserAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card2 },
   currentUserFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' },
@@ -1471,34 +1540,20 @@ storyCircle: {
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   marginTop: 7,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       fontSize: 12,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          bottomNav: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', backgroundColor: '#080610', paddingHorizontal: 5, paddingTop: 5, paddingBottom: 2, marginBottom: 0, height: 74, minHeight: 74, width: '100%', flexShrink: 0, zIndex: 100, elevation: 20, borderTopWidth: 1, borderTopColor: '#6D3E8D' },
-  bottomNavSystemInset: { width: '100%', height: Platform.OS === 'android' ? 28 : 0, backgroundColor: '#080610', flexShrink: 0 },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          bottomNav: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', backgroundColor: '#080610', paddingHorizontal: 5, paddingTop: 7, paddingBottom: 8, marginBottom: 0, height: 90, minHeight: 90, width: '100%', flexShrink: 0, zIndex: 100, elevation: 20, borderTopWidth: 1, borderTopColor: '#6D3E8D' },
+  bottomNavSystemInset: { width: '100%', height: Platform.OS === 'android' ? 32 : 0, backgroundColor: '#080610', flexShrink: 0 },
   navItem: {
     flex: 1,
     minWidth: 0,
-    minHeight: 56,
+    minHeight: 64,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 0,
-    paddingVertical: 3,
+    paddingVertical: 5,
   },
-  navIcon: {
-    color: '#A7A7B2',
-    fontSize: 23,
-    lineHeight: 30,
-    textAlign: 'center',
-    includeFontPadding: false,
-    fontWeight: '700',
-  },
+  navIcon: { color: '#D8CDE4', fontSize: 28, lineHeight: 36, textAlign: 'center', includeFontPadding: false, fontWeight: '700' },
   navIconActive: { color: C.pink },
-  navText: {
-    color: '#A7A7B2',
-    fontSize: 11,
-    lineHeight: 16,
-    marginTop: 3,
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
+  navText: { color: '#E0D8EA', fontSize: 12, lineHeight: 18, marginTop: 3, textAlign: 'center', includeFontPadding: false, fontWeight: '700' },
   navTextActive: { color: C.pink, fontWeight: '900' },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             });
 

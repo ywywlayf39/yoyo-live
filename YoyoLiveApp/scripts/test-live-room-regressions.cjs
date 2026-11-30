@@ -11,6 +11,9 @@ const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
 
+assert.ok(app.includes("memberListCard: { width: '100%'") && app.includes("memberListName: { color: C.white") && app.includes("flexDirection: 'row'") && app.includes("justifyContent: 'space-between'"),
+  'Home member cards must retain their original card layout and readable member-name styles');
+
 const liveRoute = app.indexOf('if (selectedLive)');
 const packagesRoute = app.indexOf('if (showPackages)');
 assert.ok(liveRoute >= 0 && packagesRoute > liveRoute,
@@ -63,16 +66,31 @@ assert.ok(room.includes("المذيع:") && room.includes("مدة البث"),
   'Live header must clearly label the host and center the broadcast duration');
 assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
   'End-live action must be compact instead of occupying the bottom screen');
-assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && chat.includes("gap: 10"),
+assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && chat.includes("gap: 12"),
   'Chat composer must include a separated quick-gift button');
+assert.ok(gift.includes("width: '23.5%', minHeight: 88") && gift.includes("fontSize: 26, lineHeight: 30") && gift.includes("width: 44, height: 44") && gift.includes("previewEmojiLarge: { fontSize: 26"), 'Gift catalogue and selected preview artwork must stay compact');
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
-assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration"),
-  'Live leave action and duration must stay inside the header, away from room overlays');
-assert.ok(chat.includes("bottom: 24") && chat.includes("marginBottom: 8"),
-  'Live chat composer must be raised above Android navigation controls');
+assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration") && room.includes("top: 78") && room.includes("width: 122"),
+  'Live duration must stay in a compact independent position below the header');
+assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
+  'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
+assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 12'),
+  'The host microphone control must be larger with a centered icon and separated controls');
+assert.ok(chat.includes("bottom: 26") && chat.includes("marginBottom: 14"),
+  'Live chat composer must keep a 16px lower breathing margin above Android navigation');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
-assert.ok(voice.includes("bottom:16"),
-  'Voice room controls must sit above the Android system navigation area');
+assert.ok(voice.includes("bottom:30") && voice.includes("paddingBottom:330"),
+  'Voice room controls and scroll content must sit above Android navigation and gift controls');
+assert.ok(gift.includes("maxHeight: '76%'") && gift.includes('paddingBottom: 38'), 'Gift sheet must stay above Android navigation with a compact height');
+assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), 'Gift send action must remain compact and visible above Android navigation');
+assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
+assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
+assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 122'), 'Broadcast duration must sit in a clear upper-left slot away from the header controls');
+assert.ok(room.includes('objectFit="contain"'), 'Live camera framing must show the full camera image instead of cropping the host face');
+assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
+assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');
+assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
+assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');

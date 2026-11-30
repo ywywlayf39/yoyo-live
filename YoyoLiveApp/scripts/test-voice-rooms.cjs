@@ -19,7 +19,10 @@ assert.ok(screen.includes('AudioSession.startAudioSession()') && screen.includes
 const connectBlock = screen.slice(screen.indexOf('const connect = async (room) => {'), screen.indexOf('const createRoom = async () => {'));
 assert.ok(connectBlock.indexOf("rpc('join_voice_room'") < connectBlock.indexOf("functions.invoke('livekit-token'"), 'Membership must be confirmed before a LiveKit token is issued');
 assert.ok(screen.includes("rpc('join_voice_room'") && screen.includes("rpc('leave_voice_room'"), 'Room membership must use server-authorized RPCs');
-assert.ok(screen.includes('Array.from({ length: 8 }'), 'The room must render exactly eight seat slots');
+assert.ok(screen.includes('Array.from({ length: 8 }'), 'The voice room must preserve all eight seat slots');
+assert.ok(screen.includes("flexWrap:'wrap'") && screen.includes("width:'23.5%'"), 'Eight seats must display in two rows of four on mobile');
+assert.ok(screen.includes('hostIdentityCard') && screen.includes('hostVipBadge') && screen.includes('hostLevelBadge') && screen.includes('hostKiss'), 'Voice room host identity must show avatar, VIP, level, and kiss badge');
+
 assert.ok(screen.includes('request_voice_room_seat') && screen.includes('manage_voice_room_seat'), 'Members must request seats and hosts must approve/control them');
 assert.ok(screen.includes('chairBack') && screen.includes('chairBase') && screen.includes('chairLegs'), 'Voice room seats must render as recognizable chair shapes');
 assert.ok(screen.includes('source={{ uri: seatAvatar }}') && screen.includes('seatAvatar = occupied ? avatars[seat.user_id]'), 'Occupied chairs must display the seated member real profile avatar');
@@ -29,8 +32,13 @@ assert.ok(screen.includes('seat_permissions') && token.includes('updateParticipa
 assert.ok(token.includes('targetUserId !== user.id'), 'A speaker may revoke only their own mic permission; only the host may change another member');
 assert.ok(token.includes('canPublish: isCall || isHost || (isVoiceRoom && voiceSeatHolder)'), 'Only hosts and approved seat holders may publish in voice rooms');
 assert.ok(screen.includes('LiveGiftPanel') && gifts.includes('p_receiver_id: receiverId'), 'Voice room gifts must support a selected recipient');
-assert.ok(gifts.includes('isHost && !voiceRoomId'), 'Hosts may send gifts in voice rooms while retaining the host-only live-stream behavior');
+assert.ok(gifts.includes("isHost ? 'inventory' : 'gifts'") && gifts.includes('disabled={!receiverId && !isHost}'), 'Host inventory and member gift actions must retain their existing access behavior outside voice-room drawer mode');
 assert.ok(gifts.includes('voice_room_gift_events'), 'Voice room gift animations must use realtime gift events');
+assert.ok(gifts.includes('voiceComboBanners') && gifts.includes('voiceComboCount') && gifts.includes('3000'), 'Voice room gifts must show expiring combo banners');
+assert.ok(gifts.includes('voiceGiftFeedLayer') && gifts.includes('voiceGiftFeedAvatar') && gifts.includes('5000'), 'Voice room must show a temporary sender and gift ticker above the seats');
+assert.ok(gifts.includes('slice(-4)') && gifts.includes('quantity: Number(item.quantity || 0) + voiceGift.quantity'), 'Distinct senders can stack combo banners while repeated gifts increment the same sender and gift');
+assert.ok(gifts.includes('voiceGiftFeedTimersRef.current = {}') && gifts.includes('voiceComboTimersRef.current = {}'), 'Voice gift timers must be cleaned up when leaving a room');
+assert.ok(gifts.includes('coinCost >= 100000'), 'Only ultra-premium voice room gifts should trigger the full-screen animation queue');
 assert.ok(seatsMigration.includes('generate_series(1, 8)') && seatsMigration.includes('revoke insert, update, delete on public.voice_room_seats'), 'Eight seats must be initialized and direct client seat writes must be blocked');
 assert.ok(giftsMigration.includes('v_receiver_id <> v_room.host_id') && giftsMigration.includes('voice_room_seats s'), 'Gift recipients must be limited to the host or an approved speaker');
 assert.ok(giftsMigration.includes('round(v_gross_points * 0.70)'), 'Voice room gifts must preserve the 70/30 revenue split');
@@ -41,9 +49,10 @@ assert.ok(screen.includes("paddingTop:40") && screen.includes("roomTop"), 'Voice
 assert.ok(screen.includes("select('id,display_name,avatar_url')") && screen.includes('participantAvatar'), 'Voice room participants must show real profile names and avatars');
 assert.ok(screen.includes("{participants.length} متصل"), 'The connected-member count must use one consistent label');
 assert.ok(screen.includes('infoIcon') && screen.includes('flexDirection:\'row-reverse\''), 'The listening icon must sit beside, not over, the text');
-assert.ok(screen.includes('paddingBottom:12') && screen.includes('paddingBottom:250') && screen.includes('bottom:16'), 'Voice room controls and the full scroll content must clear Android system navigation');
-assert.ok(screen.includes('height:56') && screen.includes('minWidth:0,flex:1,maxWidth:190') && screen.includes("direction:'ltr'"), 'Voice controls must be safely spaced and seats must read 1-4 then 5-8 from left to right');
-assert.ok(gifts.includes('voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16') && gifts.includes('voiceOpenButton: { bottom: 134, left: undefined, right: 16') && gifts.includes('voiceRoomId && styles.voiceOpenButton') && gifts.includes('voiceGiftActionRow: { bottom: 142'), 'Voice gift controls and sound must stay in fixed positions away from member avatars and Android navigation');
+assert.ok(screen.includes('paddingBottom:18') && screen.includes('paddingBottom:330') && screen.includes('bottom:30'), 'Voice room controls and the full scroll content must clear Android system navigation');
+assert.ok(screen.includes('height:70,minHeight:70') && screen.includes('minWidth:0,flex:1,maxWidth:190') && screen.includes("direction:'ltr'"), 'Voice controls must be safely spaced and seats must read 1-4 then 5-8 from left to right');
+assert.ok(screen.includes("height:70,minHeight:70") && screen.includes("flexDirection:'column'") && screen.includes("fontSize:25,lineHeight:30") && screen.includes('gap:12'), 'Voice-room mic icon must be larger, centered, and separated from the leave action');
+assert.ok(gifts.includes('voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16') && gifts.includes('voiceGiftSideRail: { position: \'absolute\', right: 8') && gifts.includes('voiceGiftRailToggle: { width: 42') && gifts.includes('voiceGiftSideOptions: { width: 112'), 'Voice gift controls and sound must stay in fixed positions away from member avatars and Android navigation');
 assert.ok(screen.includes('chairAvatarFallback') && screen.includes('chairAvatarGlyph') && screen.includes("seatIsOpen ? '＋'") && screen.includes('chairBaseLocked') && screen.includes('chairLegLocked'), 'Open and locked chairs must have distinct visible colors and labels');
 assert.ok(screen.includes("const isHostSeat = index === 0") && screen.includes("'مقعد المضيف'") && screen.includes('hostSeat:{') && screen.includes('chairBackHost'), 'The first chair must be clearly reserved and styled for the host');
 assert.ok(screen.includes("direction:'ltr'") && screen.includes('seatMineName') && screen.includes('width:52,height:52'), 'Seat order and the current member avatar/name must be clear and prominent');
@@ -66,6 +75,16 @@ assert.ok(musicMigration.includes('public.voice_rooms') && musicMigration.includ
 
 console.log('YOYO LIVE voice room seats, gifts, and shared music regression checks passed.');
 
-assert.ok(screen.includes('roomHeading') && !screen.includes('hostIdentity'), 'The room name and connected count must share one clear header line');
+assert.ok(screen.includes('roomHeading') && screen.includes('hostIdentityCard'), 'The room name and connected count must share one clear header line with a separate host identity card');
 assert.ok(screen.includes('participantAvatar:{width:36,height:36') && screen.includes('participant:{minWidth:68'), 'Connected member cards and avatars must fit compactly above the footer');
-assert.ok(gifts.includes('voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16') && gifts.includes('voiceGiftActionRow: { bottom: 142'), 'Voice gift sound and gift buttons must be aligned above the footer and away from connected avatars');
+assert.ok(gifts.includes('voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16') && gifts.includes('voiceGiftSideRail') && gifts.includes('voiceGiftRailToggle'), 'Voice gift sound and gift buttons must be aligned above the footer and away from connected avatars');
+assert.ok(gifts.includes('voiceGiftSideRail') && gifts.includes('voiceGiftRailToggle') && gifts.includes('voiceGiftSideOptions'), 'Voice room inventory and gift actions must open from a compact side arrow drawer');
+assert.ok(gifts.includes('مخزوني') && gifts.includes('الهدايا</Text>') && gifts.includes("setGiftPanelTab('inventory')"), 'The side drawer must keep inventory and gifts as separate actions');
+assert.ok(gifts.includes('الهدايا الثابتة') && gifts.includes('الهدايا المحظوظة') && gifts.includes('giftModeSectionTitle'), 'Fixed-price gifts and lucky gifts must appear as clearly separated sections');
+
+
+assert.ok(gifts.includes('quickGiftVisible') && gifts.includes('quickGiftCircle'), 'Selecting a voice-room gift must show a floating quick-send circle');
+assert.ok(gifts.includes('setVisible(false)') && gifts.includes('setQuickGiftVisible(true)'), 'Selecting a voice-room gift must close the gift sheet and show the quick-send circle');
+assert.ok(gifts.includes('4500') && gifts.includes('scheduleQuickGiftHide'), 'The quick-send circle must auto-hide after 4.5 seconds without interaction');
+assert.ok(gifts.includes('sendQuickGift') && gifts.includes('quickGiftSentCount'), 'The quick-send circle must repeatedly send the selected gift and show its combo count');
+assert.ok(gifts.includes('dismissQuickGift') && gifts.includes('quickGiftClose'), 'The quick-send circle must have a manual close control');

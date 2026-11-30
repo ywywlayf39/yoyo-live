@@ -12,7 +12,9 @@ function check(condition, message) {
 check(app.includes("import LiveGiftPanel from './LiveGiftPanel';"), 'App must import the gift panel');
 check(app.includes('receiverId={selectedMember.id}'), 'Profile must target the selected member');
 check(app.includes('profileMode'), 'Profile gift panel must use profile mode');
-check(app.includes("notification?.notification_type === 'gift_received'"), 'Recipient must see realtime gift notifications');
+check(app.includes("!['new_follower', 'gift_received'].includes(notification?.notification_type)"), 'Recipient must receive follower and gift notifications through the shared notification modal');
+check(app.includes("(title || '🎁 وصلك هدية جديدة')"), 'Gift notifications must keep their gift title in the shared modal');
+check(app.includes("(body || 'أرسل لك أحد الأعضاء هدية.')"), 'Gift notifications must keep their message in the shared modal');
 check(panel.includes("supabase.rpc('send_profile_gift'"), 'Profile mode must call the secure profile gift RPC');
 check(panel.includes("!profileMode && !giftConnectionReady"), 'Profile gifts must not require a live-room feed');
 check(panel.includes("disabled={sending || (!profileMode && !giftConnectionReady)}"), 'Profile gift send button must not wait for a live-room feed');
