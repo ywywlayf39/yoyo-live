@@ -32,7 +32,7 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
     ]);
     if (seatError) console.warn('Voice seats:', seatError.message);
     if (requestError) console.warn('Voice seat requests:', requestError.message);
-    const nextSeats = (seatRows || []).filter((seat) => Number(seat.seat_number) <= 5);
+    const nextSeats = seatRows || [];
     const nextRequests = requestRows || [];
     setSeats(nextSeats);
     setRequests(nextRequests);
@@ -196,7 +196,7 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
       </View>
       <ScrollView contentContainerStyle={s.stageScroll}>
         <View style={s.stageHeader}>
-          <Text style={s.section}>مقاعد المتحدثين · 5</Text>
+          <Text style={s.section}>مقاعد المتحدثين · 8</Text>
           <Text style={s.sub}>{isHost ? 'أنت تتحكم في المقاعد وطلبات التحدث' : 'اطلب مقعدًا للتحدث مع الجميع'}</Text>
         </View>
         {isHost ? (
@@ -211,7 +211,7 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
           </View>
         ) : null}
         <View style={s.seatGrid}>
-          {Array.from({ length: 5 }, (_, index) => {
+          {Array.from({ length: 8 }, (_, index) => {
             const seat = seats.find((item) => item.seat_number === index + 1);
             const occupied = !!seat?.user_id;
             const mine = seat?.user_id === userId;
