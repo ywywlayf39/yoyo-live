@@ -133,7 +133,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [incoming, setIncoming] = useState(null);
   const [giftQueue, setGiftQueue] = useState([]);
   const [voiceComboBanners, setVoiceComboBanners] = useState([]);
+  const [voiceGiftFeed, setVoiceGiftFeed] = useState([]);
   const voiceComboTimersRef = useRef({});
+  const voiceGiftFeedTimersRef = useRef({});
   const [soundEnabled, setSoundEnabled] = useState(true);
   const soundEnabledRef = useRef(true);
   const pulse = useRef(new Animated.Value(0.86)).current;
@@ -337,13 +339,19 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           quantity: Number(row.quantity || 1), coinCost: Number(gift?.coin_cost || 0),
           animationKey: gift?.animation_key || '', soundKey: gift?.sound_key || 'soft-chime',
         };
+        setVoiceGiftFeed((current) => [...current, voiceGift].slice(-3));
+        if (voiceGiftFeedTimersRef.current[String(row.id)]) clearTimeout(voiceGiftFeedTimersRef.current[String(row.id)]);
+        voiceGiftFeedTimersRef.current[String(row.id)] = setTimeout(() => {
+          setVoiceGiftFeed((current) => current.filter((item) => String(item.id) !== String(row.id)));
+          delete voiceGiftFeedTimersRef.current[String(row.id)];
+        }, 5000);
         const comboKey = String(row.sender_id) + ':' + String(row.gift_id);
         setVoiceComboBanners((current) => {
           const existing = current.find((item) => item.comboKey === comboKey);
           if (existing) return current.map((item) => item.comboKey === comboKey
             ? { ...item, ...voiceGift, quantity: Number(item.quantity || 0) + voiceGift.quantity }
-            : item).slice(-2);
-          return [...current, { ...voiceGift, comboKey }].slice(-2);
+            : item).slice(-4);
+          return [...current, { ...voiceGift, comboKey }].slice(-4);
         });
         if (voiceComboTimersRef.current[comboKey]) clearTimeout(voiceComboTimersRef.current[comboKey]);
         voiceComboTimersRef.current[comboKey] = setTimeout(() => {
@@ -533,6 +541,18 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       <Text style={styles.soundToggleText}>{soundEnabled ? '🔊' : '🔇'}</Text>
     </TouchableOpacity>
   );
+  const voiceGiftFeedLayer = voiceRoomId && voiceGiftFeed.length ? (
+    <View pointerEvents="none" style={styles.voiceGiftFeedLayer}>
+      {voiceGiftFeed.map((item) => (
+        <View key={String(item.id)} style={styles.voiceGiftFeedItem}>
+          {item.avatar ? <Image source={{ uri: item.avatar }} style={styles.voiceGiftFeedAvatar} /> : <View style={styles.voiceGiftFeedAvatarFallback}><Text>👤</Text></View>}
+          <Text numberOfLines={1} style={styles.voiceGiftFeedSender}>{item.sender}</Text>
+          <Text numberOfLines={1} style={styles.voiceGiftFeedName}>{item.name} {item.emoji}</Text>
+          <Text style={styles.voiceGiftFeedQty}>x{Number(item.quantity || 1).toLocaleString('en-US')}</Text>
+        </View>
+      ))}
+    </View>
+  ) : null;
   const voiceComboLayer = voiceRoomId && voiceComboBanners.length ? (
     <View pointerEvents="none" style={styles.voiceComboStack}>
       {voiceComboBanners.map((banner, index) => (
@@ -590,6 +610,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   return (
     <>
       {liveSoundToggle}
+      {voiceGiftFeedLayer}
       {voiceComboLayer}
       {incomingEffect}
       <View style={[styles.giftActionRow, voiceRoomId && styles.voiceGiftActionRow]}>
@@ -860,6 +881,13 @@ const styles = StyleSheet.create({
   quantityText: { color: '#fff', fontWeight: 'bold' },
   sendButton: { backgroundColor: COLORS.pink, borderRadius: 12, padding: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 0, marginTop: 2 },
   sendText: { color: '#fff', fontWeight: '900' },
+  voiceGiftFeedLayer: { position: 'absolute', left: 12, right: 72, top: 88, zIndex: 91, elevation: 22, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  voiceGiftFeedItem: { flex: 1, minWidth: 0, minHeight: 36, borderRadius: 12, paddingHorizontal: 5, paddingVertical: 4, backgroundColor: 'rgba(29,20,46,0.92)', borderWidth: 1, borderColor: '#8964C2', flexDirection: 'row', alignItems: 'center', gap: 3 },
+  voiceGiftFeedAvatar: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: '#F5C451' },
+  voiceGiftFeedAvatarFallback: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#49345F', alignItems: 'center', justifyContent: 'center' },
+  voiceGiftFeedSender: { color: '#FFFFFF', fontSize: 8, fontWeight: '900', maxWidth: 48 },
+  voiceGiftFeedName: { color: '#E6D9FF', fontSize: 8, fontWeight: '800', flex: 1, minWidth: 0 },
+  voiceGiftFeedQty: { color: '#8FE0A8', fontSize: 9, fontWeight: '900' },
   voiceComboStack: { position: 'absolute', left: 12, right: 12, bottom: 126, zIndex: 92, elevation: 24, alignItems: 'stretch' },
   voiceComboBanner: { minHeight: 62, borderRadius: 18, borderWidth: 1.5, borderColor: '#FFD36A', backgroundColor: '#D97819', paddingHorizontal: 10, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: '#FFB52E', shadowOpacity: 0.65, shadowRadius: 12, elevation: 10 },
   voiceComboAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: '#FFF1B8', backgroundColor: '#3B2758' },
