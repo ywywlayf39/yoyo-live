@@ -134,7 +134,7 @@ export default function App() {
   const [showDiscover, setShowDiscover] = useState(false);
   const [startingLive, setStartingLive] = useState(false);
   const [showVoiceRooms, setShowVoiceRooms] = useState(false);
-  const [showReels, setShowReels] = useState(true);
+  const [showReels, setShowReels] = useState(false);
   const [showReferrals, setShowReferrals] = useState(false);
   const [pendingReferralCode, setPendingReferralCode] = useState('');
   const [selectedCall, setSelectedCall] = useState(null);
@@ -1217,6 +1217,17 @@ export default function App() {
           <Text style={{ color: C.white, textAlign: 'right', marginTop: 6, lineHeight: 22, fontSize: 13 }}>ادعُ أصحابك إلى YOYO LIVE واكسب نقاطًا عند انضمامهم.</Text>
           <View style={{ alignSelf: 'flex-end', marginTop: 12, backgroundColor: C.pink, borderRadius: 11, paddingVertical: 9, paddingHorizontal: 16 }}>
             <Text style={{ color: C.white, fontWeight: '900' }}>اعرض كود الدعوة ←</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setShowReels(true)}
+          activeOpacity={0.88}
+          style={{ marginHorizontal: 18, marginTop: 12, backgroundColor: '#17152B', borderWidth: 1, borderColor: '#7652C8', borderRadius: 18, padding: 16, overflow: 'hidden' }}
+        >
+          <Text style={{ color: '#B99AFF', fontWeight: '900', textAlign: 'right', fontSize: 17 }}>🎬 ريلز YOYO LIVE</Text>
+          <Text style={{ color: C.white, textAlign: 'right', marginTop: 6, lineHeight: 22, fontSize: 13 }}>شاهد الفيديوهات القصيرة وشارك لحظاتك مع مجتمع YOYO LIVE.</Text>
+          <View style={{ alignSelf: 'flex-end', marginTop: 12, backgroundColor: '#7652C8', borderRadius: 11, paddingVertical: 9, paddingHorizontal: 16 }}>
+            <Text style={{ color: C.white, fontWeight: '900' }}>افتح الريلز ←</Text>
           </View>
         </TouchableOpacity>
         <TouchableOpacity onPress={startLive} activeOpacity={0.9} style={{ marginHorizontal: 18, marginTop: 18, backgroundColor: '#D92F83', borderWidth: 1, borderColor: '#FF8AC3', borderRadius: 30, minHeight: 62, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, elevation: 5 }}>
