@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, Modal, ScrollView, StyleSheet, Text,
+  ActivityIndicator, Alert, Animated, Image, Modal, ScrollView, StyleSheet, Text,
   TouchableOpacity, Vibration, View,
 } from 'react-native';
 import { supabase } from './supabase';
