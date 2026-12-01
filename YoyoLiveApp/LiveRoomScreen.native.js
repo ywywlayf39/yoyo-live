@@ -380,7 +380,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       <LiveBattleStage
         roomName={roomName}
         userId={userId}
-        isHost={isHost}
         isCall={isCall}
         isStandby={showStandby}
         hostName={hostName}
