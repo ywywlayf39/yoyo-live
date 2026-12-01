@@ -54,6 +54,7 @@ declare
   v_host_id uuid;
   v_existing_report_id uuid;
   v_report_id uuid;
+  v_reason_code text;
 begin
   if v_reporter_id is null then
     raise exception 'يجب تسجيل الدخول لإرسال البلاغ' using errcode = '42501';
@@ -67,7 +68,14 @@ begin
     raise exception 'بيانات البث غير مكتملة';
   end if;
 
-  if p_reason not in ('محتوى غير لائق', 'إساءة أو تحرش أثناء البث', 'احتيال أو انتحال شخصية') then
+  v_reason_code := case p_reason
+    when 'محتوى غير لائق' then 'sexual_content'
+    when 'إساءة أو تحرش أثناء البث' then 'harassment'
+    when 'احتيال أو انتحال شخصية' then 'impersonation'
+    else null
+  end;
+
+  if v_reason_code is null then
     raise exception 'سبب البلاغ غير صالح';
   end if;
 
@@ -113,7 +121,7 @@ begin
   insert into public.user_reports
     (reporter_id, reported_user_id, live_room_id, reason, status)
   values
-    (v_reporter_id, v_host_id, v_room_id, p_reason, 'pending')
+    (v_reporter_id, v_host_id, v_room_id, v_reason_code, 'pending')
   returning id into v_report_id;
 
   return jsonb_build_object(
