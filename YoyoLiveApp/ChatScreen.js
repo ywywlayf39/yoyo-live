@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -31,6 +32,7 @@ export default function ChatScreen({ userId, member, onBack, onStartCall, onRepo
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [calling, setCalling] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const listRef = useRef(null);
 
   const loadMessages = useCallback(async () => {
@@ -72,6 +74,11 @@ export default function ChatScreen({ userId, member, onBack, onStartCall, onRepo
     markIncomingRead();
     const channel = supabase
       .channel(`direct-chat-${userId}-${member.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'direct_messages' },
+        () => loadMessages()
+      )
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'direct_messages' },
@@ -134,6 +141,20 @@ export default function ChatScreen({ userId, member, onBack, onStartCall, onRepo
     setCalling(false);
   };
 
+  const deleteMessage = (message) => {
+    if (!message?.id || message.sender_id !== userId || deletingId) return;
+    Alert.alert('حذف الرسالة', 'هل تريد حذف رسالتك؟ لن تظهر بعد الحذف في المحادثة.', [
+      { text: 'إلغاء', style: 'cancel' },
+      { text: 'حذف', style: 'destructive', onPress: async () => {
+        setDeletingId(message.id);
+        const { error: deleteError } = await supabase.from('direct_messages')
+          .delete().eq('id', message.id).eq('sender_id', userId);
+        setDeletingId(null);
+        if (deleteError) { setError('تعذر حذف الرسالة. حاول مرة أخرى.'); return; }
+        setMessages((current) => current.filter((item) => item.id !== message.id));
+      } },
+    ]);
+  };
   const sendMessage = async () => {
     const body = draft.trim();
     if (!body || sending || body.length > 2000) return;
@@ -209,6 +230,7 @@ export default function ChatScreen({ userId, member, onBack, onStartCall, onRepo
             return (
               <View style={[styles.messageRow, mine ? styles.myRow : styles.theirRow]}>
                 <View style={[styles.bubble, mine ? styles.myBubble : styles.theirBubble]}>
+                  {mine && <TouchableOpacity onPress={() => deleteMessage(item)} disabled={deletingId === item.id} style={styles.deleteMessageButton} accessibilityRole="button" accessibilityLabel="حذف رسالتي"><Text style={styles.deleteMessageText}>{deletingId === item.id ? '...' : 'حذف 🗑️'}</Text></TouchableOpacity>}
                   <Text style={styles.messageText}>{item.body}</Text>
                   <Text style={styles.time}>
                     {item.created_at
@@ -279,6 +301,8 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '84%', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 16 },
   myBubble: { backgroundColor: '#57306F', borderBottomLeftRadius: 4 },
   theirBubble: { backgroundColor: C.card2, borderBottomRightRadius: 4 },
+  deleteMessageButton: { alignSelf: 'flex-start', paddingVertical: 3, paddingHorizontal: 5, marginBottom: 3 },
+  deleteMessageText: { color: '#FF9BAE', fontSize: 10, fontWeight: 'bold' },
   messageText: { color: C.white, fontSize: 15, lineHeight: 22, textAlign: 'right' },
   time: { color: '#C9BBD5', fontSize: 10, marginTop: 5, textAlign: 'left' },
   error: { color: '#FF8585', textAlign: 'center', paddingHorizontal: 12, paddingBottom: 8 },
