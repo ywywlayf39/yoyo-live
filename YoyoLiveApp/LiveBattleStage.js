@@ -64,6 +64,7 @@ export default function LiveBattleStage({
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [connectionError, setConnectionError] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [showResult, setShowResult] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!roomName || !userId || isCall) return;
@@ -107,6 +108,16 @@ export default function LiveBattleStage({
       supabase.removeChannel(channel);
     };
   }, [roomName, userId, isCall, refresh]);
+
+  useEffect(() => {
+    if (!battle || !['completed', 'interrupted'].includes(battle.status)) {
+      setShowResult(false);
+      return undefined;
+    }
+    setShowResult(true);
+    const timer = setTimeout(() => setShowResult(false), 8000);
+    return () => clearTimeout(timer);
+  }, [battle?.id, battle?.status]);
 
   const isSideA = battle?.room_a === roomName;
   const opponentRoom = battle
@@ -184,11 +195,11 @@ export default function LiveBattleStage({
     </View>
   );
 
-  if (!battle || !['active', 'completed', 'interrupted'].includes(battle.status)) {
+  if (!battle || !['active', 'completed', 'interrupted'].includes(battle.status) || ((battle.status === 'completed' || battle.status === 'interrupted') && !showResult)) {
     return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
   }
 
-  if (battle.status === 'completed' || battle.status === 'interrupted') {
+  if ((battle.status === 'completed' || battle.status === 'interrupted') && showResult) {
     const winner = battle.result === 'host_a'
       ? battle.host_a_name
       : battle.result === 'host_b'
