@@ -28,9 +28,9 @@ function timeLabel(milliseconds) {
   return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export default function LiveBattlePanel({ userId, roomName, isHost = false, visible = true }) {
+export default function LiveBattlePanel({ userId, roomName, isHost = false, visible: panelVisible = true }) {
   const notifiedInviteIds = useRef(new Set());
-  const [visible, setVisible] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
   const [battle, setBattle] = useState(null);
   const [lastResult, setLastResult] = useState(null);
@@ -133,7 +133,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
       return;
     }
     setRooms(data || []);
-    setVisible(true);
+    setModalVisible(true);
   };
 
   const sendInvite = async (room) => {
@@ -148,7 +148,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
       Alert.alert('تعذر إرسال الدعوة', error.message || 'حاول مرة أخرى.');
       return;
     }
-    setVisible(false);
+    setModalVisible(false);
     Alert.alert('تم إرسال التحدي 👑', 'أرسلنا دعوة للمضيف ' + room.host_name + '. انتظر رده.');
     refresh();
   };
@@ -206,7 +206,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     return { label: 'بانتظار تثبيت النتيجة', value: '00:00' };
   }, [battle, now]);
 
-  if (!isHost || !visible) return null;
+  if (!isHost || !panelVisible) return null;
 
   return (
     <View style={styles.wrap}>
@@ -303,12 +303,12 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
         </View>
       ) : null}
 
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>اختار منافسك 👑</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>✕</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setModalVisible(false)}><Text style={styles.close}>✕</Text></TouchableOpacity>
             </View>
             <Text style={styles.modalHint}>تقدر تتحدى مضيفًا يبث الآن. لازم الطرفين يكونوا في بث مباشر.</Text>
             <ScrollView style={{ maxHeight: 330 }}>
