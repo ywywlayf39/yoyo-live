@@ -132,3 +132,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "YOYO LIVE ARM64 device test build ${GITHUB_RUN_NUMBER}" \
             --notes "ARM64-only release APK for device testing. Signed for testing only; not the Google Play production signing key. Built from commit ${GITHUB_SHA}."
+
+# Guest microphone and existing voice-room publishing regression coverage.
