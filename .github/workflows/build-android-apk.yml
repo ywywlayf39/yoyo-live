@@ -24,6 +24,7 @@ on:
       - feature/member-delete-own-messages-dec-2026
       - feature/member-delete-notifications-dec-2026
       - feature/live-pk-split-screen-dec-2026
+      - feature/live-guest-microphone-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
