@@ -30,6 +30,7 @@ import LiveMusicLibrary from './LiveMusicLibrary';
 import LiveMusicSync from './LiveMusicSync';
 import LiveRoomChat from './LiveRoomChat';
 import LiveBattleVote from './LiveBattleVote';
+import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
 
@@ -376,32 +377,18 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </View>
       ) : null}
 
-      <View pointerEvents="none" style={styles.videoStage}>
-        {showStandby && !isCall ? (
-          <View style={styles.standbyView}>
-            <ProfileFrame frameCode={hostFrameCode} size={136}>
-              {hostAvatar ? <Image source={{ uri: hostAvatar }} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#34263F' }}><Text style={styles.standbyAvatarEmoji}>👤</Text></View>}
-            </ProfileFrame>
-            <Text style={styles.standbyTitle}>{hostName || 'صاحب البث'}</Text>
-            <TitleBadge code={hostTitle} />
-            <Text style={styles.standbyText}>في وضع الانتظار</Text>
-            <Text style={styles.standbySubtext}>الصوت مستمر ويمكنك الاستماع للبث</Text>
-          </View>
-        ) : videoTracks.length > 0 ? videoTracks.map((track, index) => (
-          <VideoTrack
-            key={track.publication.trackSid || `${track.participant.identity}-${index}`}
-            trackRef={track}
-            objectFit="contain"
-            style={styles.video}
-          />
-        )) : (
-          <View style={styles.waiting}>
-            {hostAvatar ? <Image source={{ uri: hostAvatar }} style={styles.waitingAvatar} /> : <View style={styles.waitingAvatarFallback}><Text style={styles.waitingEmoji}>{isCall && callType === 'audio' ? '📞' : '📹'}</Text></View>}
-            <Text style={styles.waitingTitle}>{hostName || 'YOYO LIVE'}</Text>
-            <Text style={styles.waitingText}>{isCall && callType === 'audio' ? 'المكالمة الصوتية جاهزة. يمكنك التحدث الآن.' : 'الكاميرا في انتظار بدء الصورة المباشرة'}</Text>
-          </View>
-        )}
-      </View>
+      <LiveBattleStage
+        roomName={roomName}
+        userId={userId}
+        isHost={isHost}
+        isCall={isCall}
+        isStandby={showStandby}
+        hostName={hostName}
+        hostAvatar={hostAvatar}
+        hostFrameCode={hostFrameCode}
+        hostTitle={hostTitle}
+        videoTracks={videoTracks}
+      />
 
       {!cleanView && toolsVisible ? (
       <ScrollView
