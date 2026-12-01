@@ -196,13 +196,13 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
         <View style={styles.heading}>
           <Text style={styles.crown}>👑</Text>
           <View>
-            <Text style={styles.title}>تحدي الملوك</Text>
-            <Text style={styles.subtitle}>YOYO BATTLE · تحدي بين مضيفين</Text>
+            <Text style={styles.title}>PK تحدي الملوك</Text>
+            <Text style={styles.subtitle}>YOYO PK · مواجهة بين مضيفين</Text>
           </View>
         </View>
         {!battle ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
-            <Text style={styles.inviteText}>＋ تحدي</Text>
+            <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -211,7 +211,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
 
       {!battle && lastResult ? (
         <View style={styles.resultCard}>
-          <Text style={styles.resultTitle}>{lastResult.status === 'interrupted' ? 'انتهى التحدي دون نتيجة' : lastResult.result === 'draw' ? '🤝 تعادل في آخر تحدي' : '🏆 نتيجة آخر تحدي'}</Text>
+          <Text style={styles.resultTitle}>{lastResult.status === 'interrupted' ? 'انتهى PK دون نتيجة' : lastResult.result === 'draw' ? '🤝 تعادل في آخر تحدي' : '🏆 نتيجة آخر PK'}</Text>
           <Text style={styles.resultScore}>{lastResult.host_a_name}  {Number(lastResult.score_a || 0).toLocaleString('ar-EG')}  -  {Number(lastResult.score_b || 0).toLocaleString('ar-EG')}  {lastResult.host_b_name}</Text>
           {lastResult.status === 'completed' && lastResult.result !== 'draw' ? <Text style={styles.resultWinner}>الفائز: {lastResult.result === 'host_a' ? lastResult.host_a_name : lastResult.host_b_name} 👑</Text> : null}
         </View>
@@ -219,8 +219,8 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
 
       {incoming.map((item) => (
         <View key={item.id} style={styles.inviteCard}>
-          <Text style={styles.inviteTitle}>🔥 دعوة تحدي جديدة</Text>
-          <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في جولة. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
+          <Text style={styles.inviteTitle}>🔥 دعوة PK جديدة</Text>
+          <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في PK. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
           <View style={styles.actions}>
             <TouchableOpacity
               disabled={!!busyId}
@@ -307,7 +307,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
                     style={styles.challengeButton}
                     onPress={() => sendInvite(room)}
                   >
-                    <Text style={styles.challengeText}>{busyId === room.room_name ? '...' : 'تحدي'}</Text>
+                    <Text style={styles.challengeText}>{busyId === room.room_name ? '...' : 'PK'}</Text>
                   </TouchableOpacity>
                 </View>
               ))}
