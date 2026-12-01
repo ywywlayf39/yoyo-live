@@ -5,6 +5,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const battleStage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
 const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
 const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
@@ -89,7 +90,7 @@ assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), '
 assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
 assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 122'), 'Broadcast duration must sit in a clear upper-left slot away from the header controls');
-assert.ok(room.includes('objectFit="contain"'), 'Live camera framing must show the full camera image instead of cropping the host face');
+assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
 assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
