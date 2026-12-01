@@ -3,6 +3,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const panel = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
+const notifications = fs.readFileSync(path.join(root, 'NotificationsScreen.js'), 'utf8');
 const migration = fs.readFileSync(path.resolve(root, '..', 'supabase/migrations/20261126140000_add_profile_gifting.sql'), 'utf8');
 
 function check(condition, message) {
@@ -11,10 +12,11 @@ function check(condition, message) {
 
 check(app.includes("import LiveGiftPanel from './LiveGiftPanel';"), 'App must import the gift panel');
 check(app.includes('receiverId={selectedMember.id}'), 'Profile must target the selected member');
+check(notifications.includes("type === 'new_follower'"), 'Notification center must display follower notifications');
+check(notifications.includes("type === 'gift_received'"), 'Notification center must display received gift notifications');
+check(notifications.includes('item.title') && notifications.includes('item.body'), 'Notification center must display the saved gift title and message');
+check(app.includes('setShowNotificationsScreen(true)'), 'Home bell must open the dedicated notification center');
 check(app.includes('profileMode'), 'Profile gift panel must use profile mode');
-check(app.includes("!['new_follower', 'gift_received'].includes(notification?.notification_type)"), 'Recipient must receive follower and gift notifications through the shared notification modal');
-check(app.includes("(title || '🎁 وصلك هدية جديدة')"), 'Gift notifications must keep their gift title in the shared modal');
-check(app.includes("(body || 'أرسل لك أحد الأعضاء هدية.')"), 'Gift notifications must keep their message in the shared modal');
 check(panel.includes("supabase.rpc('send_profile_gift'"), 'Profile mode must call the secure profile gift RPC');
 check(panel.includes("!profileMode && !giftConnectionReady"), 'Profile gifts must not require a live-room feed');
 check(panel.includes("disabled={sending || (!profileMode && !giftConnectionReady)}"), 'Profile gift send button must not wait for a live-room feed');
