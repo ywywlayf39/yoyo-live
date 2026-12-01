@@ -146,3 +146,29 @@ begin
   end if;
 end
 $publication$;
+
+-- Backward compatibility for older installed APKs that still insert Arabic
+-- report labels directly instead of calling submit_live_room_report().
+create or replace function private.yoyo_normalize_live_report_reason()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  new.reason := case btrim(new.reason)
+    when 'محتوى غير لائق' then 'sexual_content'
+    when 'إساءة أو تحرش أثناء البث' then 'harassment'
+    when 'احتيال أو انتحال شخصية' then 'impersonation'
+    else btrim(new.reason)
+  end;
+  return new;
+end;
+$function$;
+
+revoke all on function private.yoyo_normalize_live_report_reason() from public, anon, authenticated;
+
+drop trigger if exists yoyo_normalize_live_report_reason on public.user_reports;
+create trigger yoyo_normalize_live_report_reason
+before insert or update of reason on public.user_reports
+for each row
+execute function private.yoyo_normalize_live_report_reason();
