@@ -161,6 +161,17 @@ export default function AdminScreen({ onBack }) {
   useEffect(() => { loadDashboard(); }, [loadDashboard]);
 
   useEffect(() => {
+    const channel = supabase.channel('yoyo-admin-new-reports')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'user_reports',
+      }, () => loadDashboard())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [loadDashboard]);
+
+  useEffect(() => {
     let active = true;
     const loadFinancialSettings = async () => {
       const [{ data, error: settingsError }, { data: rows, error: packagesError }] = await Promise.all([
