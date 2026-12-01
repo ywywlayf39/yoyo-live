@@ -51,6 +51,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [hostFrameCode, setHostFrameCode] = useState(null);
   const [hostTitle, setHostTitle] = useState(null);
   const [toolsVisible, setToolsVisible] = useState(false);
+  const [pkPanelVisible, setPkPanelVisible] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [cleanView, setCleanView] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
@@ -409,7 +410,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       ) : null}
 
 
-      {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={toolsVisible} /> : null}
+      <View pointerEvents={pkPanelVisible ? 'auto' : 'none'} style={styles.pkPanelOverlay}>
+        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} /> : null}
+      </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
         <View style={styles.filterPanel}>
@@ -439,6 +442,16 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </View>
       ) : null}
 
+      {!cleanView && isHost && !isCall ? <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={pkPanelVisible ? 'إغلاق لوحة تحدي PK' : 'فتح تحدي PK'}
+        style={[styles.pkQuickButton, pkPanelVisible && styles.pkQuickButtonActive]}
+        onPress={() => setPkPanelVisible((visible) => !visible)}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.pkQuickButtonText}>{pkPanelVisible ? '✕ PK' : '👑 PK'}</Text>
+      </TouchableOpacity> : null}
+
       {!cleanView ? <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
@@ -449,7 +462,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -858,6 +871,10 @@ const styles = StyleSheet.create({
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  pkQuickButton: { position: 'absolute', left: 58, right: undefined, top: 126, zIndex: 125, elevation: 42, minWidth: 58, height: 36, paddingHorizontal: 9, borderRadius: 12, borderWidth: 1.5, borderColor: '#F5C451', backgroundColor: 'rgba(72,43,18,0.97)', alignItems: 'center', justifyContent: 'center' },
+  pkQuickButtonActive: { backgroundColor: '#8655F5', borderColor: '#F5C451' },
+  pkQuickButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  pkPanelOverlay: { position: 'absolute', top: 174, left: 12, right: 12, zIndex: 145, elevation: 55 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
