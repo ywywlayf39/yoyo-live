@@ -18,6 +18,7 @@ on:
       - fix/yoyo-live-polish-dec-2026
       - fix/live-reports-and-gift-points-dec-2026
       - feature/in-app-notifications-center-dec-2026
+      - feature/app-language-toggle-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
