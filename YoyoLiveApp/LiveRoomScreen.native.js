@@ -33,6 +33,7 @@ import LiveBattleVote from './LiveBattleVote';
 import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
+import LiveSpeakerPanel from './LiveSpeakerPanel';
 
 function formatBroadcastDuration(totalSeconds) {
   const seconds = Math.max(0, Math.floor(totalSeconds || 0));
@@ -466,6 +467,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
 
 
+      {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
