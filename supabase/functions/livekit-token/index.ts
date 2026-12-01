@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
     const roomName = typeof body?.roomName === "string" ? body.roomName.trim() : "";
     const action = body?.action === undefined ? "join" : body.action;
 
-    if (action !== "join" && action !== "end" && action !== "seat_permissions") {
+    if (action !== "join" && action !== "end" && action !== "seat_permissions" && action !== "speaker_request" && action !== "speaker_respond" && action !== "speaker_leave") {
       return json({ error: "A valid action is required" }, 400);
     }
 
@@ -191,6 +191,80 @@ Deno.serve(async (req: Request) => {
         (row.blocker_id === otherParticipantId && row.blocked_id === user.id)
       );
       if (blocked) return json({ error: "You cannot join this room because one of you has blocked the other" }, 403);
+    }
+
+    if (action === "speaker_request") {
+      if (!liveRoom || isHost) return json({ error: "Only a live-room viewer can request the microphone" }, 403);
+      const { data: existing, error: existingError } = await service.from("live_room_speaker_requests")
+        .select("user_id,status").eq("room_name", roomName).eq("user_id", user.id).maybeSingle();
+      if (existingError) return json({ error: "Unable to check microphone request" }, 500);
+      if (existing?.status === "approved") return json({ requested: true, status: "approved" });
+      const { error: requestError } = await service.from("live_room_speaker_requests").upsert({
+        room_name: roomName, host_id: liveRoom.host_id, user_id: user.id,
+        status: "pending", updated_at: new Date().toISOString(),
+      }, { onConflict: "room_name,user_id" });
+      if (requestError) return json({ error: "تعذر إرسال طلب المايك" }, 500);
+      return json({ requested: true, status: "pending" });
+    }
+
+    if (action === "speaker_respond") {
+      if (!liveRoom || !isHost) return json({ error: "Only the live host can manage speaker requests" }, 403);
+      const targetUserId = typeof body?.targetUserId === "string" ? body.targetUserId : "";
+      const approved = body?.approved === true;
+      if (!targetUserId || targetUserId === user.id) return json({ error: "A valid viewer is required" }, 400);
+      const { data: request, error: requestLookupError } = await service.from("live_room_speaker_requests")
+        .select("user_id,status").eq("room_name", roomName).eq("user_id", targetUserId).maybeSingle();
+      if (requestLookupError || !request || !["pending","approved"].includes(request.status)) {
+        return json({ error: "طلب المايك لم يعد متاحًا" }, 409);
+      }
+      if (approved) {
+        const { error: revokeError } = await service.from("live_room_speaker_requests")
+          .update({ status: "revoked", updated_at: new Date().toISOString() })
+          .eq("room_name", roomName).eq("status", "approved");
+        if (revokeError) return json({ error: "تعذر إغلاق المايك السابق" }, 500);
+      }
+      const { error: updateError } = await service.from("live_room_speaker_requests")
+        .update({ status: approved ? "approved" : "rejected", updated_at: new Date().toISOString() })
+        .eq("room_name", roomName).eq("user_id", targetUserId);
+      if (updateError) return json({ error: "تعذر تحديث طلب المايك" }, 500);
+      const apiKeyForSpeaker = Deno.env.get("LIVEKIT_API_KEY");
+      const secretForSpeaker = Deno.env.get("LIVEKIT_API_SECRET");
+      const urlForSpeaker = Deno.env.get("LIVEKIT_URL");
+      if (!apiKeyForSpeaker || !secretForSpeaker || !urlForSpeaker) return json({ error: "LiveKit is not configured" }, 500);
+      const serviceUrlForSpeaker = urlForSpeaker.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+      try {
+        const speakerRoomService = new RoomServiceClient(serviceUrlForSpeaker, apiKeyForSpeaker, secretForSpeaker);
+        await speakerRoomService.updateParticipant(roomName, targetUserId, {
+          permission: { canPublish: approved, canSubscribe: true, canPublishData: true },
+        });
+      } catch (speakerError) {
+        console.error("Live speaker permission update failed:", speakerError instanceof Error ? speakerError.message : "Unknown error");
+        return json({ error: "تعذر تحديث صلاحية المايك. تأكد أن المشاهد ما زال داخل البث." }, 502);
+      }
+      return json({ updated: true, targetUserId, approved });
+    }
+
+    if (action === "speaker_leave") {
+      if (!liveRoom || isHost) return json({ error: "Only a guest speaker can leave the microphone seat" }, 403);
+      const { error: leaveError } = await service.from("live_room_speaker_requests")
+        .update({ status: "left", updated_at: new Date().toISOString() })
+        .eq("room_name", roomName).eq("user_id", user.id).eq("status", "approved");
+      if (leaveError) return json({ error: "تعذر مغادرة المايك" }, 500);
+      const apiKeyForSpeaker = Deno.env.get("LIVEKIT_API_KEY");
+      const secretForSpeaker = Deno.env.get("LIVEKIT_API_SECRET");
+      const urlForSpeaker = Deno.env.get("LIVEKIT_URL");
+      if (!apiKeyForSpeaker || !secretForSpeaker || !urlForSpeaker) return json({ error: "LiveKit is not configured" }, 500);
+      const serviceUrlForSpeaker = urlForSpeaker.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+      try {
+        const speakerRoomService = new RoomServiceClient(serviceUrlForSpeaker, apiKeyForSpeaker, secretForSpeaker);
+        await speakerRoomService.updateParticipant(roomName, user.id, {
+          permission: { canPublish: false, canSubscribe: true, canPublishData: true },
+        });
+      } catch (speakerError) {
+        console.error("Live speaker leave permission update failed:", speakerError instanceof Error ? speakerError.message : "Unknown error");
+        return json({ error: "تعذر إغلاق المايك على الخادم" }, 502);
+      }
+      return json({ left: true });
     }
 
     const apiKey = Deno.env.get("LIVEKIT_API_KEY");
@@ -339,10 +413,23 @@ Deno.serve(async (req: Request) => {
       voiceSeatHolder = !!seat;
     }
 
+    let liveSpeaker = false;
+    if (liveRoom && !isHost) {
+      const { data: speakerSeat, error: speakerSeatError } = await service
+        .from("live_room_speaker_requests")
+        .select("user_id")
+        .eq("room_name", roomName)
+        .eq("user_id", user.id)
+        .eq("status", "approved")
+        .maybeSingle();
+      if (speakerSeatError) return json({ error: "Unable to verify live speaker permission" }, 500);
+      liveSpeaker = !!speakerSeat;
+    }
+
     accessToken.addGrant({
       roomJoin: true,
       room: roomName,
-      canPublish: isCall || isHost || (isVoiceRoom && voiceSeatHolder),
+      canPublish: isCall || isHost || liveSpeaker || (isVoiceRoom && voiceSeatHolder),
       canSubscribe: true,
       canPublishData: true,
     });
