@@ -20,6 +20,7 @@ on:
       - feature/in-app-notifications-center-dec-2026
       - fix/remove-incomplete-language-toggle-dec-2026
       - feature/reels-moderation-dec-2026
+      - feature/coins-gifts-store-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
