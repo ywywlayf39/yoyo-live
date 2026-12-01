@@ -9,6 +9,7 @@ const migration = fs.readFileSync(path.join(root, '../supabase/migrations/202611
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
 const endMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261201191751_add_yoyo_battle_end_action.sql'), 'utf8');
+const durationMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202100000_repair_yoyo_battle_duration_voting.sql'), 'utf8');
 
 for (const rpc of ['yoyo_battle_invite', 'yoyo_battle_respond', 'yoyo_battle_cancel', 'yoyo_battle_refresh']) {
   assert.ok(panel.includes("rpc('" + rpc + "'"), 'Missing battle RPC call: ' + rpc);
@@ -50,6 +51,20 @@ for (const token of [
   assert.ok(endMigration.toLowerCase().includes(token.toLowerCase()), 'PK end migration missing security clause: ' + token);
 }
 assert.ok(!/wallets|wallet_transactions|gift_transfers/i.test(endMigration), 'Ending a PK must not modify wallets or gift transfers');
+for (const token of [
+  'add column if not exists duration_minutes integer not null default 30',
+  'create table if not exists public.yoyo_battle_duration_votes',
+  'create or replace function public.yoyo_battle_vote_duration',
+  'create or replace function public.yoyo_battle_get_duration_tally',
+  'create or replace function public.yoyo_battle_respond',
+  'order by vote_count desc,duration_minutes desc',
+  "v_duration:=coalesce(v_duration,v_battle.duration_minutes,30)",
+  'Battle hosts and live room viewers can view battles',
+  'grant execute on function public.yoyo_battle_vote_duration(uuid,integer) to authenticated'
+]) {
+  assert.ok(durationMigration.toLowerCase().includes(token.toLowerCase()), 'PK duration migration missing: ' + token);
+}
+assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(durationMigration), 'PK duration migration must not modify coins, gifts, or wallets');
 console.log('YOYO BATTLE static checks passed.');
 
 assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
