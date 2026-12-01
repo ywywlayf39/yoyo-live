@@ -39,10 +39,19 @@ export default function PackagesScreen({ userId, onBack }) {
           .select('vodafone_cash_number,instapay_identifier,bank_name,bank_account_name,bank_account_number')
           .eq('id', true).maybeSingle(),
       ]);
-      if (packageError) throw packageError;
-      setPackages(packageRows || []);
-      setSelected(current => current && (packageRows || []).some(item => item.id === current.id)
-        ? (packageRows || []).find(item => item.id === current.id) : (packageRows || [])[0] || null);
+      let visiblePackages = packageRows || [];
+      if (packageError || visiblePackages.length === 0) {
+        // Safe read-only fallback exposes only active public package fields.
+        const { data: fallbackRows, error: fallbackError } = await supabase.rpc('yoyo_list_active_coin_packages');
+        if (!fallbackError && Array.isArray(fallbackRows) && fallbackRows.length > 0) {
+          visiblePackages = fallbackRows;
+        } else if (packageError) {
+          throw packageError;
+        }
+      }
+      setPackages(visiblePackages);
+      setSelected(current => current && visiblePackages.some(item => item.id === current.id)
+        ? visiblePackages.find(item => item.id === current.id) : visiblePackages[0] || null);
       setSettings(paymentData || null);
       if (paymentError) console.warn('YOYO payment settings:', paymentError.message);
     } catch (e) {
