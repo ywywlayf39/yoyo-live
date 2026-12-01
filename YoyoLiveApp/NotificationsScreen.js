@@ -35,7 +35,7 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     if (!userId) return;
     if (showLoader) setLoading(true);
     setError('');
-    const [notificationsResult, messagesResult] = await Promise.all([
+    const [notificationsResult, messagesResult, dismissalsResult] = await Promise.all([
       supabase.from('user_notifications')
         .select('id,actor_id,title,body,notification_type,created_at,read_at')
         .eq('recipient_id', userId)
@@ -46,14 +46,16 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
         .eq('recipient_id', userId)
         .order('created_at', { ascending: false })
         .limit(100),
+      supabase.from('notification_dismissals').select('message_id').eq('user_id', userId),
     ]);
-    if (notificationsResult.error || messagesResult.error) {
+    if (notificationsResult.error || messagesResult.error || dismissalsResult.error) {
       setError('تعذر تحميل الإشعارات والرسائل. حاول مرة أخرى.');
       if (showLoader) setLoading(false);
       return;
     }
     const notificationRows = (notificationsResult.data || []).map(item => ({ ...item, source: 'user_notifications' }));
-    const messageRows = (messagesResult.data || []).map(item => ({
+    const dismissedMessageIds = new Set((dismissalsResult.data || []).map(item => item.message_id));
+    const messageRows = (messagesResult.data || []).filter(item => !dismissedMessageIds.has(item.id)).map(item => ({
       id: 'message:' + item.id, sourceId: item.id, source: 'direct_messages',
       actor_id: item.sender_id, title: 'رسالة جديدة', body: item.body,
       notification_type: 'new_message', created_at: item.created_at, read_at: item.read_at,
@@ -143,7 +145,7 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
   };
 
   const deleteNotification = item => {
-    if (item.source !== 'user_notifications' || busyId) return;
+    if (!['user_notifications', 'direct_messages'].includes(item.source) || busyId) return;
     Alert.alert(
       'حذف الإشعار',
       'هل تريد حذف هذا الإشعار من قائمتك؟',
@@ -154,11 +156,16 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
           style: 'destructive',
           onPress: async () => {
             setBusyId(item.id);
-            const { error: deleteError } = await supabase
-              .from('user_notifications')
-              .delete()
-              .eq('id', item.id)
-              .eq('recipient_id', userId);
+            const deleteResult = item.source === 'direct_messages'
+              ? await supabase.from('notification_dismissals').upsert(
+                  { user_id: userId, message_id: item.sourceId || item.id },
+                  { onConflict: 'user_id,message_id', ignoreDuplicates: true }
+                )
+              : await supabase.from('user_notifications')
+                  .delete()
+                  .eq('id', item.id)
+                  .eq('recipient_id', userId);
+            const deleteError = deleteResult.error;
             setBusyId(null);
             if (deleteError) {
               setError('تعذر حذف الإشعار. حاول مرة أخرى.');
@@ -231,7 +238,7 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
                   <Text style={{ color: COLORS.white, fontSize: 15, fontWeight: '800', textAlign: 'right', marginTop: 5 }}>{title}</Text>
                   {!!body && <Text style={{ color: '#DED5E8', fontSize: 13, lineHeight: 21, textAlign: 'right', marginTop: 4 }}>{body}</Text>}
                   <Text style={{ color: COLORS.muted, fontSize: 10, marginTop: 8 }}>{date}</Text>
-                  {item.source === 'user_notifications' ? (
+                  {['user_notifications', 'direct_messages'].includes(item.source) ? (
                     <TouchableOpacity
                       disabled={!!busyId}
                       onPress={() => deleteNotification(item)}
