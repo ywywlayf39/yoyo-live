@@ -58,9 +58,24 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
       actor_id: item.sender_id, title: 'رسالة جديدة', body: item.body,
       notification_type: 'new_message', created_at: item.created_at, read_at: item.read_at,
     }));
-    const mergedRows = [...notificationRows, ...messageRows]
-      .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))
-      .slice(0, 100);
+    const orderedRows = [...notificationRows, ...messageRows]
+      .sort((left, right) => new Date(right.created_at) - new Date(left.created_at));
+    const deduplicatedRows = [];
+    const followerIndexes = new Map();
+    for (const item of orderedRows) {
+      if (item.notification_type !== 'new_follower' || !item.actor_id) {
+        deduplicatedRows.push(item);
+        continue;
+      }
+      const existingIndex = followerIndexes.get(item.actor_id);
+      if (existingIndex === undefined) {
+        followerIndexes.set(item.actor_id, deduplicatedRows.length);
+        deduplicatedRows.push(item);
+      } else if (!item.read_at) {
+        deduplicatedRows[existingIndex] = { ...deduplicatedRows[existingIndex], read_at: null };
+      }
+    }
+    const mergedRows = deduplicatedRows.slice(0, 100);
     setRows(mergedRows);
     onUnreadCountChange?.(mergedRows.filter(item => !item.read_at).length);
     setLoading(false);
@@ -87,19 +102,26 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     setBusyId(item.id);
     const readAt = new Date().toISOString();
     const table = item.source === 'direct_messages' ? 'direct_messages' : 'user_notifications';
-    const rowId = item.sourceId || item.id;
-    const { error: updateError } = await supabase.from(table)
-      .update({ read_at: readAt })
-      .eq('id', rowId)
-      .eq('recipient_id', userId)
-      .is('read_at', null);
+    let updateQuery = supabase.from(table).update({ read_at: readAt }).eq('recipient_id', userId).is('read_at', null);
+    if (item.source === 'direct_messages') {
+      updateQuery = updateQuery.eq('id', item.sourceId || item.id);
+    } else if (item.notification_type === 'new_follower' && item.actor_id) {
+      updateQuery = updateQuery.eq('notification_type', 'new_follower').eq('actor_id', item.actor_id);
+    } else {
+      updateQuery = updateQuery.eq('id', item.id);
+    }
+    const { error: updateError } = await updateQuery;
     setBusyId(null);
     if (updateError) {
       setError('تعذر تحديث حالة الإشعار.');
       return;
     }
-    setRows(current => current.map(row => row.id === item.id ? { ...row, read_at: readAt } : row));
-    onUnreadCountChange?.(Math.max(0, rows.filter(row => !row.read_at && row.id !== item.id).length));
+    setRows(current => current.map(row =>
+      item.notification_type === 'new_follower' && item.actor_id
+        ? (row.notification_type === 'new_follower' && row.actor_id === item.actor_id ? { ...row, read_at: readAt } : row)
+        : (row.id === item.id ? { ...row, read_at: readAt } : row)
+    ));
+    onUnreadCountChange?.(Math.max(0, rows.filter(row => !row.read_at && !(item.notification_type === 'new_follower' && row.notification_type === 'new_follower' && row.actor_id === item.actor_id) && row.id !== item.id).length));
   };
 
   const markAllRead = async () => {
