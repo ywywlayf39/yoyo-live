@@ -12,7 +12,7 @@ assert.match(admin, /p_gross_points:\s*cost/);
 assert.match(admin, /setGiftCatalog\(rows\s*\|\|\s*\[\]\)/);
 assert.match(giftPanel, /from\('gift_catalog'\)/);
 assert.match(giftPanel, /'starter', 'popular', 'premium', 'legendary', 'animals'/);
-assert.match(migration, /app_metadata ->> 'role'.*admin/s);
+assert.match(migration, /app_metadata'.*role.*admin/s);
 assert.match(migration, /p_gross_points <> p_coin_cost/);
 assert.match(migration, /revoke all on function public\.yoyo_admin_save_gift/);
 assert.match(migration, /grant execute on function public\.yoyo_admin_save_gift.*to authenticated/s);
