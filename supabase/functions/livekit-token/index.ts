@@ -217,29 +217,49 @@ Deno.serve(async (req: Request) => {
       if (requestLookupError || !request || !["pending","approved"].includes(request.status)) {
         return json({ error: "طلب المايك لم يعد متاحًا" }, 409);
       }
-      if (approved) {
-        const { error: revokeError } = await service.from("live_room_speaker_requests")
-          .update({ status: "revoked", updated_at: new Date().toISOString() })
-          .eq("room_name", roomName).eq("status", "approved");
-        if (revokeError) return json({ error: "تعذر إغلاق المايك السابق" }, 500);
-      }
-      const { error: updateError } = await service.from("live_room_speaker_requests")
-        .update({ status: approved ? "approved" : "rejected", updated_at: new Date().toISOString() })
-        .eq("room_name", roomName).eq("user_id", targetUserId);
-      if (updateError) return json({ error: "تعذر تحديث طلب المايك" }, 500);
       const apiKeyForSpeaker = Deno.env.get("LIVEKIT_API_KEY");
       const secretForSpeaker = Deno.env.get("LIVEKIT_API_SECRET");
       const urlForSpeaker = Deno.env.get("LIVEKIT_URL");
       if (!apiKeyForSpeaker || !secretForSpeaker || !urlForSpeaker) return json({ error: "LiveKit is not configured" }, 500);
       const serviceUrlForSpeaker = urlForSpeaker.replace(/^wss:/, "https:").replace(/^ws:/, "http:");
+      const speakerRoomService = new RoomServiceClient(serviceUrlForSpeaker, apiKeyForSpeaker, secretForSpeaker);
+      if (approved) {
+        const { data: currentSpeaker, error: currentSpeakerError } = await service.from("live_room_speaker_requests")
+          .select("user_id").eq("room_name", roomName).eq("status", "approved").maybeSingle();
+        if (currentSpeakerError) return json({ error: "تعذر التحقق من المتحدث الحالي" }, 500);
+        if (currentSpeaker?.user_id && currentSpeaker.user_id !== targetUserId) {
+          try {
+            await speakerRoomService.updateParticipant(roomName, currentSpeaker.user_id, {
+              permission: { canPublish: false, canSubscribe: true, canPublishData: true },
+            });
+          } catch (revokeError) {
+            console.error("Previous live speaker revoke failed:", revokeError instanceof Error ? revokeError.message : "Unknown error");
+            return json({ error: "تعذر إغلاق مايك المتحدث السابق" }, 502);
+          }
+          const { error: revokeError } = await service.from("live_room_speaker_requests")
+            .update({ status: "revoked", updated_at: new Date().toISOString() })
+            .eq("room_name", roomName).eq("user_id", currentSpeaker.user_id).eq("status", "approved");
+          if (revokeError) return json({ error: "تعذر تحديث حالة المتحدث السابق" }, 500);
+        }
+      }
       try {
-        const speakerRoomService = new RoomServiceClient(serviceUrlForSpeaker, apiKeyForSpeaker, secretForSpeaker);
         await speakerRoomService.updateParticipant(roomName, targetUserId, {
           permission: { canPublish: approved, canSubscribe: true, canPublishData: true },
         });
       } catch (speakerError) {
         console.error("Live speaker permission update failed:", speakerError instanceof Error ? speakerError.message : "Unknown error");
         return json({ error: "تعذر تحديث صلاحية المايك. تأكد أن المشاهد ما زال داخل البث." }, 502);
+      }
+      const { error: updateError } = await service.from("live_room_speaker_requests")
+        .update({ status: approved ? "approved" : "rejected", updated_at: new Date().toISOString() })
+        .eq("room_name", roomName).eq("user_id", targetUserId);
+      if (updateError) {
+        if (approved) {
+          await speakerRoomService.updateParticipant(roomName, targetUserId, {
+            permission: { canPublish: false, canSubscribe: true, canPublishData: true },
+          }).catch(() => {});
+        }
+        return json({ error: "تعذر تحديث طلب المايك" }, 500);
       }
       return json({ updated: true, targetUserId, approved });
     }
