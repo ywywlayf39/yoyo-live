@@ -35,19 +35,34 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     if (!userId) return;
     if (showLoader) setLoading(true);
     setError('');
-    const { data, error: loadError } = await supabase
-      .from('user_notifications')
-      .select('id,actor_id,title,body,notification_type,created_at,read_at')
-      .eq('recipient_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (loadError) {
-      setError('تعذر تحميل الإشعارات. حاول مرة أخرى.');
+    const [notificationsResult, messagesResult] = await Promise.all([
+      supabase.from('user_notifications')
+        .select('id,actor_id,title,body,notification_type,created_at,read_at')
+        .eq('recipient_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100),
+      supabase.from('direct_messages')
+        .select('id,sender_id,body,created_at,read_at')
+        .eq('recipient_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ]);
+    if (notificationsResult.error || messagesResult.error) {
+      setError('تعذر تحميل الإشعارات والرسائل. حاول مرة أخرى.');
       if (showLoader) setLoading(false);
       return;
     }
-    setRows(data || []);
-    onUnreadCountChange?.((data || []).filter(item => !item.read_at).length);
+    const notificationRows = (notificationsResult.data || []).map(item => ({ ...item, source: 'user_notifications' }));
+    const messageRows = (messagesResult.data || []).map(item => ({
+      id: 'message:' + item.id, sourceId: item.id, source: 'direct_messages',
+      actor_id: item.sender_id, title: 'رسالة جديدة', body: item.body,
+      notification_type: 'new_message', created_at: item.created_at, read_at: item.read_at,
+    }));
+    const mergedRows = [...notificationRows, ...messageRows]
+      .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))
+      .slice(0, 100);
+    setRows(mergedRows);
+    onUnreadCountChange?.(mergedRows.filter(item => !item.read_at).length);
     setLoading(false);
   }, [userId, onUnreadCountChange]);
 
@@ -58,6 +73,7 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
         event: '*', schema: 'public', table: 'user_notifications',
         filter: 'recipient_id=eq.' + userId,
       }, () => loadNotifications(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages', filter: 'recipient_id=eq.' + userId }, () => loadNotifications(false))
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [userId, loadNotifications]);
@@ -70,9 +86,11 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     if (item.read_at || busyId) return;
     setBusyId(item.id);
     const readAt = new Date().toISOString();
-    const { error: updateError } = await supabase.from('user_notifications')
+    const table = item.source === 'direct_messages' ? 'direct_messages' : 'user_notifications';
+    const rowId = item.sourceId || item.id;
+    const { error: updateError } = await supabase.from(table)
       .update({ read_at: readAt })
-      .eq('id', item.id)
+      .eq('id', rowId)
       .eq('recipient_id', userId)
       .is('read_at', null);
     setBusyId(null);
@@ -89,13 +107,13 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     if (!unreadIds.length || busyId) return;
     setBusyId('all');
     const readAt = new Date().toISOString();
-    const { error: updateError } = await supabase.from('user_notifications')
-      .update({ read_at: readAt })
-      .eq('recipient_id', userId)
-      .is('read_at', null);
+    const [notificationsResult, messagesResult] = await Promise.all([
+      supabase.from('user_notifications').update({ read_at: readAt }).eq('recipient_id', userId).is('read_at', null),
+      supabase.from('direct_messages').update({ read_at: readAt }).eq('recipient_id', userId).is('read_at', null),
+    ]);
     setBusyId(null);
-    if (updateError) {
-      setError('تعذر تحديد كل الإشعارات كمقروءة.');
+    if (notificationsResult.error || messagesResult.error) {
+      setError('تعذر تحديد كل الإشعارات والرسائل كمقروءة.');
       return;
     }
     setRows(current => current.map(row => ({ ...row, read_at: row.read_at || readAt })));
