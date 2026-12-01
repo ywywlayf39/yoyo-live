@@ -572,16 +572,21 @@ export default function App() {
     const refreshUnreadNotifications = async () => {
       const [notificationsResult, messagesResult] = await Promise.all([
         supabase.from('user_notifications')
-          .select('id', { count: 'exact', head: true })
+          .select('actor_id,notification_type')
           .eq('recipient_id', session.user.id)
           .is('read_at', null),
         supabase.from('direct_messages')
-          .select('id', { count: 'exact', head: true })
+          .select('id')
           .eq('recipient_id', session.user.id)
           .is('read_at', null),
       ]);
       if (active && !notificationsResult.error && !messagesResult.error) {
-        setUnreadNotificationCount((notificationsResult.count || 0) + (messagesResult.count || 0));
+        const unreadRows = notificationsResult.data || [];
+        const uniqueFollowers = new Set(unreadRows
+          .filter(item => item.notification_type === 'new_follower')
+          .map(item => item.actor_id || 'unknown-follower'));
+        const otherUnread = unreadRows.filter(item => item.notification_type !== 'new_follower').length;
+        setUnreadNotificationCount(uniqueFollowers.size + otherUnread + (messagesResult.data || []).length);
       }
       if (notificationsResult.error || messagesResult.error) {
         console.warn('YOYO LIVE notification badge:', notificationsResult.error?.message || messagesResult.error?.message);
