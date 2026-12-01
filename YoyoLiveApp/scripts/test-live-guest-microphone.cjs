@@ -24,4 +24,7 @@ assert.match(panel, /موافقة/);
 assert.match(panel, /إغلاق المايك وإخراجه/);
 assert.match(panel, /setMicrophoneEnabled\(true\)/);
 assert.match(panel, /autoEnabledRef\.current/);
+assert.match(room, /headerViewerCount/);
+assert.match(room, /Number\(viewerCount \|\| 0\)\.toLocaleString\('en-US'\)/);
+assert.doesNotMatch(room, /headerLeaveButtonText}>×/);
 console.log('Live guest microphone regression checks passed.');
