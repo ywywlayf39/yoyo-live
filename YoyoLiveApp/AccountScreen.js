@@ -8,7 +8,9 @@ import TitleBadge from './TitleBadge';
 
 const countries = ['مصر','السعودية','الإمارات','الكويت','قطر','البحرين','عمان','الأردن','العراق','لبنان','المغرب','الجزائر','تونس','ليبيا','السودان','فلسطين','اليمن','سوريا','تركيا','ألمانيا','فرنسا','بريطانيا','أمريكا','كندا','أخرى'];
 
-export default function AccountScreen({ userId, email, onBack, onAvatarChanged, onFrameChanged, onOpenMyReports }) {
+export default function AccountScreen({ userId, email, onBack, onAvatarChanged, onFrameChanged, onOpenMyReports, language = 'ar', onLanguageChange }) {
+  const isEnglish = language === 'en';
+  const tx = (ar, en) => isEnglish ? en : ar;
   const [profile, setProfile] = useState(null);
   const [name, setName] = useState('');
   const [country, setCountry] = useState('مصر');
@@ -226,7 +228,15 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
     <ScrollView contentContainerStyle={styles.container}>
       <TouchableOpacity onPress={onBack} style={styles.back}><Text style={styles.backText}>رجوع ←</Text></TouchableOpacity>
       <Text style={styles.logo}>YOYO LIVE 💗</Text>
-      <Text style={styles.title}>حسابي</Text>
+      <Text style={styles.title}>{tx('حسابي', 'My account')}</Text>
+      <View style={{ backgroundColor: '#191424', borderRadius: 14, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#59476b' }}>
+        <Text style={{ color: '#F5C451', fontSize: 15, fontWeight: '900', textAlign: isEnglish ? 'left' : 'right' }}>{tx('لغة التطبيق', 'App language')}</Text>
+        <Text style={{ color: '#AAA1B8', fontSize: 12, marginTop: 5, textAlign: isEnglish ? 'left' : 'right' }}>{tx('اختار اللغة التي تفضلها. سيتم حفظ اختيارك.', 'Choose your preferred language. Your choice will be saved.')}</Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <TouchableOpacity onPress={() => onLanguageChange?.('ar')} style={{ flex: 1, padding: 12, borderRadius: 10, alignItems: 'center', backgroundColor: !isEnglish ? '#8655F5' : '#30243e', borderWidth: 1, borderColor: !isEnglish ? '#F5C451' : '#59476b' }}><Text style={{ color: '#fff', fontWeight: '800' }}>العربية</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => onLanguageChange?.('en')} style={{ flex: 1, padding: 12, borderRadius: 10, alignItems: 'center', backgroundColor: isEnglish ? '#8655F5' : '#30243e', borderWidth: 1, borderColor: isEnglish ? '#F5C451' : '#59476b' }}><Text style={{ color: '#fff', fontWeight: '800' }}>English</Text></TouchableOpacity>
+        </View>
+      </View>
       {loading ? <ActivityIndicator color="#F5C451" size="large" /> : (
         <>
           <View style={styles.card}>
