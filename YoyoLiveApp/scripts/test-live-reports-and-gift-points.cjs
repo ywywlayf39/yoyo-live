@@ -16,7 +16,9 @@ assert.ok(liveScreen.includes('reportError?.message'), 'Report failures must sho
 assert.ok(migration.includes('create or replace function public.submit_live_room_report'), 'The report RPC migration must be present');
 assert.ok(migration.includes('auth.uid()') && migration.includes('live_room_id') && migration.includes('status'), 'The report RPC must validate the signed-in member and bind the report to the active live room');
 assert.ok(migration.includes("grant execute on function public.submit_live_room_report(text, text) to authenticated"), 'Only authenticated users may submit live reports');
-assert.ok(migration.includes("when 'إساءة أو تحرش أثناء البث' then 'harassment'") && migration.includes("when 'احتيال أو انتحال شخصية' then 'impersonation'"), 'Arabic report choices must map to the database allowed reason values');
+assert.ok(migration.includes("when 'إساءة أو تحرش أثناء البث' then 'harassment'") && migration.includes("when 'احتيال أو انتحال شخصية' then 'impersonation'"), 'RPC must map Arabic report choices to allowed reason values');
+assert.ok(migration.includes('create or replace function private.yoyo_normalize_live_report_reason()'), 'Older app versions must have Arabic reason values normalized before database constraints run');
+assert.ok(migration.includes('create trigger yoyo_normalize_live_report_reason'), 'Legacy direct report inserts must be compatible with the reason check constraint');
 assert.ok(adminScreen.includes("table: 'user_reports'") && adminScreen.includes("event: 'INSERT'"), 'The admin dashboard must refresh when a new report arrives');
 
 assert.ok(migration.includes('host_points bigint'), 'Live gift events must expose the host-earned points');
