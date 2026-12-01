@@ -36,7 +36,7 @@ export default function PackagesScreen({ userId, onBack }) {
           .eq('active', true)
           .order('sort_order', { ascending: true }),
         supabase.from('yoyo_payment_settings')
-          .select('vodafone_cash_number,instapay_identifier')
+          .select('vodafone_cash_number,instapay_identifier,bank_name,bank_account_name,bank_account_number')
           .eq('id', true).maybeSingle(),
       ]);
       if (packageError) throw packageError;
@@ -81,7 +81,17 @@ export default function PackagesScreen({ userId, onBack }) {
   };
 
   const paymentValue = method === 'vodafone_cash'
-    ? settings?.vodafone_cash_number : settings?.instapay_identifier;
+    ? settings?.vodafone_cash_number
+    : method === 'instapay'
+      ? settings?.instapay_identifier
+      : settings?.bank_account_number;
+  const paymentDetails = method === 'bank_transfer'
+    ? [
+        settings?.bank_name && 'البنك: ' + settings.bank_name,
+        settings?.bank_account_name && 'اسم صاحب الحساب: ' + settings.bank_account_name,
+        settings?.bank_account_number && 'رقم الحساب: ' + settings.bank_account_number,
+      ].filter(Boolean).join('\\n')
+    : paymentValue;
 
   const submitRequest = () => {
     if (!selected || !userId || sending) return;
@@ -200,6 +210,7 @@ export default function PackagesScreen({ userId, onBack }) {
                 {[
                   ['vodafone_cash', 'فودافون كاش'],
                   ['instapay', 'InstaPay'],
+                  ['bank_transfer', 'تحويل بنكي'],
                 ].map(([value, label]) => (
                   <TouchableOpacity key={value} onPress={() => setMethod(value)}
                     style={[styles.methodChip, method === value && styles.methodChipActive]}>
@@ -209,7 +220,7 @@ export default function PackagesScreen({ userId, onBack }) {
               </View>
               <Text style={styles.financialLabel}>حوّل إلى البيانات التالية:</Text>
               <View style={styles.paymentDetails}>
-                <Text style={styles.paymentValue}>{paymentValue || 'بيانات الدفع لم يضفها الأدمن بعد'}</Text>
+                <Text style={styles.paymentValue}>{paymentDetails || 'بيانات الدفع لم يضفها الأدمن بعد'}</Text>
               </View>
               <Text style={styles.financialLabel}>المبلغ المطلوب</Text>
               <Text style={styles.amount}>{money(selected.price_egp)} جنيه مصري</Text>
