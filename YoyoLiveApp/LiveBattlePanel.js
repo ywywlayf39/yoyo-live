@@ -171,7 +171,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     } else if (data?.status === 'interrupted') {
       Alert.alert('تعذر بدء التحدي', 'أحد البثين لم يعد نشطًا.');
     } else if (accept) {
-      Alert.alert('قبلت التحدي 🔥', 'يبدأ التحدي بعد عدّ تنازلي 10 ثوانٍ.');
+      Alert.alert('قبلت التحدي 🔥', 'مدة جولة PK: ' + (data?.duration_minutes || 30) + ' دقيقة. يبدأ التحدي بعد عدّ تنازلي 10 ثوانٍ.');
     }
     refresh();
   };
