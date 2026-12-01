@@ -203,10 +203,6 @@ function VoiceStage({ room, userId, isHost, onLeave, onOpenPackages }) {
           {avatars[room.host_id] ? <Image source={{ uri: avatars[room.host_id] }} style={s.hostIdentityAvatar} /> : <View style={s.hostIdentityFallback}><Text style={s.hostIdentityEmoji}>👑</Text></View>}
           <View style={s.hostIdentityText}>
             <Text numberOfLines={1} style={s.hostIdentityName}>{names[room.host_id] || 'مضيف الغرفة'}</Text>
-            <View style={s.hostIdentityBadges}>
-              <Text style={s.hostVipBadge}>VIP 10</Text>
-              <Text style={s.hostLevelBadge}>LV 190</Text>
-            </View>
           </View>
           <Text style={s.hostKiss}>💋</Text>
         </View>

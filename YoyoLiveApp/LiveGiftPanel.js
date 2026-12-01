@@ -363,9 +363,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           setVoiceComboBanners((current) => current.filter((item) => item.comboKey !== comboKey));
           delete voiceComboTimersRef.current[comboKey];
         }, 3000);
-        if (voiceGift.coinCost >= 100000) {
-          setGiftQueue((current) => [...current, voiceGift].slice(-12));
-        }
+        // Every received voice-room gift gets a brief queued animation.
+        // The queue keeps the display sequential so multiple gifts do not overlap.
+        setGiftQueue((current) => [...current, voiceGift].slice(-12));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'voice_room_gift_events', filter: 'room_id=eq.' + voiceRoomId }, async ({ new: row }) => {
         if (!active || !row.lucky_reward) return;
