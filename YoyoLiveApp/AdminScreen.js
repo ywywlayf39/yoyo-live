@@ -71,6 +71,12 @@ export default function AdminScreen({ onBack }) {
     id: null, name: '', price_egp: '', coins: '', bonus_coins: '0', active: false, sort_order: '0',
   });
   const [packageSaving, setPackageSaving] = useState(false);
+  const [giftForm, setGiftForm] = useState({
+    id: null, name: '', emoji: '🎁', category: 'starter', coin_cost: '',
+    description: '', animation_key: 'pop', sound_key: 'soft-chime',
+    active: true, sort_order: '100',
+  });
+  const [giftSaving, setGiftSaving] = useState(false);
   const [paymentSettingsError, setPaymentSettingsError] = useState('');
   const [reelModerationRows, setReelModerationRows] = useState([]);
   const [reelModerationReason, setReelModerationReason] = useState('');
@@ -102,7 +108,7 @@ export default function AdminScreen({ onBack }) {
       supabase.from('coin_purchase_requests')
         .select('id,user_id,requested_amount_egp,requested_coins,payment_method,transfer_reference,proof_storage_path,status,admin_note,created_at')
         .order('created_at', { ascending: false }).limit(100),
-      supabase.from('gift_catalog').select('id,name,coin_cost,gross_points,active').order('coin_cost', { ascending: true }),
+      supabase.from('gift_catalog').select('id,name,emoji,category,coin_cost,gross_points,description,animation_key,sound_key,active,sort_order').order('coin_cost', { ascending: true }),
       supabase.rpc('yoyo_admin_list_withdrawal_requests', { p_limit: 100 }),
       supabase.from('vip_subscription_requests')
         .select('id,user_id,amount_egp,payment_method,transfer_reference,proof_storage_path,status,admin_note,created_at,plan:vip_plans(name,duration_days)')
@@ -256,6 +262,48 @@ export default function AdminScreen({ onBack }) {
     active: !!item.active, sort_order: String(item.sort_order || 0),
   });
 
+
+  const saveGift = async () => {
+    if (giftSaving) return;
+    const cost = Number(giftForm.coin_cost);
+    if (giftForm.name.trim().length < 2 || !giftForm.emoji.trim() ||
+        !Number.isSafeInteger(cost) || cost < 1 ||
+        giftForm.description.length > 180 ||
+        giftForm.animation_key.trim().length < 2 || giftForm.sound_key.trim().length < 2) {
+      Alert.alert('راجع بيانات الهدية', 'اكتب اسمًا ورمزًا وسعرًا صحيحًا، وتأكد من مفاتيح الحركة والصوت.');
+      return;
+    }
+    setGiftSaving(true);
+    const { data, error: saveError } = await supabase.rpc('yoyo_admin_save_gift', {
+      p_id: giftForm.id, p_name: giftForm.name.trim(), p_emoji: giftForm.emoji.trim(),
+      p_category: giftForm.category, p_coin_cost: cost, p_gross_points: cost,
+      p_description: giftForm.description.trim(), p_animation_key: giftForm.animation_key.trim(),
+      p_sound_key: giftForm.sound_key.trim(), p_active: !!giftForm.active,
+      p_sort_order: Number(giftForm.sort_order) || 100,
+    });
+    setGiftSaving(false);
+    if (saveError || !data) {
+      Alert.alert('تعذر حفظ الهدية', saveError?.message || 'حاول مرة أخرى.');
+      return;
+    }
+    const { data: rows, error: listError } = await supabase.from('gift_catalog')
+      .select('id,name,emoji,category,coin_cost,gross_points,description,animation_key,sound_key,active,sort_order')
+      .order('coin_cost', { ascending: true });
+    if (listError) Alert.alert('تم الحفظ', 'تم حفظ الهدية، لكن تعذر تحديث القائمة الآن.');
+    else {
+      setGiftCatalog(rows || []);
+      Alert.alert('تم الحفظ', 'تم حفظ الهدية. ظهورها للأعضاء يعتمد على حالة التفعيل.');
+    }
+    setGiftForm({ id:null, name:'', emoji:'🎁', category:'starter', coin_cost:'', description:'', animation_key:'pop', sound_key:'soft-chime', active:true, sort_order:'100' });
+  };
+
+  const editGift = item => setGiftForm({
+    id:item.id, name:item.name || '', emoji:item.emoji || '🎁',
+    category:item.category || 'starter', coin_cost:String(item.coin_cost || ''),
+    description:item.description || '', animation_key:item.animation_key || 'pop',
+    sound_key:item.sound_key || 'soft-chime', active:!!item.active,
+    sort_order:String(item.sort_order || 100),
+  });
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLocaleLowerCase();
@@ -952,6 +1000,55 @@ export default function AdminScreen({ onBack }) {
           ))}
 
           <View style={styles.sectionHeader} onLayout={rememberSection('finance')}>
+            <Text style={styles.sectionTitle}>🎁 إدارة متجر الهدايا</Text>
+            <Text style={styles.memberHint}>أضف هدايا أو عدّل السعر والرمز والتصنيف. قيمة النقاط تساوي سعر الهدية بالعملات، ثم يوزع النظام 70% للمضيف و30% للمنصة.</Text>
+            <TextInput value={giftForm.name} onChangeText={value => setGiftForm(current => ({...current,name:value}))}
+              placeholder="اسم الهدية" placeholderTextColor="#8F849F" style={styles.financialInput} />
+            <View style={styles.actions}>
+              <TextInput value={giftForm.emoji} onChangeText={value => setGiftForm(current => ({...current,emoji:value}))}
+                placeholder="🎁" placeholderTextColor="#8F849F" style={[styles.financialInput,{flex:1}]} />
+              <TextInput value={giftForm.coin_cost} onChangeText={value => setGiftForm(current => ({...current,coin_cost:value}))}
+                keyboardType="number-pad" placeholder="السعر بالعملات" placeholderTextColor="#8F849F" style={[styles.financialInput,{flex:2}]} />
+            </View>
+            <Text style={styles.financialLabel}>التصنيف</Text>
+            <View style={styles.actions}>
+              {[
+                ['starter','بداية'],['popular','شائعة'],['premium','مميزة'],
+                ['legendary','أسطورية'],['animals','حيوانات'],
+              ].map(([value,label]) => (
+                <TouchableOpacity key={value} onPress={() => setGiftForm(current => ({...current,category:value}))}
+                  style={[styles.durationChip,{backgroundColor:giftForm.category===value?'#7043C7':'#30263F'}]}>
+                  <Text style={styles.durationText}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TextInput value={giftForm.description} onChangeText={value => setGiftForm(current => ({...current,description:value}))}
+              placeholder="وصف قصير للهدية" placeholderTextColor="#8F849F" style={styles.financialInput} maxLength={180} />
+            <TextInput value={giftForm.animation_key} onChangeText={value => setGiftForm(current => ({...current,animation_key:value}))}
+              placeholder="مفتاح الحركة" placeholderTextColor="#8F849F" style={styles.financialInput} autoCapitalize="none" />
+            <TextInput value={giftForm.sound_key} onChangeText={value => setGiftForm(current => ({...current,sound_key:value}))}
+              placeholder="مفتاح الصوت" placeholderTextColor="#8F849F" style={styles.financialInput} autoCapitalize="none" />
+            <TextInput value={giftForm.sort_order} onChangeText={value => setGiftForm(current => ({...current,sort_order:value}))}
+              keyboardType="number-pad" placeholder="ترتيب العرض" placeholderTextColor="#8F849F" style={styles.financialInput} />
+            <TouchableOpacity onPress={() => setGiftForm(current => ({...current,active:!current.active}))}
+              style={[styles.durationChip,{alignSelf:'flex-end',backgroundColor:giftForm.active?'#276B4A':'#30263F'}]}>
+              <Text style={styles.durationText}>{giftForm.active?'✓ الهدية مفعّلة':'الهدية متوقفة'}</Text>
+            </TouchableOpacity>
+            <View style={styles.actions}>
+              <TouchableOpacity style={styles.calculateButton} onPress={saveGift} disabled={giftSaving}>
+                <Text style={styles.actionText}>{giftSaving?'جارٍ الحفظ...':giftForm.id?'حفظ تعديل الهدية':'إضافة هدية جديدة'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.reviewButton} onPress={() => setGiftForm({id:null,name:'',emoji:'🎁',category:'starter',coin_cost:'',description:'',animation_key:'pop',sound_key:'soft-chime',active:true,sort_order:'100'})}>
+                <Text style={styles.actionText}>هدية جديدة</Text>
+              </TouchableOpacity>
+            </View>
+            {giftCatalog.map(item => (
+              <TouchableOpacity key={item.id} onPress={() => editGift(item)} style={styles.auditCard}>
+                <Text style={styles.memberName}>{item.emoji || '🎁'} {item.name} {item.active?'🟢':'⚪'}</Text>
+                <Text style={styles.person}>{Number(item.coin_cost).toLocaleString('ar-EG')} عملة · {item.category}</Text>
+                <Text style={styles.refresh}>اضغط للتعديل</Text>
+              </TouchableOpacity>
+            ))}
             <Text style={styles.sectionTitle}>📊 مراجعة نسب الهدايا</Text>
           </View>
           <View style={styles.financialPanel}>
