@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from './supabase';
 import { calculateGiftEconomics } from './financialCalculator';
 
@@ -72,6 +72,9 @@ export default function AdminScreen({ onBack }) {
   });
   const [packageSaving, setPackageSaving] = useState(false);
   const [paymentSettingsError, setPaymentSettingsError] = useState('');
+  const [reelModerationRows, setReelModerationRows] = useState([]);
+  const [reelModerationReason, setReelModerationReason] = useState('');
+  const [reelModerationBusyId, setReelModerationBusyId] = useState(null);
 
 
   const loadDashboard = useCallback(async () => {
@@ -154,6 +157,13 @@ export default function AdminScreen({ onBack }) {
         admin_name: nameMap[row.admin_id] || 'حساب إداري غير متاح',
         target_name: nameMap[row.target_user_id] || 'حساب غير متاح',
       })));
+    }
+    const { data: reelRows, error: reelRowsError } = await supabase.rpc('yoyo_admin_list_reel_moderation');
+    if (reelRowsError) {
+      console.error('YOYO admin reel moderation:', reelRowsError);
+      setReelModerationRows([]);
+    } else {
+      setReelModerationRows(reelRows || []);
     }
     setLoading(false);
   }, []);
@@ -494,6 +504,74 @@ export default function AdminScreen({ onBack }) {
     setFinancialError('');
   };
 
+  const moderateReel = (reel, action) => {
+    const reason = reelModerationReason.trim();
+    if (reason.length < 5) {
+      Alert.alert('اكتب سبب الإجراء', 'سبب الإجراء يجب ألا يقل عن 5 أحرف.');
+      return;
+    }
+    const labels = { hide: 'إخفاء الريل', restore: 'إعادة نشر الريل', delete: 'حذف الريل نهائيًا' };
+    Alert.alert('تأكيد ' + labels[action], 'صاحب الريل: ' + (reel.owner_name || 'عضو') + '\n' + reason, [
+      { text: 'إلغاء', style: 'cancel' },
+      { text: 'تأكيد', style: 'destructive', onPress: async () => {
+        setReelModerationBusyId(reel.reel_id);
+        let result;
+        if (action === 'delete') {
+          result = await supabase.functions.invoke('admin-delete-reel', {
+            body: { reelId: reel.reel_id, reason },
+          });
+          if (result.error || !result.data?.success) {
+            Alert.alert('تعذر حذف الريل', result.data?.error || result.error?.message || 'حاول مرة أخرى.');
+            setReelModerationBusyId(null);
+            return;
+          }
+          if (result.data.storageWarning) Alert.alert('تم حذف الريل', 'تم حذف الريل، لكن تعذر تنظيف ملف الفيديو من التخزين تلقائيًا.');
+        } else {
+          result = await supabase.rpc('yoyo_admin_moderate_reel', {
+            p_reel_id: reel.reel_id, p_action: action, p_reason: reason, p_report_id: null,
+          });
+          if (result.error || result.data !== true) {
+            Alert.alert('تعذر تنفيذ الإجراء', result.error?.message || 'حاول مرة أخرى.');
+            setReelModerationBusyId(null);
+            return;
+          }
+        }
+        setReelModerationReason('');
+        await loadDashboard();
+        setReelModerationBusyId(null);
+        Alert.alert('تم', action === 'hide' ? 'تم إخفاء الريل من صفحة الريلز.' : action === 'restore' ? 'تمت إعادة نشر الريل.' : 'تم حذف الريل نهائيًا.');
+      }},
+    ]);
+  };
+
+  const setReelPostingSuspension = (reel, action) => {
+    const reason = reelModerationReason.trim();
+    if (reason.length < 5) {
+      Alert.alert('اكتب سبب الإجراء', 'سبب الإيقاف يجب ألا يقل عن 5 أحرف.');
+      return;
+    }
+    const isSuspend = action === 'suspend';
+    Alert.alert(isSuspend ? 'إيقاف نشر الريلز' : 'رفع إيقاف نشر الريلز',
+      (isSuspend ? 'سيُمنع ' + (reel.owner_name || 'العضو') + ' من نشر ريلز لمدة 7 أيام.' : 'سيُسمح للعضو بنشر الريلز مجددًا.') + '\n' + reason,
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        { text: 'تأكيد', style: 'destructive', onPress: async () => {
+          setReelModerationBusyId(reel.reel_id);
+          const { data, error: actionError } = await supabase.rpc('yoyo_admin_set_reel_posting_suspension', {
+            p_user_id: reel.owner_id, p_action: action, p_reason: reason, p_duration_hours: isSuspend ? 168 : null,
+          });
+          setReelModerationBusyId(null);
+          if (actionError || data !== true) {
+            Alert.alert('تعذر تنفيذ الإجراء', actionError?.message || 'حاول مرة أخرى.');
+            return;
+          }
+          setReelModerationReason('');
+          await loadDashboard();
+          Alert.alert('تم', isSuspend ? 'تم إيقاف نشر الريلز لمدة 7 أيام.' : 'تم رفع إيقاف نشر الريلز.');
+        }},
+      ]);
+  };
+
   const updateStatus = async (report, status) => {
     setBusyId(report.id);
     const { data, error: updateError } = await supabase.rpc('yoyo_admin_update_report', {
@@ -517,7 +595,7 @@ export default function AdminScreen({ onBack }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickNav}>
         {[
           ['payments','💳 الدفع'],['packages','🪙 الباقات'],['members','👥 الأعضاء'],['live','🔴 البثوث'],
-          ['coins','🧾 شراء العملات'],['withdrawals','💸 السحب'],['vip','👑 VIP'],['reports','🚩 البلاغات'],['audit','📋 السجل'],['finance','📊 الأرباح'],
+          ['coins','🧾 شراء العملات'],['withdrawals','💸 السحب'],['vip','👑 VIP'],['reels','🎬 مراجعة الريلز'],['reports','🚩 البلاغات'],['audit','📋 السجل'],['finance','📊 الأرباح'],
         ].map(([key,label]) => (
           <TouchableOpacity key={key} style={styles.quickNavButton} onPress={() => jumpToSection(key)}>
             <Text style={styles.quickNavText}>{label}</Text>
@@ -970,6 +1048,62 @@ export default function AdminScreen({ onBack }) {
               </View>
             )}
           </View>
+
+          <View style={styles.sectionHeader} onLayout={rememberSection('reels')}>
+            <Text style={styles.sectionTitle}>🎬 مراجعة الريلز والبلاغات</Text>
+            <TouchableOpacity onPress={loadDashboard}><Text style={styles.refresh}>تحديث ↻</Text></TouchableOpacity>
+          </View>
+          <Text style={styles.memberHint}>يمكن إخفاء الريل أو استعادته أو حذفه نهائيًا. كما يمكن إيقاف صاحب الريل عن النشر لمدة 7 أيام. كل إجراء يُسجل في سجل المراجعة.</Text>
+          <TextInput value={reelModerationReason} onChangeText={setReelModerationReason}
+            placeholder="اكتب سبب الإجراء (5 أحرف على الأقل)" placeholderTextColor="#8F849F"
+            style={styles.financialInput} textAlign="right" multiline />
+          {reelModerationRows.length === 0 ? (
+            <View style={styles.empty}><Text style={styles.emptyText}>لا توجد ريلز للمراجعة حاليًا.</Text></View>
+          ) : reelModerationRows.map(reel => (
+            <View key={(reel.reel_id || '') + ':' + (reel.report_id || 'no-report')} style={styles.reportCard}>
+              <Text style={styles.memberName}>{reel.owner_name || 'عضو بدون اسم'}</Text>
+              <Text style={styles.person}>حالة الريل: {reel.status === 'published' ? 'منشور' : 'مخفي'}</Text>
+              <Text style={styles.person}>المشاهدات: {Number(reel.views_count || 0).toLocaleString('ar-EG')}</Text>
+              {!!reel.caption && <Text style={styles.details}>{reel.caption}</Text>}
+              <TouchableOpacity style={styles.reviewButton} onPress={() => {
+                const videoUrl = supabase.storage.from('reels').getPublicUrl(reel.video_path).data.publicUrl;
+                Linking.openURL(videoUrl).catch(() => Alert.alert('تعذر فتح الفيديو', 'حاول مرة أخرى.'));
+              }}>
+                <Text style={styles.actionText}>▶ مشاهدة الريل للمراجعة</Text>
+              </TouchableOpacity>
+              <Text style={styles.date}>تاريخ النشر: {reel.created_at ? new Date(reel.created_at).toLocaleString('ar-EG') : 'غير متاح'}</Text>
+              {!!reel.report_id && <>
+                <Text style={styles.reason}>🚩 بلاغ: {reasonLabels[reel.reason] || reel.reason}</Text>
+                <Text style={styles.person}>المبلّغ: {reel.reporter_name || 'عضو'}</Text>
+                {!!reel.details && <Text style={styles.details}>{reel.details}</Text>}
+                <View style={styles.actions}>
+                  <TouchableOpacity style={styles.reviewButton} disabled={!!reelModerationBusyId}
+                    onPress={async () => {
+                      const { error: e } = await supabase.rpc('yoyo_admin_moderate_reel', {
+                        p_reel_id: reel.reel_id, p_action: 'review', p_reason: reelModerationReason.trim() || 'مراجعة البلاغ', p_report_id: reel.report_id,
+                      });
+                      if (e) Alert.alert('تعذر تحديث البلاغ', e.message); else await loadDashboard();
+                    }}><Text style={styles.actionText}>قيد المراجعة</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.dismissButton} disabled={!!reelModerationBusyId}
+                    onPress={async () => {
+                      const { error: e } = await supabase.rpc('yoyo_admin_moderate_reel', {
+                        p_reel_id: reel.reel_id, p_action: 'dismiss', p_reason: reelModerationReason.trim() || 'تمت مراجعة البلاغ', p_report_id: reel.report_id,
+                      });
+                      if (e) Alert.alert('تعذر تحديث البلاغ', e.message); else await loadDashboard();
+                    }}><Text style={styles.actionText}>رفض البلاغ</Text></TouchableOpacity>
+                </View>
+              </>}
+              <View style={styles.actions}>
+                {reel.status === 'published'
+                  ? <TouchableOpacity style={styles.dismissButton} disabled={!!reelModerationBusyId} onPress={() => moderateReel(reel,'hide')}><Text style={styles.actionText}>إخفاء الريل</Text></TouchableOpacity>
+                  : <TouchableOpacity style={styles.doneButton} disabled={!!reelModerationBusyId} onPress={() => moderateReel(reel,'restore')}><Text style={styles.actionText}>إعادة النشر</Text></TouchableOpacity>}
+                <TouchableOpacity style={styles.deleteRequestButton} disabled={!!reelModerationBusyId} onPress={() => moderateReel(reel,'delete')}><Text style={styles.actionText}>حذف نهائي</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.reviewButton} disabled={!!reelModerationBusyId} onPress={() => setReelPostingSuspension(reel,'suspend')}><Text style={styles.actionText}>إيقاف النشر 7 أيام</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.doneButton} disabled={!!reelModerationBusyId} onPress={() => setReelPostingSuspension(reel,'lift')}><Text style={styles.actionText}>رفع إيقاف النشر</Text></TouchableOpacity>
+              </View>
+              {reelModerationBusyId === reel.reel_id && <ActivityIndicator color="#F5C451" />}
+            </View>
+          ))}
 
           <View style={styles.sectionHeader} onLayout={rememberSection('reports')}>
             <Text style={styles.sectionTitle}>🚩 بلاغات الأعضاء</Text>
