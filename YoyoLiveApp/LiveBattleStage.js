@@ -1,0 +1,298 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  LiveKitRoom,
+  VideoTrack,
+  isTrackReference,
+  useTracks,
+} from '@livekit/react-native';
+import { Track } from 'livekit-client';
+import { supabase } from './supabase';
+import ProfileFrame from './ProfileFrame';
+import TitleBadge from './TitleBadge';
+
+function formatTime(milliseconds) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+
+function OpponentRoomContent({ hostName }) {
+  const tracks = useTracks([Track.Source.Camera]);
+  const videoTracks = tracks.filter(isTrackReference);
+
+  return (
+    <View style={styles.pane}>
+      {videoTracks.length > 0 ? videoTracks.map((track, index) => (
+        <VideoTrack
+          key={track.publication.trackSid || `pk-${track.participant.identity}-${index}`}
+          trackRef={track}
+          objectFit="cover"
+          style={styles.video}
+        />
+      )) : (
+        <View style={styles.waiting}>
+          <ActivityIndicator color="#F5C451" />
+          <Text style={styles.waitingText}>جارٍ توصيل فيديو المنافس...</Text>
+        </View>
+      )}
+      <View style={styles.nameTag}>
+        <Text numberOfLines={1} style={styles.nameText}>{hostName || 'المنافس'}</Text>
+        <Text style={styles.liveTag}>LIVE</Text>
+      </View>
+    </View>
+  );
+}
+
+export default function LiveBattleStage({
+  roomName,
+  userId,
+  isHost,
+  isCall,
+  isStandby,
+  hostName,
+  hostAvatar,
+  hostFrameCode,
+  hostTitle,
+  videoTracks = [],
+}) {
+  const [battle, setBattle] = useState(null);
+  const [opponentConnection, setOpponentConnection] = useState(null);
+  const [connectionError, setConnectionError] = useState('');
+  const [now, setNow] = useState(Date.now());
+
+  const refresh = useCallback(async () => {
+    if (!roomName || !userId || isCall) return;
+    const { data, error } = await supabase.from('yoyo_battles')
+      .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,ends_at,duration_minutes,finished_at')
+      .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
+      .in('status', ['pending', 'active', 'completed', 'interrupted'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error) setBattle(data || null);
+  }, [roomName, userId, isCall]);
+
+  useEffect(() => {
+    if (!roomName || !userId || isCall) {
+      setBattle(null);
+      return undefined;
+    }
+    let active = true;
+    refresh();
+    const channel = supabase.channel('yoyo-pk-stage-' + roomName)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'yoyo_battles',
+      }, () => {
+        if (active) refresh();
+      })
+      .subscribe();
+    const refreshTimer = setInterval(() => {
+      if (active) refresh();
+    }, 3000);
+    const clockTimer = setInterval(() => {
+      if (active) setNow(Date.now());
+    }, 1000);
+    return () => {
+      active = false;
+      clearInterval(refreshTimer);
+      clearInterval(clockTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [roomName, userId, isCall, refresh]);
+
+  const isSideA = battle?.room_a === roomName;
+  const opponentRoom = battle
+    ? (isSideA ? battle.room_b : battle.room_a)
+    : null;
+  const opponentName = battle
+    ? (isSideA ? battle.host_b_name : battle.host_a_name)
+    : 'المنافس';
+  const myName = battle
+    ? (isSideA ? battle.host_a_name : battle.host_b_name)
+    : hostName;
+  const myScore = battle
+    ? Number(isSideA ? battle.score_a : battle.score_b) || 0
+    : 0;
+  const opponentScore = battle
+    ? Number(isSideA ? battle.score_b : battle.score_a) || 0
+    : 0;
+
+  useEffect(() => {
+    let active = true;
+    setOpponentConnection(null);
+    setConnectionError('');
+    if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
+
+    supabase.functions.invoke('livekit-token', {
+      body: { roomName: opponentRoom },
+    }).then(({ data, error }) => {
+      if (error) throw error;
+      if (!data?.token || !data?.serverUrl) {
+        throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
+      }
+      if (active) setOpponentConnection({
+        token: data.token,
+        serverUrl: data.serverUrl,
+      });
+    }).catch((error) => {
+      if (active) setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
+    });
+
+    return () => { active = false; };
+  }, [battle?.id, battle?.status, opponentRoom]);
+
+  const timer = useMemo(() => {
+    if (!battle?.starts_at || !battle?.ends_at) return null;
+    const start = new Date(battle.starts_at).getTime();
+    const end = new Date(battle.ends_at).getTime();
+    if (now < start) return { label: 'يبدأ بعد', value: formatTime(start - now) };
+    if (now < end) return { label: 'المتبقي', value: formatTime(end - now) };
+    return { label: 'انتهى الوقت', value: '00:00' };
+  }, [battle, now]);
+
+  const primaryVideo = isStandby ? (
+    <View style={styles.primaryWaiting}>
+      <ProfileFrame frameCode={hostFrameCode} size={92}>
+        {hostAvatar
+          ? <Image source={{ uri: hostAvatar }} style={{ width: '100%', height: '100%' }} />
+          : <View style={styles.avatarFallback}><Text style={{ fontSize: 38 }}>👤</Text></View>}
+      </ProfileFrame>
+      <Text style={styles.primaryWaitingName}>{hostName || 'صاحب البث'}</Text>
+      <TitleBadge code={hostTitle} />
+      <Text style={styles.primaryWaitingHint}>في وضع الانتظار</Text>
+    </View>
+  ) : videoTracks.length > 0 ? videoTracks.map((track, index) => (
+    <VideoTrack
+      key={track.publication.trackSid || `primary-${track.participant.identity}-${index}`}
+      trackRef={track}
+      objectFit="cover"
+      style={styles.video}
+    />
+  )) : (
+    <View style={styles.primaryWaiting}>
+      <ActivityIndicator color="#F5C451" />
+      <Text style={styles.primaryWaitingName}>{hostName || 'YOYO LIVE'}</Text>
+      <Text style={styles.primaryWaitingHint}>في انتظار الصورة المباشرة</Text>
+    </View>
+  );
+
+  if (!battle || !['active', 'completed', 'interrupted'].includes(battle.status)) {
+    return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
+  }
+
+  if (battle.status === 'completed' || battle.status === 'interrupted') {
+    const winner = battle.result === 'host_a'
+      ? battle.host_a_name
+      : battle.result === 'host_b'
+        ? battle.host_b_name
+        : null;
+    return (
+      <View pointerEvents="none" style={styles.stage}>
+        {primaryVideo}
+        <View style={styles.resultOverlay}>
+          <Text style={styles.resultTitle}>
+            {battle.status === 'interrupted' ? 'تم إيقاف الـPK' : battle.result === 'draw' ? '🤝 تعادل!' : '🏆 انتهى الـPK'}
+          </Text>
+          <Text style={styles.resultScore}>
+            {Number(battle.score_a || 0).toLocaleString('ar-EG')}  -  {Number(battle.score_b || 0).toLocaleString('ar-EG')}
+          </Text>
+          {winner ? <Text style={styles.winner}>الفائز: {winner} 👑</Text> : null}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View pointerEvents="none" style={[styles.stage, styles.splitStage]}>
+      <View style={styles.splitRow}>
+        <View style={[styles.pane, styles.primaryPane]}>
+          {primaryVideo}
+          <View style={styles.nameTag}>
+            <Text numberOfLines={1} style={styles.nameText}>{myName || hostName || 'أنت'}</Text>
+            <Text style={styles.liveTag}>LIVE</Text>
+          </View>
+        </View>
+        {opponentConnection ? (
+          <View style={[styles.pane, styles.opponentPane]}>
+            <LiveKitRoom
+              serverUrl={opponentConnection.serverUrl}
+              token={opponentConnection.token}
+              connect={true}
+              audio={false}
+              video={false}
+              options={{ adaptiveStream: { pixelDensity: 'screen' } }}
+              onError={(error) => setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.')}
+            >
+              <OpponentRoomContent hostName={opponentName} />
+            </LiveKitRoom>
+          </View>
+        ) : (
+          <View style={[styles.pane, styles.opponentPane, styles.waiting]}>
+            <ActivityIndicator color="#F5C451" />
+            <Text style={styles.waitingText}>{connectionError || 'جارٍ توصيل المنافس...'}</Text>
+            <Text style={styles.waitingName}>{opponentName}</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.scoreBar}>
+        <View style={styles.scoreSide}>
+          <Text numberOfLines={1} style={styles.scoreName}>{myName || 'أنت'}</Text>
+          <Text style={styles.scoreValue}>{myScore.toLocaleString('ar-EG')}</Text>
+        </View>
+        <View style={styles.timerBox}>
+          <Text style={styles.vs}>VS</Text>
+          <Text style={styles.timerLabel}>{timer?.label || 'الوقت'}</Text>
+          <Text style={styles.timerValue}>{timer?.value || '00:00'}</Text>
+          <Text style={styles.duration}>{battle.duration_minutes || 30} دقيقة</Text>
+        </View>
+        <View style={styles.scoreSide}>
+          <Text numberOfLines={1} style={styles.scoreName}>{opponentName}</Text>
+          <Text style={styles.scoreValue}>{opponentScore.toLocaleString('ar-EG')}</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stage: { ...StyleSheet.absoluteFillObject, backgroundColor: '#05040A', overflow: 'hidden', zIndex: 0 },
+  splitStage: { justifyContent: 'flex-start' },
+  splitRow: { flex: 1, flexDirection: 'row', width: '100%' },
+  pane: { flex: 1, height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#100C18', borderColor: '#F5C451', borderWidth: 0.5 },
+  primaryPane: { borderRightWidth: 1, borderRightColor: '#F5C451' },
+  opponentPane: { borderLeftWidth: 1, borderLeftColor: '#F34E9B' },
+  video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A' },
+  nameTag: { position: 'absolute', bottom: 12, left: 5, right: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 5, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(10,7,16,0.78)' },
+  nameText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', flexShrink: 1 },
+  liveTag: { color: '#FFFFFF', backgroundColor: '#D9436B', borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2, fontSize: 8, fontWeight: '900', overflow: 'hidden' },
+  primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },
+  primaryWaitingName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'center' },
+  primaryWaitingHint: { color: '#F5C451', fontSize: 11, textAlign: 'center' },
+  avatarFallback: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#34263F' },
+  waiting: { alignItems: 'center', justifyContent: 'center', gap: 9, padding: 10, backgroundColor: '#191424' },
+  waitingText: { color: '#F5C451', fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  waitingName: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center' },
+  scoreBar: { position: 'absolute', top: 136, left: 7, right: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, paddingHorizontal: 6, borderRadius: 13, backgroundColor: 'rgba(12,9,20,0.92)', borderWidth: 1, borderColor: '#F5C451', zIndex: 25, elevation: 20 },
+  scoreSide: { flex: 1, minWidth: 0, alignItems: 'center' },
+  scoreName: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', maxWidth: '100%' },
+  scoreValue: { color: '#F5C451', fontSize: 19, fontWeight: '900', marginTop: 2 },
+  timerBox: { minWidth: 66, alignItems: 'center', paddingHorizontal: 5 },
+  vs: { color: '#F34E9B', fontSize: 13, fontWeight: '900' },
+  timerLabel: { color: '#D9CFE3', fontSize: 8, marginTop: 1 },
+  timerValue: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  duration: { color: '#BDB0CA', fontSize: 8, marginTop: 1 },
+  resultOverlay: { position: 'absolute', top: '42%', left: 18, right: 18, alignItems: 'center', padding: 18, borderRadius: 18, backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451' },
+  resultTitle: { color: '#F5C451', fontSize: 20, fontWeight: '900', textAlign: 'center' },
+  resultScore: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', marginTop: 9 },
+  winner: { color: '#63D7A6', fontSize: 15, fontWeight: '900', marginTop: 8 },
+});
