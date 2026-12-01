@@ -27,4 +27,6 @@ assert.match(panel, /autoEnabledRef\.current/);
 assert.match(room, /headerViewerCount/);
 assert.match(room, /Number\(viewerCount \|\| 0\)\.toLocaleString\('en-US'\)/);
 assert.doesNotMatch(room, /headerLeaveButtonText}>×/);
+assert.match(room, /headerDuration:[^\n]*width: 88/);
+assert.match(room, /durationText:[^\n]*fontSize: 10/);
 console.log('Live guest microphone regression checks passed.');
