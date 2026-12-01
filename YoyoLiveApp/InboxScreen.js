@@ -116,6 +116,11 @@ export default function InboxScreen({ userId, onBack, onOpenChat }) {
       .channel(`direct-inbox-${userId}`)
       .on(
         'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'direct_messages' },
+        () => loadInbox(true)
+      )
+      .on(
+        'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'direct_messages' },
         (payload) => {
           const message = payload.new;
