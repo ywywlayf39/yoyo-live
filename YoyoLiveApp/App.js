@@ -13,6 +13,7 @@ import MyReportsScreen from './MyReportsScreen';
 import AdminScreen from './AdminScreen';
 import ChatScreen from './ChatScreen';
 import InboxScreen from './InboxScreen';
+import NotificationsScreen from './NotificationsScreen';
 import FollowScreen from './FollowScreen';
 import LiveGiftPanel from './LiveGiftPanel';
 import LuckyFortuneScreen from './LuckyFortuneScreen';
@@ -124,6 +125,8 @@ export default function App() {
   const [showInbox, setShowInbox] = useState(false);
   const [notificationRows, setNotificationRows] = useState([]);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [showNotificationsScreen, setShowNotificationsScreen] = useState(false);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const lastRealtimeNotificationRef = useRef({ key: '', at: 0 });
   const [showFollowScreen, setShowFollowScreen] = useState(false);
   const [followedSelectedMember, setFollowedSelectedMember] = useState(false);
@@ -561,29 +564,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!session?.user?.id) return;
+    if (!session?.user?.id) {
+      setUnreadNotificationCount(0);
+      return;
+    }
+    let active = true;
+    const refreshUnreadNotifications = async () => {
+      const { count, error } = await supabase.from('user_notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('recipient_id', session.user.id)
+        .is('read_at', null);
+      if (!error && active) setUnreadNotificationCount(count || 0);
+      if (error) console.warn('YOYO LIVE notification badge:', error.message);
+    };
+    refreshUnreadNotifications();
     const channel = supabase.channel('yoyo-notifications-' + session.user.id)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'user_notifications', filter: 'recipient_id=eq.' + session.user.id }, (payload) => {
-        const notification = payload.new;
-        if (!['new_follower', 'gift_received'].includes(notification?.notification_type)) return;
-        const clean = (value) => String(value || '').replace(/\\\\n/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
-        const title = clean(notification.title);
-        const body = clean(notification.body);
-        const followerFromTitle = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
-        const followerFromBody = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
-        const actor = followerFromTitle && !/^جديد$/u.test(followerFromTitle) ? followerFromTitle : (followerFromBody || '');
-        const displayTitle = notification.notification_type === 'new_follower' ? 'متابع جديد 💗' : (title || '🎁 وصلك هدية جديدة');
-        const displayBody = notification.notification_type === 'new_follower'
-          ? (actor ? actor + ' بدأ متابعتك' : 'بدأ أحد الأعضاء متابعتك.')
-          : (body || 'أرسل لك أحد الأعضاء هدية.');
-        const fingerprint = notification.notification_type + ':' + clean(actor || displayBody).toLocaleLowerCase();
-        const now = Date.now();
-        if (lastRealtimeNotificationRef.current.key === fingerprint && now - lastRealtimeNotificationRef.current.at < 15000) return;
-        lastRealtimeNotificationRef.current = { key: fingerprint, at: now };
-        setNotificationRows((current) => [{ id: notification.id || String(now), title: displayTitle, body: displayBody }, ...current].slice(0, 20));
-        setShowNotificationModal(true);
-      }).subscribe();
-    return () => supabase.removeChannel(channel);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications', filter: 'recipient_id=eq.' + session.user.id }, refreshUnreadNotifications)
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
   }, [session?.user?.id]);
 
   useEffect(() => {
@@ -619,42 +620,8 @@ export default function App() {
     setFollowCounts((current) => ({ ...current, followers: Math.max(0, current.followers + (followedSelectedMember ? -1 : 1)) }));
   };
 
-  const openNotifications = async () => {
-    const { data, error } = await supabase.from('user_notifications')
-      .select('id,title,body,notification_type,created_at,read_at')
-      .eq('recipient_id', session.user.id)
-      .order('created_at', { ascending: false })
-      .limit(20);
-    if (error) {
-      Alert.alert('الإشعارات', 'تعذر تحميل الإشعارات الآن.');
-      return;
-    }
-    const rows = data || [];
-    const clean = (value) => String(value || '').replace(/\\\\n/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim();
-    const seen = new Set();
-    const formattedRows = rows.map((item) => {
-      const title = clean(item.title);
-      const body = clean(item.body);
-      const titleActor = title.replace(/^متابع جديد\s*/u, '').replace(/[💗❤️💕🔔]/gu, '').replace(/\s+بدأ متابعتك.*$/u, '').trim();
-      const bodyActor = (body.match(/^(?:بدأ|قام)\s+(.+?)\s+(?:بدأ|قام)?\s*(?:ب)?متابعتك/u)?.[1] || body.match(/^(.+?)\s+بدأ متابعتك/u)?.[1] || '').replace(/^متابع جديد\s*/u, '').trim();
-      const actor = titleActor && !/^جديد$/u.test(titleActor) ? titleActor : (bodyActor || '');
-      const isFollower = item.notification_type === 'new_follower' || /متابع/u.test(title + ' ' + body);
-      const formatted = {
-        id: item.id,
-        title: isFollower ? 'متابع جديد 💗' : (title || 'إشعار'),
-        body: isFollower ? (actor ? actor + ' بدأ متابعتك' : 'بدأ أحد الأعضاء متابعتك.') : body,
-      };
-      const key = (formatted.title + '|' + formatted.body).toLocaleLowerCase();
-      if (seen.has(key)) return null;
-      seen.add(key);
-      return formatted;
-    }).filter(Boolean);
-    setNotificationRows(formattedRows);
-    setShowNotificationModal(true);
-    const unreadIds = rows.filter((item) => !item.read_at).map((item) => item.id);
-    if (unreadIds.length) {
-      await supabase.from('user_notifications').update({ read_at: new Date().toISOString() }).in('id', unreadIds);
-    }
+  const openNotifications = () => {
+    setShowNotificationsScreen(true);
   };
 
   const reportMember = (member) => {
@@ -1021,6 +988,14 @@ export default function App() {
     return <FollowScreen userId={session.user.id} onBack={() => setShowFollowScreen(false)} onOpenMember={(member) => { setShowFollowScreen(false); setSelectedMember(member); }} />;
   }
 
+  if (showNotificationsScreen) {
+    return <NotificationsScreen
+      userId={session.user.id}
+      onBack={() => setShowNotificationsScreen(false)}
+      onUnreadCountChange={setUnreadNotificationCount}
+    />;
+  }
+
   if (showInbox) {
     return (
       <InboxScreen
@@ -1205,7 +1180,12 @@ export default function App() {
           <TouchableOpacity style={styles.headerMenuItem} onPress={() => setShowFollowScreen(true)}><Text style={styles.coins}>👥 المتابعة</Text></TouchableOpacity>
           <TouchableOpacity style={styles.headerMenuItem} onPress={() => setShowDiscover(true)}><Text style={styles.coins}>🔴 البثوث</Text></TouchableOpacity>
           <TouchableOpacity style={styles.headerMenuItem} disabled={loggingOut} onPress={() => Alert.alert('تسجيل الخروج', 'هل تريد تسجيل الخروج من YOYO LIVE؟', [{ text: 'إلغاء', style: 'cancel' }, { text: 'خروج', style: 'destructive', onPress: handleLogout }])}><Text style={styles.coins}>{loggingOut ? 'جارٍ الخروج…' : '🚪 خروج'}</Text></TouchableOpacity>
-          <TouchableOpacity style={styles.headerNotification} onPress={openNotifications}><Text style={styles.notification}>🔔</Text></TouchableOpacity>
+          <TouchableOpacity style={styles.headerNotification} onPress={openNotifications}>
+            <Text style={styles.notification}>🔔</Text>
+            {unreadNotificationCount > 0 && <View style={{ position: 'absolute', top: -3, right: -5, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: '#F34E9B', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1, borderColor: '#0B0912' }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</Text>
+            </View>}
+          </TouchableOpacity>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         </View>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </View>
         <TouchableOpacity
@@ -1350,24 +1330,7 @@ export default function App() {
 ))}
 </View>
 <View style={styles.bottomNavSystemInset} />
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <Modal visible={showNotificationModal} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setShowNotificationModal(false)}>
-          <View style={{ flex: 1, backgroundColor: 'rgba(4,2,10,0.38)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 28 }}>
-            <View style={{ width: '100%', maxWidth: 420, maxHeight: '46%', backgroundColor: '#171222', borderRadius: 20, borderWidth: 1, borderColor: '#8B5BC2', padding: 16, elevation: 18 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '900', textAlign: 'right', marginBottom: 10 }}>الإشعارات 🔔</Text>
-              <ScrollView style={{ flexGrow: 0, maxHeight: 230 }} contentContainerStyle={{ paddingBottom: 4 }} showsVerticalScrollIndicator>
-                {notificationRows.length ? notificationRows.map((item) => (
-                  <View key={item.id} style={{ backgroundColor: '#251B35', borderRadius: 12, borderWidth: 1, borderColor: '#49365F', padding: 11, marginBottom: 8 }}>
-                    <Text style={{ color: '#F5C451', fontSize: 13, fontWeight: '900', textAlign: 'right' }}>{item.title}</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 21, textAlign: 'right', marginTop: 4 }}>{item.body}</Text>
-                  </View>
-                )) : <Text style={{ color: '#E7DDF2', textAlign: 'center', paddingVertical: 14 }}>لا توجد إشعارات جديدة حاليًا.</Text>}
-              </ScrollView>
-              <TouchableOpacity onPress={() => setShowNotificationModal(false)} activeOpacity={0.85} style={{ alignSelf: 'flex-end', minWidth: 88, marginTop: 10, backgroundColor: '#8655F5', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 18, alignItems: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '900' }}>OK</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
 </SafeAreaView>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 );
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 }
