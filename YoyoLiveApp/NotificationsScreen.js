@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, SafeAreaView, ScrollView, StatusBar, Text,
+  ActivityIndicator, Alert, SafeAreaView, ScrollView, StatusBar, Text,
   TouchableOpacity, View,
 } from 'react-native';
 import { supabase } from './supabase';
@@ -142,6 +142,39 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     onUnreadCountChange?.(0);
   };
 
+  const deleteNotification = item => {
+    if (item.source !== 'user_notifications' || busyId) return;
+    Alert.alert(
+      'حذف الإشعار',
+      'هل تريد حذف هذا الإشعار من قائمتك؟',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        {
+          text: 'حذف',
+          style: 'destructive',
+          onPress: async () => {
+            setBusyId(item.id);
+            const { error: deleteError } = await supabase
+              .from('user_notifications')
+              .delete()
+              .eq('id', item.id)
+              .eq('recipient_id', userId);
+            setBusyId(null);
+            if (deleteError) {
+              setError('تعذر حذف الإشعار. حاول مرة أخرى.');
+              return;
+            }
+            setRows(current => {
+              const nextRows = current.filter(row => row.id !== item.id);
+              onUnreadCountChange?.(nextRows.filter(row => !row.read_at).length);
+              return nextRows;
+            });
+          },
+        },
+      ]
+    );
+  };
+
   const unreadCount = rows.filter(item => !item.read_at).length;
 
   return (
@@ -198,6 +231,15 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
                   <Text style={{ color: COLORS.white, fontSize: 15, fontWeight: '800', textAlign: 'right', marginTop: 5 }}>{title}</Text>
                   {!!body && <Text style={{ color: '#DED5E8', fontSize: 13, lineHeight: 21, textAlign: 'right', marginTop: 4 }}>{body}</Text>}
                   <Text style={{ color: COLORS.muted, fontSize: 10, marginTop: 8 }}>{date}</Text>
+                  {item.source === 'user_notifications' ? (
+                    <TouchableOpacity
+                      disabled={!!busyId}
+                      onPress={() => deleteNotification(item)}
+                      style={{ marginTop: 10, paddingVertical: 7, paddingHorizontal: 13, borderRadius: 10, backgroundColor: '#3A1D2B', opacity: busyId === item.id ? 0.5 : 1 }}
+                    >
+                      <Text style={{ color: '#FF9DBB', fontSize: 12, fontWeight: '900' }}>{busyId === item.id ? 'جارٍ الحذف…' : 'حذف الإشعار 🗑️'}</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </TouchableOpacity>
             );
