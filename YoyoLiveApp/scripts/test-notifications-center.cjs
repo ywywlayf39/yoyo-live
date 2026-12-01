@@ -7,11 +7,11 @@ const workflow = fs.readFileSync(path.resolve(root, '..', '.github/workflows/bui
 
 const checks = [
   ['App opens the dedicated notification screen', app.includes('<NotificationsScreen') && app.includes('setShowNotificationsScreen(true)')],
-  ['Notification bell displays unread count', app.includes('unreadNotificationCount > 0') && app.includes('99+')],
-  ['Notification screen loads persisted rows for the signed-in recipient', screen.includes(".eq('recipient_id', userId)") && screen.includes(".order('created_at', { ascending: false })")],
-  ['Notification screen supports marking one item as read', screen.includes("update({ read_at: readAt })") && screen.includes(".eq('id', item.id)")],
+  ['Notification bell displays unread count', app.includes('unreadNotificationCount > 0') && app.includes('99+') && app.includes("from('direct_messages')")],
+  ['Notification screen loads persisted notifications and direct messages for the signed-in recipient', screen.includes(".eq('recipient_id', userId)") && screen.includes(".from('direct_messages')") && screen.includes("notification_type: 'new_message'")],
+  ['Notification screen supports marking one item as read', screen.includes("update({ read_at: readAt })") && screen.includes(".eq('id', rowId)") && screen.includes("item.source === 'direct_messages'")],
   ['Notification screen supports marking all as read', screen.includes('const markAllRead = async () =>') && screen.includes('onUnreadCountChange?.(0)')],
-  ['Notification screen listens for realtime updates', screen.includes(".on('postgres_changes'") && screen.includes("table: 'user_notifications'")],
+  ['Notification screen listens for realtime updates', screen.includes(".on('postgres_changes'") && screen.includes("table: 'user_notifications'") && screen.includes("table: 'direct_messages'")],
   ['Android build workflow includes this feature branch', workflow.includes('- feature/in-app-notifications-center-dec-2026')],
 ];
 for (const [label, passed] of checks) {
