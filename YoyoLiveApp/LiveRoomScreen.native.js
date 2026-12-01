@@ -281,13 +281,12 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
-          {!cleanView ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isHost ? 'إنهاء البث' : 'مغادرة البث'} style={styles.headerLeaveButton} onPress={() => Alert.alert(isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث', isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟', [{ text: 'استمرار', style: 'cancel' }, { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() }])} activeOpacity={0.85}><Text style={styles.headerLeaveButtonText}>×</Text></TouchableOpacity> : null}
+          {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
         <View style={styles.headerInfo}>
           <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
           <TitleBadge compact code={hostTitle} />
           <View style={styles.liveStatsRow}>
-            <Text style={styles.liveStatsText}>👁 {Number(viewerCount || 0).toLocaleString('en-US')}</Text>
             <Text style={styles.liveStatsText}>⭐ نقاط الهدايا: {Number(giftPointsCount || 0).toLocaleString('en-US')}</Text>
             <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
@@ -831,6 +830,9 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
   headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
   headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
+  headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
+  headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  headerViewerCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
   backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
