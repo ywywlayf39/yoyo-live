@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,7 +28,8 @@ function timeLabel(milliseconds) {
   return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
+export default function LiveBattlePanel({ userId, roomName, isHost = false, visible = true }) {
+  const notifiedInviteIds = useRef(new Set());
   const [visible, setVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
   const [battle, setBattle] = useState(null);
@@ -66,7 +67,24 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     ]);
 
     if (!battleResult.error) setBattle(battleResult.data || null);
-    if (!inviteResult.error) setIncoming(inviteResult.data || []);
+    if (!inviteResult.error) {
+      const pendingInvites = inviteResult.data || [];
+      pendingInvites.forEach((item) => {
+        if (!notifiedInviteIds.current.has(item.id)) {
+          notifiedInviteIds.current.add(item.id);
+          Alert.alert(
+            '🔥 دعوة PK جديدة',
+            (item.host_a_name || 'أحد المضيفين') + ' عاوز يدخل معاك PK. تقبل التحدي؟',
+            [
+              { text: 'رفض', style: 'cancel', onPress: () => respond(item, false) },
+              { text: 'قبول PK', onPress: () => respond(item, true) },
+            ],
+            { cancelable: true }
+          );
+        }
+      });
+      setIncoming(pendingInvites);
+    }
     if (!recentResult.error) setLastResult(recentResult.data || null);
   }, [userId, roomName, isHost]);
 
@@ -188,7 +206,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     return { label: 'بانتظار تثبيت النتيجة', value: '00:00' };
   }, [battle, now]);
 
-  if (!isHost) return null;
+  if (!isHost || !visible) return null;
 
   return (
     <View style={styles.wrap}>
