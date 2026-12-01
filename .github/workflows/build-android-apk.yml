@@ -16,6 +16,7 @@ on:
       - fix/yoyo-live-ui-overlaps-2026-11
       - fix/ui-overlap-voice-gifts-449
       - fix/yoyo-live-polish-dec-2026
+      - fix/live-reports-and-gift-points-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
