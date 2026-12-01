@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import AuthScreen from './AuthScreen';
 import ProfileScreen from './ProfileScreen';
 import WalletScreen from './WalletScreen';
@@ -76,6 +77,23 @@ export default function App() {
   // Protect member photos, private files, and all authenticated app screens from screenshots and recordings.
                                                 const [selectedLive, setSelectedLive] = useState(null);
   const [selectedMainTab, setSelectedMainTab] = useState(0);
+  const [language, setLanguage] = useState('ar');
+
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem('yoyo_language_preference')
+      .then((saved) => {
+        if (active && (saved === 'ar' || saved === 'en')) setLanguage(saved);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const changeLanguage = async (nextLanguage) => {
+    const safeLanguage = nextLanguage === 'en' ? 'en' : 'ar';
+    setLanguage(safeLanguage);
+    try { await AsyncStorage.setItem('yoyo_language_preference', safeLanguage); } catch (_) {}
+  };
   const [session, setSession] = useState(null);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
@@ -861,6 +879,8 @@ export default function App() {
       <AccountScreen
         userId={session.user.id}
         email={session.user.email}
+        language={language}
+        onLanguageChange={changeLanguage}
         onAvatarChanged={(avatarUrl) => setCurrentProfile(current => current ? { ...current, avatar_url: avatarUrl } : current)}
         onFrameChanged={(frameCode) => {
           setCurrentProfile(current => current ? { ...current, selected_frame_code: frameCode === 'classic' ? null : frameCode } : current);
@@ -1338,7 +1358,7 @@ export default function App() {
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         </ScrollView>
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               <View style={styles.bottomNav}>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      {['الرئيسية', 'ريلز', 'بث مباشر', 'اكتشف', 'حسابي'].map((item, i) => (
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      {(language === 'en' ? ['Home', 'Reels', 'Live', 'Discover', 'Account'] : ['الرئيسية', 'ريلز', 'بث مباشر', 'اكتشف', 'حسابي']).map((item, i) => (
 <TouchableOpacity key={i} style={styles.navItem} accessibilityRole="button" accessibilityLabel={item} onPress={() => navigateMainTab(i)} hitSlop={10} activeOpacity={0.7}>
 <Text style={[styles.navIcon, selectedMainTab === i ? styles.navIconActive : null]}>{['🏠', '🎬', '🔴', '🧭', '👤'][i]}</Text>
 <Text style={[styles.navText, selectedMainTab === i ? styles.navTextActive : null]}>{item}</Text>
