@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { supabase } from './supabase';
 
@@ -9,6 +9,7 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
   const [busyUser, setBusyUser] = useState('');
   const [myStatus, setMyStatus] = useState('none');
   const [micOn, setMicOn] = useState(false);
+  const autoEnabledRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!roomName || !userId) return;
@@ -29,15 +30,20 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
       const mine = next.find((row) => row.user_id === userId);
       const status = mine?.status || 'none';
       setMyStatus(status);
-      if (status !== 'approved' && micOn) {
-        try { await localParticipant?.setMicrophoneEnabled(false); } catch {}
-        setMicOn(false);
+      if (status !== 'approved') {
+        autoEnabledRef.current = false;
+        if (micOn) {
+          try { await localParticipant?.setMicrophoneEnabled(false); } catch {}
+          setMicOn(false);
+        }
       }
-      if (status === 'approved' && !micOn) {
+      if (status === 'approved' && !autoEnabledRef.current) {
+        autoEnabledRef.current = true;
         try {
           await localParticipant?.setMicrophoneEnabled(true);
           setMicOn(true);
         } catch (error) {
+          autoEnabledRef.current = false;
           Alert.alert('تم قبول طلب المايك', 'اضغط تشغيل المايك مرة أخرى واسمح باستخدام الميكروفون إذا طلب الهاتف ذلك.');
         }
       }
