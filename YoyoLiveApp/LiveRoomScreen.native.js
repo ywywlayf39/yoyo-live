@@ -375,6 +375,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           >
             <Text style={styles.standbyButtonText}>✨ الفلاتر</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.pkToolsButton}
+            onPress={() => { setToolsVisible(false); setFiltersVisible(false); setPkPanelVisible(true); }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.standbyButtonText}>👑 PK</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
 
@@ -441,16 +448,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.filterHint}>الفلاتر تُطبّق على فيديو البث الذي يشاهده الجمهور.</Text>
         </View>
       ) : null}
-
-      {!cleanView && isHost && !isCall ? <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={pkPanelVisible ? 'إغلاق لوحة تحدي PK' : 'فتح تحدي PK'}
-        style={[styles.pkQuickButton, pkPanelVisible && styles.pkQuickButtonActive]}
-        onPress={() => setPkPanelVisible((visible) => !visible)}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.pkQuickButtonText}>{pkPanelVisible ? '✕ PK' : '👑 PK'}</Text>
-      </TouchableOpacity> : null}
 
       {!cleanView ? <TouchableOpacity
         accessibilityRole="button"
@@ -871,9 +868,7 @@ const styles = StyleSheet.create({
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  pkQuickButton: { position: 'absolute', left: 58, right: undefined, top: 126, zIndex: 125, elevation: 42, minWidth: 58, height: 36, paddingHorizontal: 9, borderRadius: 12, borderWidth: 1.5, borderColor: '#F5C451', backgroundColor: 'rgba(72,43,18,0.97)', alignItems: 'center', justifyContent: 'center' },
-  pkQuickButtonActive: { backgroundColor: '#8655F5', borderColor: '#F5C451' },
-  pkQuickButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   pkPanelOverlay: { position: 'absolute', top: 174, left: 12, right: 12, zIndex: 145, elevation: 55 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
