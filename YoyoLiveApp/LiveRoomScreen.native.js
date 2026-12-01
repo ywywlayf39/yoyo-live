@@ -53,6 +53,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [cleanView, setCleanView] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
+  const [giftPointsCount, setGiftPointsCount] = useState(0);
+  const giftEventRealtimeRef = useRef(new Map());
+  const giftEventFetchedRef = useRef(new Set());
   const [quickGiftSignal, setQuickGiftSignal] = useState(0);
   const likeChannelRef = useRef(null);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
@@ -71,6 +74,58 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     likeChannelRef.current = channel;
     return () => { likeChannelRef.current = null; supabase.removeChannel(channel); };
   }, [roomName, isCall]);
+
+  useEffect(() => {
+    if (!roomName || isCall || !userId) return undefined;
+    let active = true;
+    giftEventRealtimeRef.current = new Map();
+    giftEventFetchedRef.current = new Set();
+    setGiftPointsCount(0);
+
+    const channel = supabase.channel('live-gift-points-' + roomName)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'live_gift_events',
+        filter: 'room_name=eq.' + roomName,
+      }, ({ new: row }) => {
+        if (!active || !row?.id) return;
+        const eventId = String(row.id);
+        if (giftEventFetchedRef.current.has(eventId) || giftEventRealtimeRef.current.has(eventId)) return;
+        const points = Math.max(0, Number(row.host_points || 0));
+        giftEventRealtimeRef.current.set(eventId, points);
+        setGiftPointsCount((current) => current + points);
+      })
+      .subscribe();
+
+    const loadRoomGiftPoints = async () => {
+      const { data, error: pointsError } = await supabase
+        .from('live_gift_events')
+        .select('id,host_points')
+        .eq('room_name', roomName);
+      if (!active) return;
+      if (pointsError) {
+        console.warn('YOYO live gift points load failed:', pointsError.message);
+        return;
+      }
+      const rows = data || [];
+      const fetchedIds = new Set(rows.map((row) => String(row.id)));
+      let total = rows.reduce((sum, row) => sum + Math.max(0, Number(row.host_points || 0)), 0);
+      giftEventRealtimeRef.current.forEach((points, eventId) => {
+        if (!fetchedIds.has(eventId)) total += points;
+      });
+      giftEventFetchedRef.current = fetchedIds;
+      setGiftPointsCount(total);
+    };
+
+    loadRoomGiftPoints();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+      giftEventRealtimeRef.current = new Map();
+      giftEventFetchedRef.current = new Set();
+    };
+  }, [roomName, isCall, userId]);
 
   const sendLike = async () => {
     setLikesCount((count) => count + 1);
@@ -190,30 +245,28 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   };
 
   const submitLiveReport = async (reason) => {
-    const { data: room, error: roomError } = await supabase
-      .from('live_rooms')
-      .select('id,host_id')
-      .eq('room_name', roomName)
-      .eq('status', 'live')
-      .maybeSingle();
-
-    if (roomError || !room?.id || !room?.host_id || room.host_id === userId) {
-      Alert.alert('تعذر إرسال البلاغ', 'لم نتمكن من التحقق من البث الحالي. حاول مرة أخرى.');
-      return;
-    }
-
-    const { error: reportError } = await supabase.from('user_reports').insert({
-      reporter_id: userId,
-      reported_user_id: room.host_id,
-      live_room_id: room.id,
-      reason,
-      status: 'pending',
-    });
-
-    if (reportError) {
-      Alert.alert('تعذر إرسال البلاغ', 'حاول مرة أخرى لاحقًا.');
-    } else {
-      Alert.alert('تم استلام البلاغ', 'تم ربط البلاغ بالبث الحالي وإرساله للمراجعة.');
+    try {
+      if (!userId || !roomName) {
+        Alert.alert('تعذر إرسال البلاغ', 'سجّل الدخول وحاول مرة أخرى من داخل البث.');
+        return;
+      }
+      const { data, error: reportError } = await supabase.rpc('submit_live_room_report', {
+        p_room_name: roomName,
+        p_reason: reason,
+      });
+      if (reportError) throw reportError;
+      if (!data?.report_id) {
+        throw new Error('لم يؤكد الخادم حفظ البلاغ. حاول مرة أخرى.');
+      }
+      Alert.alert(
+        data.already_reported ? 'البلاغ مُسجّل بالفعل' : 'تم استلام البلاغ',
+        data.already_reported
+          ? 'سبق إرسال بلاغ عن هذا البث، وهو موجود لدى الإدارة للمراجعة.'
+          : 'تم إرسال البلاغ إلى إدارة YOYO LIVE للمراجعة.'
+      );
+    } catch (reportError) {
+      console.error('YOYO live report submission failed:', reportError);
+      Alert.alert('تعذر إرسال البلاغ', reportError?.message || 'تعذر الاتصال بالخادم. حاول مرة أخرى.');
     }
   };
 
@@ -232,6 +285,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <TitleBadge compact code={hostTitle} />
           <View style={styles.liveStatsRow}>
             <Text style={styles.liveStatsText}>👁 {Number(viewerCount || 0).toLocaleString('en-US')}</Text>
+            <Text style={styles.liveStatsText}>⭐ نقاط الهدايا: {Number(giftPointsCount || 0).toLocaleString('en-US')}</Text>
             <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
               <Text style={styles.likeButtonText}>♥</Text>
