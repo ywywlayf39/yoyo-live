@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,8 +28,9 @@ function timeLabel(milliseconds) {
   return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
-  const [visible, setVisible] = useState(false);
+export default function LiveBattlePanel({ userId, roomName, isHost = false, visible: panelVisible = true }) {
+  const notifiedInviteIds = useRef(new Set());
+  const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
   const [battle, setBattle] = useState(null);
   const [lastResult, setLastResult] = useState(null);
@@ -66,7 +67,24 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     ]);
 
     if (!battleResult.error) setBattle(battleResult.data || null);
-    if (!inviteResult.error) setIncoming(inviteResult.data || []);
+    if (!inviteResult.error) {
+      const pendingInvites = inviteResult.data || [];
+      pendingInvites.forEach((item) => {
+        if (!notifiedInviteIds.current.has(item.id)) {
+          notifiedInviteIds.current.add(item.id);
+          Alert.alert(
+            '🔥 دعوة PK جديدة',
+            (item.host_a_name || 'أحد المضيفين') + ' عاوز يدخل معاك PK. تقبل التحدي؟',
+            [
+              { text: 'رفض', style: 'cancel', onPress: () => respond(item, false) },
+              { text: 'قبول PK', onPress: () => respond(item, true) },
+            ],
+            { cancelable: true }
+          );
+        }
+      });
+      setIncoming(pendingInvites);
+    }
     if (!recentResult.error) setLastResult(recentResult.data || null);
   }, [userId, roomName, isHost]);
 
@@ -115,7 +133,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
       return;
     }
     setRooms(data || []);
-    setVisible(true);
+    setModalVisible(true);
   };
 
   const sendInvite = async (room) => {
@@ -130,7 +148,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
       Alert.alert('تعذر إرسال الدعوة', error.message || 'حاول مرة أخرى.');
       return;
     }
-    setVisible(false);
+    setModalVisible(false);
     Alert.alert('تم إرسال التحدي 👑', 'أرسلنا دعوة للمضيف ' + room.host_name + '. انتظر رده.');
     refresh();
   };
@@ -153,7 +171,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     } else if (data?.status === 'interrupted') {
       Alert.alert('تعذر بدء التحدي', 'أحد البثين لم يعد نشطًا.');
     } else if (accept) {
-      Alert.alert('قبلت التحدي 🔥', 'يبدأ التحدي بعد عدّ تنازلي 10 ثوانٍ.');
+      Alert.alert('قبلت التحدي 🔥', 'مدة جولة PK: ' + (data?.duration_minutes || 30) + ' دقيقة. يبدأ التحدي بعد عدّ تنازلي 10 ثوانٍ.');
     }
     refresh();
   };
@@ -161,6 +179,21 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
   const cancelInvite = async (item) => {
     const { error } = await supabase.rpc('yoyo_battle_cancel', { p_battle_id: item.id });
     if (error) Alert.alert('تعذر إلغاء الدعوة', error.message || 'حاول مرة أخرى.');
+    refresh();
+  };
+
+  const endBattle = async () => {
+    if (!battle?.id || busyId) return;
+    setBusyId('end');
+    const { data, error } = await supabase.rpc('yoyo_battle_end', {
+      p_battle_id: battle.id,
+    });
+    setBusyId('');
+    if (error) {
+      Alert.alert('تعذر إنهاء PK', error.message || 'حاول مرة أخرى.');
+      return;
+    }
+    Alert.alert('انتهت جولة PK', data?.result === 'draw' ? 'انتهت الجولة بالتعادل.' : 'تم تسجيل النتيجة النهائية.');
     refresh();
   };
 
@@ -173,7 +206,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     return { label: 'بانتظار تثبيت النتيجة', value: '00:00' };
   }, [battle, now]);
 
-  if (!isHost) return null;
+  if (!isHost || !panelVisible) return null;
 
   return (
     <View style={styles.wrap}>
@@ -181,13 +214,13 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
         <View style={styles.heading}>
           <Text style={styles.crown}>👑</Text>
           <View>
-            <Text style={styles.title}>تحدي الملوك</Text>
-            <Text style={styles.subtitle}>YOYO BATTLE · تحدي بين مضيفين</Text>
+            <Text style={styles.title}>PK تحدي الملوك</Text>
+            <Text style={styles.subtitle}>YOYO PK · مواجهة بين مضيفين</Text>
           </View>
         </View>
         {!battle ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
-            <Text style={styles.inviteText}>＋ تحدي</Text>
+            <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -196,7 +229,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
 
       {!battle && lastResult ? (
         <View style={styles.resultCard}>
-          <Text style={styles.resultTitle}>{lastResult.status === 'interrupted' ? 'انتهى التحدي دون نتيجة' : lastResult.result === 'draw' ? '🤝 تعادل في آخر تحدي' : '🏆 نتيجة آخر تحدي'}</Text>
+          <Text style={styles.resultTitle}>{lastResult.status === 'interrupted' ? 'انتهى PK دون نتيجة' : lastResult.result === 'draw' ? '🤝 تعادل في آخر تحدي' : '🏆 نتيجة آخر PK'}</Text>
           <Text style={styles.resultScore}>{lastResult.host_a_name}  {Number(lastResult.score_a || 0).toLocaleString('ar-EG')}  -  {Number(lastResult.score_b || 0).toLocaleString('ar-EG')}  {lastResult.host_b_name}</Text>
           {lastResult.status === 'completed' && lastResult.result !== 'draw' ? <Text style={styles.resultWinner}>الفائز: {lastResult.result === 'host_a' ? lastResult.host_a_name : lastResult.host_b_name} 👑</Text> : null}
         </View>
@@ -204,8 +237,8 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
 
       {incoming.map((item) => (
         <View key={item.id} style={styles.inviteCard}>
-          <Text style={styles.inviteTitle}>🔥 دعوة تحدي جديدة</Text>
-          <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في جولة. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
+          <Text style={styles.inviteTitle}>🔥 دعوة PK جديدة</Text>
+          <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في PK. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
           <View style={styles.actions}>
             <TouchableOpacity
               disabled={!!busyId}
@@ -253,15 +286,29 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
             </View>
           </View>
           <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
+          <TouchableOpacity
+            disabled={!!busyId}
+            style={[styles.endBattleButton, !!busyId && { opacity: 0.6 }]}
+            onPress={() => Alert.alert(
+              'إنهاء جولة PK؟',
+              'سيتم إيقاف الجولة وحفظ النتيجة الحالية. لن يتم حذف أي هدايا أو أرصدة.',
+              [
+                { text: 'استمرار', style: 'cancel' },
+                { text: 'إنهاء PK', style: 'destructive', onPress: endBattle },
+              ],
+            )}
+          >
+            <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
 
-      <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>اختار منافسك 👑</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}><Text style={styles.close}>✕</Text></TouchableOpacity>
+              <TouchableOpacity onPress={() => setModalVisible(false)}><Text style={styles.close}>✕</Text></TouchableOpacity>
             </View>
             <Text style={styles.modalHint}>تقدر تتحدى مضيفًا يبث الآن. لازم الطرفين يكونوا في بث مباشر.</Text>
             <ScrollView style={{ maxHeight: 330 }}>
@@ -278,7 +325,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
                     style={styles.challengeButton}
                     onPress={() => sendInvite(room)}
                   >
-                    <Text style={styles.challengeText}>{busyId === room.room_name ? '...' : 'تحدي'}</Text>
+                    <Text style={styles.challengeText}>{busyId === room.room_name ? '...' : 'PK'}</Text>
                   </TouchableOpacity>
                 </View>
               ))}
@@ -326,6 +373,8 @@ const styles = StyleSheet.create({
   timerLabel: { color: C.muted, fontSize: 10, marginTop: 5 },
   timer: { color: C.white, fontSize: 16, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
   scoreHint: { color: C.muted, fontSize: 10, textAlign: 'center', marginTop: 9 },
+  endBattleButton: { alignSelf: 'center', marginTop: 10, backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 10, paddingHorizontal: 18, paddingVertical: 8 },
+  endBattleText: { color: C.white, fontWeight: '900', fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modal: { backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -30,6 +30,7 @@ import LiveMusicLibrary from './LiveMusicLibrary';
 import LiveMusicSync from './LiveMusicSync';
 import LiveRoomChat from './LiveRoomChat';
 import LiveBattleVote from './LiveBattleVote';
+import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
 
@@ -50,6 +51,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [hostFrameCode, setHostFrameCode] = useState(null);
   const [hostTitle, setHostTitle] = useState(null);
   const [toolsVisible, setToolsVisible] = useState(false);
+  const [pkPanelVisible, setPkPanelVisible] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [cleanView, setCleanView] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
@@ -373,35 +375,27 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           >
             <Text style={styles.standbyButtonText}>✨ الفلاتر</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.pkToolsButton}
+            onPress={() => { setToolsVisible(false); setFiltersVisible(false); setPkPanelVisible(true); }}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.standbyButtonText}>👑 PK</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
 
-      <View pointerEvents="none" style={styles.videoStage}>
-        {showStandby && !isCall ? (
-          <View style={styles.standbyView}>
-            <ProfileFrame frameCode={hostFrameCode} size={136}>
-              {hostAvatar ? <Image source={{ uri: hostAvatar }} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#34263F' }}><Text style={styles.standbyAvatarEmoji}>👤</Text></View>}
-            </ProfileFrame>
-            <Text style={styles.standbyTitle}>{hostName || 'صاحب البث'}</Text>
-            <TitleBadge code={hostTitle} />
-            <Text style={styles.standbyText}>في وضع الانتظار</Text>
-            <Text style={styles.standbySubtext}>الصوت مستمر ويمكنك الاستماع للبث</Text>
-          </View>
-        ) : videoTracks.length > 0 ? videoTracks.map((track, index) => (
-          <VideoTrack
-            key={track.publication.trackSid || `${track.participant.identity}-${index}`}
-            trackRef={track}
-            objectFit="contain"
-            style={styles.video}
-          />
-        )) : (
-          <View style={styles.waiting}>
-            {hostAvatar ? <Image source={{ uri: hostAvatar }} style={styles.waitingAvatar} /> : <View style={styles.waitingAvatarFallback}><Text style={styles.waitingEmoji}>{isCall && callType === 'audio' ? '📞' : '📹'}</Text></View>}
-            <Text style={styles.waitingTitle}>{hostName || 'YOYO LIVE'}</Text>
-            <Text style={styles.waitingText}>{isCall && callType === 'audio' ? 'المكالمة الصوتية جاهزة. يمكنك التحدث الآن.' : 'الكاميرا في انتظار بدء الصورة المباشرة'}</Text>
-          </View>
-        )}
-      </View>
+      <LiveBattleStage
+        roomName={roomName}
+        userId={userId}
+        isCall={isCall}
+        isStandby={showStandby}
+        hostName={hostName}
+        hostAvatar={hostAvatar}
+        hostFrameCode={hostFrameCode}
+        hostTitle={hostTitle}
+        videoTracks={videoTracks}
+      />
 
       {!cleanView && toolsVisible ? (
       <ScrollView
@@ -412,7 +406,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       >
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
         
-        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} /> : null}
+
         {!isCall && userId ? <LiveBattleVote roomName={roomName} userId={userId} /> : null}
         {!isCall && !isHost && userId ? (
           <TouchableOpacity style={styles.reportButton} onPress={reportLiveRoom} activeOpacity={0.85}>
@@ -422,6 +416,10 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       </ScrollView>
       ) : null}
 
+
+      <View pointerEvents={pkPanelVisible ? 'auto' : 'none'} style={styles.pkPanelOverlay}>
+        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} /> : null}
+      </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
         <View style={styles.filterPanel}>
@@ -461,7 +459,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -870,6 +868,8 @@ const styles = StyleSheet.create({
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  pkPanelOverlay: { position: 'absolute', top: 174, left: 12, right: 12, zIndex: 145, elevation: 55 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 

@@ -23,7 +23,7 @@ for (const action of ['pause', 'resume', 'stop']) {
 }
 assert.ok(room.includes('<LiveMusicSync') && room.includes('isHost={isHost}'), 'Shared music sync must run for hosts and viewers');
 assert.ok(!sync.includes('if (!visible) return null'), 'Shared music playback must not depend on opening the tools panel');
-assert.ok(!room.includes('visible={toolsVisible}'), 'Room tools visibility must not gate audience music playback');
+assert.ok(!/<LiveMusicSync\b[^>]*\bvisible\s*=/.test(room), 'Room tools visibility must not gate audience music playback');
 assert.ok(room.includes('<LiveMusicLibrary roomName={roomName} userId={userId} />'), 'Host library must receive room and user context');
 assert.ok(room.includes("p_action: 'stop'"), 'Shared music must stop when the host ends the room');
 
