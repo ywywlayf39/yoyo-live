@@ -22,6 +22,7 @@ on:
       - feature/reels-moderation-dec-2026
       - feature/coins-gifts-store-dec-2026
       - feature/member-delete-own-messages-dec-2026
+      - feature/member-delete-notifications-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
