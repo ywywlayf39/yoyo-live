@@ -570,16 +570,27 @@ export default function App() {
     }
     let active = true;
     const refreshUnreadNotifications = async () => {
-      const { count, error } = await supabase.from('user_notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('recipient_id', session.user.id)
-        .is('read_at', null);
-      if (!error && active) setUnreadNotificationCount(count || 0);
-      if (error) console.warn('YOYO LIVE notification badge:', error.message);
+      const [notificationsResult, messagesResult] = await Promise.all([
+        supabase.from('user_notifications')
+          .select('id', { count: 'exact', head: true })
+          .eq('recipient_id', session.user.id)
+          .is('read_at', null),
+        supabase.from('direct_messages')
+          .select('id', { count: 'exact', head: true })
+          .eq('recipient_id', session.user.id)
+          .is('read_at', null),
+      ]);
+      if (active && !notificationsResult.error && !messagesResult.error) {
+        setUnreadNotificationCount((notificationsResult.count || 0) + (messagesResult.count || 0));
+      }
+      if (notificationsResult.error || messagesResult.error) {
+        console.warn('YOYO LIVE notification badge:', notificationsResult.error?.message || messagesResult.error?.message);
+      }
     };
     refreshUnreadNotifications();
     const channel = supabase.channel('yoyo-notifications-' + session.user.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_notifications', filter: 'recipient_id=eq.' + session.user.id }, refreshUnreadNotifications)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages', filter: 'recipient_id=eq.' + session.user.id }, refreshUnreadNotifications)
       .subscribe();
     return () => {
       active = false;
