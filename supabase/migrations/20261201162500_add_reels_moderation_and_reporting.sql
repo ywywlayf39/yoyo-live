@@ -15,9 +15,11 @@ create table if not exists public.reel_reports (
   constraint reel_reports_unique_reporter unique (reel_id, reporter_id)
 );
 alter table public.reel_reports enable row level security;
+drop policy if exists "Members report published reels" on public.reel_reports;
 create policy "Members report published reels" on public.reel_reports for insert to authenticated
 with check (reporter_id = (select auth.uid()) and reporter_id <> owner_id
   and exists (select 1 from public.reels r where r.id = reel_id and r.user_id = owner_id and r.status = 'published'));
+drop policy if exists "Admins view reel reports" on public.reel_reports;
 create policy "Admins view reel reports" on public.reel_reports for select to authenticated
 using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'),'') = 'admin');
 
@@ -28,6 +30,7 @@ create table if not exists public.reel_moderation_actions (
   reason text not null check (char_length(reason) between 5 and 500), created_at timestamptz not null default now()
 );
 alter table public.reel_moderation_actions enable row level security;
+drop policy if exists "Admins view reel moderation actions" on public.reel_moderation_actions;
 create policy "Admins view reel moderation actions" on public.reel_moderation_actions for select to authenticated
 using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'),'') = 'admin');
 
@@ -37,6 +40,7 @@ create table if not exists public.reel_posting_suspensions (
   suspended_until timestamptz, revoked_at timestamptz, revoked_by uuid references auth.users(id)
 );
 alter table public.reel_posting_suspensions enable row level security;
+drop policy if exists "Admins view reel posting suspensions" on public.reel_posting_suspensions;
 create policy "Admins view reel posting suspensions" on public.reel_posting_suspensions for select to authenticated
 using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'),'') = 'admin');
 
