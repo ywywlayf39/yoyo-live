@@ -48,13 +48,13 @@ export default function LiveBattleVote({ roomName, userId }) {
     }
     setMyVote(minutes);
     setTally(data?.tally || {});
-    Alert.alert('تم تسجيل صوتك', 'اخترت مدة ' + minutes + ' دقيقة. يمكنك تغيير تصويتك قبل بدء التحدي.');
+    Alert.alert('تم تسجيل صوتك', 'اخترت مدة ' + minutes + ' دقيقة. يمكنك تغيير تصويتك قبل بدء PK.');
   };
 
   if (!battle) return null;
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>🗳️ تصويت مدة التحدي</Text>
+      <Text style={styles.title}>🗳️ تصويت مدة PK</Text>
       {battle.status === 'pending' ? (
         <>
           <Text style={styles.hint}>اختاروا مدة الجولة. كل مشاهد في البثين له صوت واحد ويمكنه تغييره قبل قبول التحدي.</Text>
@@ -69,7 +69,7 @@ export default function LiveBattleVote({ roomName, userId }) {
           <Text style={styles.hint}>لو مفيش تصويت، المدة الافتراضية 30 دقيقة. عند التعادل تُختار المدة الأطول.</Text>
         </>
       ) : (
-        <Text style={styles.active}>مدة الجولة الحالية: {battle.duration_minutes || 30} دقيقة</Text>
+        <Text style={styles.active}>مدة PK الحالية: {battle.duration_minutes || 30} دقيقة</Text>
       )}
     </View>
   );
