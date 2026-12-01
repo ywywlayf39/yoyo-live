@@ -1,5 +1,5 @@
 name: Build YOYO LIVE Android release APK
-# Rebuild the native app after live-room UI, video framing, control-layout, PK regression tests, and result overlay changes.
+# Rebuild the native app after live-room UI, video framing, control-layout, PK regression tests, result overlay, and scoreboard spacing changes.
 # Rebuild after the fixed/lucky live gift mode integration and PK split-screen changes.
 
 on:
