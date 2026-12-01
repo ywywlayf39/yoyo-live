@@ -564,6 +564,25 @@ export default function ReelsScreen({ userId, onBack }) {
     ]);
   };
 
+  const reportReel = (item) => {
+    if (!userId || item.user_id === userId) return;
+    const choices = [
+      ['harassment','تحرش أو إساءة'],['hate','خطاب كراهية'],['sexual_content','محتوى جنسي'],
+      ['violence','عنف'],['spam','احتيال أو محتوى مزعج'],['impersonation','انتحال شخصية'],['other','سبب آخر'],
+    ];
+    Alert.alert('إبلاغ عن الريل', 'اختار سبب البلاغ وسيصل إلى إدارة YOYO LIVE للمراجعة.', [
+      ...choices.map(([reason,label]) => ({ text: label, onPress: async () => {
+        const { error } = await supabase.from('reel_reports').insert({
+          reel_id: item.id, reporter_id: userId, owner_id: item.user_id, reason,
+        });
+        if (error?.code === '23505') Alert.alert('تم استلام بلاغك بالفعل', 'سبق وأبلغت عن هذا الريل.');
+        else if (error) Alert.alert('تعذر إرسال البلاغ', error.message || 'حاول مرة أخرى.');
+        else Alert.alert('تم إرسال البلاغ', 'شكرًا لمساعدتنا في الحفاظ على مجتمع آمن.');
+      }})),
+      { text: 'إلغاء', style: 'cancel' },
+    ]);
+  };
+
   const renderReel = ({ item }) => (
     <View style={[styles.reelCard, { height: reelHeight, width: '100%' }]}>
       <ReelPlayer uri={item.videoUrl} active={item.id === activeId} height={reelHeight} />
@@ -598,6 +617,10 @@ export default function ReelsScreen({ userId, onBack }) {
             <Text style={styles.sideActionIcon}>💬</Text>
             <Text style={styles.sideActionCount}>{item.commentsCount ?? commentCounts[item.id] ?? 0}</Text>
           </TouchableOpacity>
+          {item.user_id !== userId && <TouchableOpacity onPress={() => reportReel(item)} style={styles.sideActionButton}>
+            <Text style={styles.sideActionIcon}>🚩</Text>
+            <Text style={styles.sideActionCount}>إبلاغ</Text>
+          </TouchableOpacity>}
         </>}
       </View>
     </View>
