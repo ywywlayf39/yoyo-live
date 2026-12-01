@@ -65,7 +65,7 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
   useEffect(() => { loadProfile(); }, [userId]);
 
   const saveProfile = async () => {
-    if (!name.trim()) { setError('اكتب اسمك الأول.'); return; }
+    if (!name.trim()) { setError('{tx('اكتب اسمك', 'Enter your name')} الأول.'); return; }
     const match = birthDateInput.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     if (!match) { setError('اكتب تاريخ الميلاد بالشكل يوم/شهر/سنة.'); return; }
     const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
@@ -85,8 +85,8 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
       .eq('id', userId)
       .select('display_name,country,gender,birth_date,selected_frame_code')
       .maybeSingle();
-    if (saveError) setError('تعذر حفظ التعديلات: ' + saveError.message);
-    else if (!savedProfile) setError('لم يتم حفظ التعديلات. تأكد من تسجيل الدخول ثم حاول مرة أخرى.');
+    if (saveError) setError('تعذر {tx('حفظ التعديلات', 'Save changes')}: ' + saveError.message);
+    else if (!savedProfile) setError('لم يتم {tx('حفظ التعديلات', 'Save changes')}. تأكد من تسجيل الدخول ثم حاول مرة أخرى.');
     else {
       setProfile(current => ({ ...current, ...savedProfile }));
       setSuccess('تم حفظ بيانات الحساب بنجاح ✓');
@@ -186,7 +186,7 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
 
   const deleteAccount = () => {
     Alert.alert(
-      'حذف الحساب نهائيًا',
+      '{tx('حذف الحساب نهائيًا', 'Delete account permanently')}',
       'سيتم حذف ملفك الشخصي وصورك ورسائلك وبيانات المحفظة والاتصالات المرتبطة بالحساب. لا يمكن التراجع عن هذا الإجراء.',
       [
         { text: 'إلغاء', style: 'cancel' },
@@ -226,7 +226,7 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <TouchableOpacity onPress={onBack} style={styles.back}><Text style={styles.backText}>رجوع ←</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onBack} style={styles.back}><Text style={styles.backText}>{tx('رجوع ←', 'Back →')}</Text></TouchableOpacity>
       <Text style={styles.logo}>YOYO LIVE 💗</Text>
       <Text style={styles.title}>{tx('حسابي', 'My account')}</Text>
       <View style={{ backgroundColor: '#191424', borderRadius: 14, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: '#59476b' }}>
@@ -242,76 +242,76 @@ export default function AccountScreen({ userId, email, onBack, onAvatarChanged, 
           <View style={styles.card}>
             <TouchableOpacity style={styles.avatarWrap} onPress={changeAvatar} disabled={uploading}>
               {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.avatarEmoji}>👤</Text></View>}
-              <Text style={styles.changePhoto}>{uploading ? 'جارٍ رفع الصورة...' : '📷 تغيير صورة البروفايل'}</Text>
+              <Text style={styles.changePhoto}>{uploading ? '{tx('جارٍ رفع الصورة...', 'Uploading photo...')}' : '{tx('📷 تغيير صورة البروفايل', '📷 Change profile photo')}'}</Text>
               <TitleBadge code={profile?.selected_title} />
             </TouchableOpacity>
             <View style={styles.frameSection}>
-              <Text style={styles.frameTitle}>إطار صورتك الشخصية</Text>
-              <Text style={styles.frameHint}>اختار الإطار، وسيظهر للأعضاء الآخرين بعد الحفظ.</Text>
+              <Text style={styles.frameTitle}>{tx('إطار صورتك الشخصية', 'Profile picture frame')}</Text>
+              <Text style={styles.frameHint}>{tx('اختار الإطار، وسيظهر للأعضاء الآخرين بعد الحفظ.', 'Choose a frame. Other members will see it after you save.')}</Text>
               <View style={styles.framePreview}>
                 <ProfileFrame frameCode={selectedFrameCode} size={104}>
                   {profile?.avatar_url ? <Image source={{ uri: profile.avatar_url }} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 42 }}>👤</Text></View>}
                 </ProfileFrame>
               </View>
-              <Text style={styles.frameBalance}>رصيدك: {coinBalance.toLocaleString('ar-EG')} عملة</Text>
+              <Text style={styles.frameBalance}>{tx('رصيدك:', 'Your balance:')} {coinBalance.toLocaleString(isEnglish ? 'en-US' : 'ar-EG')} {tx('عملة', 'coins')}</Text>
               <View style={styles.frameChoices}>
                 <TouchableOpacity onPress={() => selectFrame('classic')} style={[styles.frameOption, selectedFrameCode === 'classic' && styles.frameOptionActive]}>
-                  <Text style={styles.frameOptionName}>الإطار الكلاسيكي</Text>
-                  <Text style={styles.frameOptionMeta}>مجاني</Text>
+                  <Text style={styles.frameOptionName}>{tx('الإطار الكلاسيكي', 'Classic frame')}</Text>
+                  <Text style={styles.frameOptionMeta}>{tx('مجاني', 'Free')}</Text>
                 </TouchableOpacity>
                 {frames.filter(frame => frame.code !== 'classic').map((frame) => {
                   const owned = ownedFrameCodes.includes(frame.code);
                   const vipUnlocked = frame.vip_only && vipActive;
                   const locked = !owned && !vipUnlocked && (Number(frame.coin_cost || 0) > 0 || frame.vip_only);
-                  const label = owned ? 'تم فتحه' : vipUnlocked ? 'متاح مع VIP' : frame.coin_cost > 0 ? Number(frame.coin_cost).toLocaleString('ar-EG') + ' عملة' : frame.vip_only ? 'يتطلب VIP' : 'مجاني';
+                  const label = owned ? 'تم فتحه' : vipUnlocked ? 'متاح مع VIP' : frame.coin_cost > 0 ? Number(frame.coin_cost).toLocaleString('ar-EG') + ' عملة' : frame.vip_only ? 'يتطلب VIP' : '{tx('مجاني', 'Free')}';
                   return <TouchableOpacity key={frame.code} disabled={frameBusy === frame.code} onPress={() => chooseFrame(frame)} style={[styles.frameOption, selectedFrameCode === frame.code && styles.frameOptionActive, locked && styles.frameOptionLocked]}>
                     <Text style={styles.frameOptionName}>{frame.name}</Text>
                     <Text style={styles.frameOptionMeta}>{frameBusy === frame.code ? 'جارٍ التنفيذ…' : label}</Text>
-                    {selectedFrameCode === frame.code ? <Text style={styles.frameOptionMeta}>مفعّل الآن ✓</Text> : null}
+                    {selectedFrameCode === frame.code ? <Text style={styles.frameOptionMeta}>{tx('مفعّل الآن ✓', 'Active now ✓')}</Text> : null}
                   </TouchableOpacity>;
                 })}
               </View>
             </View>
-            <Text style={styles.label}>الاسم</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="اكتب اسمك" placeholderTextColor="#8e8798" textAlign="right" />
-            <Text style={styles.label}>البريد الإلكتروني</Text><Text style={styles.value}>{email || 'غير متاح'}</Text>
-            <Text style={styles.label}>البلد</Text>
+            <Text style={styles.label}>{tx('الاسم', 'Name')}</Text>
+            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="{tx('اكتب اسمك', 'Enter your name')}" placeholderTextColor="#8e8798" textAlign="right" />
+            <Text style={styles.label}>{tx('البريد الإلكتروني', 'Email address')}</Text><Text style={styles.value}>{email || '{tx('غير متاح', 'Unavailable')}'}</Text>
+            <Text style={styles.label}>{tx('البلد', 'Country')}</Text>
             <TouchableOpacity style={styles.input} onPress={() => setShowCountries(!showCountries)}><Text style={styles.value}>{country}　⌄</Text></TouchableOpacity>
             {showCountries && <View style={styles.countryList}>{countries.map(item => <TouchableOpacity key={item} style={styles.countryItem} onPress={() => { setCountry(item); setShowCountries(false); }}><Text style={styles.value}>{item}</Text></TouchableOpacity>)}</View>}
-            <Text style={styles.label}>النوع</Text>
+            <Text style={styles.label}>{tx('النوع', 'Gender')}</Text>
             <View style={styles.genderRow}>{['ذكر','أنثى'].map(item => <TouchableOpacity key={item} onPress={() => setGender(item)} style={[styles.genderOption, gender === item && styles.genderSelected]}><Text style={[styles.genderText, gender === item && styles.genderTextSelected]}>{item}</Text></TouchableOpacity>)}</View>
-            <Text style={styles.label}>تاريخ الميلاد</Text>
-            <TextInput style={styles.input} value={birthDateInput} onChangeText={value => { const digits = value.replace(/\D/g, '').slice(0, 8); setBirthDateInput(digits.length <= 2 ? digits : digits.length <= 4 ? digits.slice(0,2) + '/' + digits.slice(2) : digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)); }} placeholder="يوم/شهر/سنة مثال 15/08/2000" placeholderTextColor="#8e8798" keyboardType="numeric" textAlign="right" />
-            <Text style={styles.note}>تاريخ الميلاد لا يظهر للأعضاء الآخرين.</Text>
+            <Text style={styles.label}>{tx('تاريخ الميلاد', 'Date of birth')}</Text>
+            <TextInput style={styles.input} value={birthDateInput} onChangeText={value => { const digits = value.replace(/\D/g, '').slice(0, 8); setBirthDateInput(digits.length <= 2 ? digits : digits.length <= 4 ? digits.slice(0,2) + '/' + digits.slice(2) : digits.slice(0,2) + '/' + digits.slice(2,4) + '/' + digits.slice(4)); }} placeholder="{tx('يوم/شهر/سنة مثال 15/08/2000', 'DD/MM/YYYY e.g. 15/08/2000')}" placeholderTextColor="#8e8798" keyboardType="numeric" textAlign="right" />
+            <Text style={styles.note}>{tx('تاريخ الميلاد لا يظهر للأعضاء الآخرين.', 'Your date of birth is not visible to other members.')}</Text>
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {success ? <Text accessibilityRole="alert" style={styles.success}>{success}</Text> : null}
           <TouchableOpacity onPress={saveProfile} style={[styles.button, saving && styles.disabled]} disabled={saving || uploading}>
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>حفظ التعديلات</Text>}
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{tx('حفظ التعديلات', 'Save changes')}</Text>}
           </TouchableOpacity>
-          <Text style={styles.hint}>تغيير الصورة يتم فور رفعها، وتعديل الاسم والبلد والنوع وتاريخ الميلاد يتم عند الضغط على حفظ التعديلات.</Text>
+          <Text style={styles.hint}>تغيير الصورة يتم فور رفعها، وتعديل الاسم والبلد والنوع وتاريخ الميلاد يتم عند الضغط على {tx('حفظ التعديلات', 'Save changes')}.</Text>
           <View style={styles.deleteSection}>
-            <Text style={styles.deleteTitle}>إدارة الحساب</Text>
+            <Text style={styles.deleteTitle}>{tx('إدارة الحساب', 'Account management')}</Text>
             <TouchableOpacity onPress={onOpenMyReports} style={styles.externalDeleteLink}>
-              <Text style={styles.externalDeleteText}>شكاواي وبلاغاتي وإلغاء الشكوى</Text>
+              <Text style={styles.externalDeleteText}>{tx('شكاواي وبلاغاتي وإلغاء الشكوى', 'My reports and complaints')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => Linking.openURL('https://ywywlayf39.github.io/yoyo-live/privacy-policy.html')} style={styles.externalDeleteLink}>
-              <Text style={styles.externalDeleteText}>سياسة الخصوصية</Text>
+              <Text style={styles.externalDeleteText}>{tx('سياسة الخصوصية', 'Privacy policy')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => Linking.openURL('https://ywywlayf39.github.io/yoyo-live/terms.html')} style={styles.externalDeleteLink}>
-              <Text style={styles.externalDeleteText}>شروط الاستخدام</Text>
+              <Text style={styles.externalDeleteText}>{tx('شروط الاستخدام', 'Terms of use')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={openDeletionPage} style={styles.externalDeleteLink}>
-              <Text style={styles.externalDeleteText}>طلب حذف الحساب من خارج التطبيق</Text>
+              <Text style={styles.externalDeleteText}>{tx('طلب حذف الحساب من خارج التطبيق', 'Request account deletion outside the app')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={deleteAccount}
               style={[styles.deleteButton, deleting && styles.disabled]}
               disabled={deleting || saving || uploading}
             >
-              {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.deleteButtonText}>حذف الحساب نهائيًا</Text>}
+              {deleting ? <ActivityIndicator color="#fff" /> : <Text style={styles.deleteButtonText}>{tx('حذف الحساب نهائيًا', 'Delete account permanently')}</Text>}
             </TouchableOpacity>
-            <Text style={styles.deleteHint}>حذف الحساب نهائي ولا يمكن استرجاعه.</Text>
+            <Text style={styles.deleteHint}>{tx('حذف الحساب نهائي ولا يمكن استرجاعه.', 'Account deletion is permanent and cannot be undone.')}</Text>
           </View>
         </>
       )}
