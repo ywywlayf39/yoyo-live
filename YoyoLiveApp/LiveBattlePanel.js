@@ -164,6 +164,21 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
     refresh();
   };
 
+  const endBattle = async () => {
+    if (!battle?.id || busyId) return;
+    setBusyId('end');
+    const { data, error } = await supabase.rpc('yoyo_battle_end', {
+      p_battle_id: battle.id,
+    });
+    setBusyId('');
+    if (error) {
+      Alert.alert('تعذر إنهاء PK', error.message || 'حاول مرة أخرى.');
+      return;
+    }
+    Alert.alert('انتهت جولة PK', data?.result === 'draw' ? 'انتهت الجولة بالتعادل.' : 'تم تسجيل النتيجة النهائية.');
+    refresh();
+  };
+
   const countdown = useMemo(() => {
     if (!battle?.starts_at) return null;
     const start = new Date(battle.starts_at).getTime();
@@ -253,6 +268,20 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false }) {
             </View>
           </View>
           <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
+          <TouchableOpacity
+            disabled={!!busyId}
+            style={[styles.endBattleButton, !!busyId && { opacity: 0.6 }]}
+            onPress={() => Alert.alert(
+              'إنهاء جولة PK؟',
+              'سيتم إيقاف الجولة وحفظ النتيجة الحالية. لن يتم حذف أي هدايا أو أرصدة.',
+              [
+                { text: 'استمرار', style: 'cancel' },
+                { text: 'إنهاء PK', style: 'destructive', onPress: endBattle },
+              ],
+            )}
+          >
+            <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
 
@@ -326,6 +355,8 @@ const styles = StyleSheet.create({
   timerLabel: { color: C.muted, fontSize: 10, marginTop: 5 },
   timer: { color: C.white, fontSize: 16, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
   scoreHint: { color: C.muted, fontSize: 10, textAlign: 'center', marginTop: 9 },
+  endBattleButton: { alignSelf: 'center', marginTop: 10, backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 10, paddingHorizontal: 18, paddingVertical: 8 },
+  endBattleText: { color: C.white, fontWeight: '900', fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modal: { backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
