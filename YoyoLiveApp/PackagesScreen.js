@@ -90,7 +90,7 @@ export default function PackagesScreen({ userId, onBack }) {
         settings?.bank_name && 'البنك: ' + settings.bank_name,
         settings?.bank_account_name && 'اسم صاحب الحساب: ' + settings.bank_account_name,
         settings?.bank_account_number && 'رقم الحساب: ' + settings.bank_account_number,
-      ].filter(Boolean).join('\\n')
+      ].filter(Boolean).join('\n')
     : paymentValue;
 
   const submitRequest = () => {
