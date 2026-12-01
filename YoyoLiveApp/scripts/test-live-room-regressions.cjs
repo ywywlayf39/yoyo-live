@@ -73,8 +73,10 @@ assert.ok(gift.includes("width: '23.5%', minHeight: 88") && gift.includes("fontS
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
-assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration") && room.includes("top: 78") && room.includes("width: 122"),
+assert.ok(room.includes("headerDuration") && room.includes("top: 78") && room.includes("width: 88") && room.includes("durationText: { color: '#FFFFFF', fontSize: 10"),
   'Live duration must stay in a compact independent position below the header');
+assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButtonText}>×"),
+  'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 12'),
