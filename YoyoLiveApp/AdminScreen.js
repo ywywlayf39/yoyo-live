@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { supabase } from './supabase';
 import { calculateGiftEconomics } from './financialCalculator';
 
@@ -1065,6 +1065,12 @@ export default function AdminScreen({ onBack }) {
               <Text style={styles.person}>حالة الريل: {reel.status === 'published' ? 'منشور' : 'مخفي'}</Text>
               <Text style={styles.person}>المشاهدات: {Number(reel.views_count || 0).toLocaleString('ar-EG')}</Text>
               {!!reel.caption && <Text style={styles.details}>{reel.caption}</Text>}
+              <TouchableOpacity style={styles.reviewButton} onPress={() => {
+                const videoUrl = supabase.storage.from('reels').getPublicUrl(reel.video_path).data.publicUrl;
+                Linking.openURL(videoUrl).catch(() => Alert.alert('تعذر فتح الفيديو', 'حاول مرة أخرى.'));
+              }}>
+                <Text style={styles.actionText}>▶ مشاهدة الريل للمراجعة</Text>
+              </TouchableOpacity>
               <Text style={styles.date}>تاريخ النشر: {reel.created_at ? new Date(reel.created_at).toLocaleString('ar-EG') : 'غير متاح'}</Text>
               {!!reel.report_id && <>
                 <Text style={styles.reason}>🚩 بلاغ: {reasonLabels[reel.reason] || reel.reason}</Text>
