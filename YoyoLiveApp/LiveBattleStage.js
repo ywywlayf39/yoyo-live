@@ -32,7 +32,7 @@ function OpponentRoomContent({ hostName }) {
         <VideoTrack
           key={track.publication.trackSid || `pk-${track.participant.identity}-${index}`}
           trackRef={track}
-          objectFit="cover"
+          objectFit="contain"
           style={styles.video}
         />
       )) : (
@@ -52,7 +52,6 @@ function OpponentRoomContent({ hostName }) {
 export default function LiveBattleStage({
   roomName,
   userId,
-  isHost,
   isCall,
   isStandby,
   hostName,
