@@ -22,9 +22,19 @@ function formatTime(milliseconds) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-function OpponentRoomContent({ hostName, connectionError }) {
+function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const videoTracks = tracks.filter(isTrackReference);
+  const diagnostic = videoTracks.slice(0, 2).map((track) => {
+    const publication = track.publication;
+    const mediaTrack = publication?.track?.mediaStreamTrack;
+    let dimensions = '';
+    try {
+      const settings = mediaTrack?.getSettings?.();
+      if (settings?.width || settings?.height) dimensions = ` ${settings.width || 0}x${settings.height || 0}`;
+    } catch (_) {}
+    return `${track.participant?.identity || 'camera'} ${publication?.isSubscribed ? 'SUB' : 'NO-SUB'} ${publication?.isMuted ? 'MUTED' : 'LIVE'} ${mediaTrack?.readyState || 'NO-MEDIA'}${dimensions}`;
+  }).join(' | ');
 
   return (
     <View style={styles.opponentVideoRoot}>
@@ -47,6 +57,12 @@ function OpponentRoomContent({ hostName, connectionError }) {
         <Text numberOfLines={1} style={styles.nameText}>{hostName || 'المنافس'}</Text>
         <Text style={styles.liveTag}>LIVE</Text>
       </View>
+      <View pointerEvents="none" style={styles.diagnostic}>
+        <Text style={styles.diagnosticText}>
+          {roomConnected ? 'LK CONNECTED' : 'LK CONNECTING'} · {tracks.length} CAM · {videoTracks.length} SUB
+          {diagnostic ? ` · ${diagnostic}` : ''}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -65,6 +81,7 @@ export default function LiveBattleStage({
   const [battle, setBattle] = useState(null);
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [connectionError, setConnectionError] = useState('');
+  const [opponentConnected, setOpponentConnected] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showResult, setShowResult] = useState(false);
 
@@ -143,6 +160,7 @@ export default function LiveBattleStage({
     let retryTimer = null;
     let attempts = 0;
     setOpponentConnection(null);
+    setOpponentConnected(false);
     setConnectionError('');
     if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
 
@@ -260,10 +278,11 @@ export default function LiveBattleStage({
               audio={false}
               video={false}
               options={{ adaptiveStream: false, dynacast: false, singlePeerConnection: false }}
-              onConnected={() => setConnectionError('')}
-              onError={(error) => setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.')}
+              onConnected={() => { setOpponentConnected(true); setConnectionError(''); }}
+              onDisconnected={() => setOpponentConnected(false)}
+              onError={(error) => { setOpponentConnected(false); setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.'); }}
             >
-              <OpponentRoomContent hostName={opponentName} connectionError={connectionError} />
+              <OpponentRoomContent hostName={opponentName} connectionError={connectionError} roomConnected={opponentConnected} />
             </LiveKitRoom>
           </View>
         ) : (
@@ -305,6 +324,8 @@ const styles = StyleSheet.create({
   opponentPane: { borderLeftWidth: 1, borderLeftColor: '#F34E9B' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A' },
   nameTag: { position: 'absolute', bottom: 12, left: 5, right: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 5, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(10,7,16,0.78)' },
+  diagnostic: { position: 'absolute', bottom: 42, left: 4, right: 4, paddingHorizontal: 4, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.72)' },
+  diagnosticText: { color: '#F5C451', fontSize: 7, fontWeight: '700', textAlign: 'center' },
   nameText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', flexShrink: 1 },
   liveTag: { color: '#FFFFFF', backgroundColor: '#D9436B', borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2, fontSize: 8, fontWeight: '900', overflow: 'hidden' },
   primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },
