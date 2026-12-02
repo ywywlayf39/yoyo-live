@@ -41,18 +41,25 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
       }
     });
   }, [tracks]);
+  // A real TrackReference already means the native track has arrived.
+  // Do not additionally gate rendering on isSubscribed: on Android that flag can
+  // briefly lag the native track/renderer state and leave a valid video black.
   const videoTracks = tracks.filter((reference) =>
-    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+    isTrackReference(reference) && !!reference.publication?.track
   );
-  const diagnostic = videoTracks.slice(0, 2).map((track) => {
-    const publication = track.publication;
+  // Include placeholders as well as subscribed tracks. This distinguishes a missing
+  // camera publication from a subscription/rendering failure on the receiving phone.
+  const diagnostic = tracks.slice(0, 3).map((reference) => {
+    const participant = reference?.participant;
+    const publication = reference?.publication;
     const mediaTrack = publication?.track?.mediaStreamTrack;
+    const hasVideoTrack = isTrackReference(reference) && !!publication?.track;
     let dimensions = '';
     try {
       const settings = mediaTrack?.getSettings?.();
       if (settings?.width || settings?.height) dimensions = ` ${settings.width || 0}x${settings.height || 0}`;
     } catch (_) {}
-    return `${track.participant?.identity || 'camera'} ${publication?.isSubscribed ? 'SUB' : 'NO-SUB'} ${publication?.isMuted ? 'MUTED' : 'LIVE'} ${mediaTrack?.readyState || 'NO-MEDIA'}${dimensions}`;
+    return `${participant?.identity || 'unknown'}:${publication?.isSubscribed ? 'SUB' : 'WAIT'}:${publication?.isMuted ? 'MUTED' : 'UNMUTED'}:${hasVideoTrack ? 'TRACK' : 'NO-TRACK'}:${mediaTrack?.readyState || 'NO-MEDIA'}${dimensions}`;
   }).join(' | ');
 
   return (
@@ -78,7 +85,7 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
       </View>
       <View pointerEvents="none" style={styles.diagnostic}>
         <Text style={styles.diagnosticText}>
-          {roomConnected ? 'LK CONNECTED' : 'LK CONNECTING'} · {tracks.length} CAM · {videoTracks.length} SUB
+          {roomConnected ? 'LK CONNECTED' : 'LK CONNECTING'} · {tracks.length} PUB · {videoTracks.length} VIDEO
           {diagnostic ? ` · ${diagnostic}` : ''}
         </Text>
       </View>
@@ -194,6 +201,7 @@ export default function LiveBattleStage({
           throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
         }
         if (active) {
+          console.info('YOYO PK observer token ready', { roomName: opponentRoom, attempt: attempts, hasToken: !!data.token, hasServerUrl: !!data.serverUrl });
           setConnectionError('');
           setOpponentConnection({
             token: data.token,
@@ -202,6 +210,7 @@ export default function LiveBattleStage({
         }
       } catch (error) {
         if (!active) return;
+        console.warn('YOYO PK observer token request failed', { roomName: opponentRoom, attempt: attempts, message: error?.message || String(error) });
         setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
         // Viewer presence can take a moment to register after entering a live.
         // Retry briefly so PK does not remain stuck on an empty opponent pane.
@@ -297,9 +306,9 @@ export default function LiveBattleStage({
               audio={false}
               video={false}
               options={{ adaptiveStream: false, dynacast: false, singlePeerConnection: false }}
-              onConnected={() => { setOpponentConnected(true); setConnectionError(''); }}
-              onDisconnected={() => setOpponentConnected(false)}
-              onError={(error) => { setOpponentConnected(false); setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.'); }}
+              onConnected={() => { console.info('YOYO PK observer connected', { roomName: opponentRoom }); setOpponentConnected(true); setConnectionError(''); }}
+              onDisconnected={() => { console.warn('YOYO PK observer disconnected', { roomName: opponentRoom }); setOpponentConnected(false); }}
+              onError={(error) => { console.error('YOYO PK observer LiveKit error', { roomName: opponentRoom, message: error?.message || String(error) }); setOpponentConnected(false); setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.'); }}
             >
               <OpponentRoomContent hostName={opponentName} connectionError={connectionError} roomConnected={opponentConnected} />
             </LiveKitRoom>

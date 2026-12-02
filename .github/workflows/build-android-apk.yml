@@ -31,6 +31,8 @@ on:
       - feature/member-delete-notifications-dec-2026
       - feature/live-pk-split-screen-dec-2026
       - feature/live-guest-microphone-dec-2026
+      - fix/pk-video-diagnostics-dec-2026
+      - fix/pk-render-track-android-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
