@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
     const roomName = typeof body?.roomName === "string" ? body.roomName.trim() : "";
     const action = body?.action === undefined ? "join" : body.action;
 
-    if (action !== "join" && action !== "end" && action !== "seat_permissions" && action !== "speaker_request" && action !== "speaker_respond" && action !== "speaker_leave") {
+    if (action !== "join" && action !== "end" && action !== "seat_permissions" && action !== "speaker_request" && action !== "speaker_respond" && action !== "speaker_leave" && action !== "pk_subscribe") {
       return json({ error: "A valid action is required" }, 400);
     }
 
@@ -305,6 +305,92 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (membershipError) return json({ error: "Unable to verify voice-room membership" }, 500);
       if (!membership) return json({ error: "Join the voice room before requesting a speaker token" }, 403);
+    }
+
+    if (action === "pk_subscribe") {
+      if (!liveRoom || liveRoom.status !== "live") {
+        return json({ error: "بث المنافس لم يعد نشطًا" }, 404);
+      }
+
+      const { data: battle, error: battleError } = await service
+        .from("yoyo_battles")
+        .select("id,host_a_id,host_b_id,room_a,room_b,status")
+        .eq("status", "active")
+        .or(`room_a.eq.${roomName},room_b.eq.${roomName}`)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (battleError) {
+        console.error("PK subscription battle lookup failed:", battleError.message);
+        return json({ error: "تعذر التحقق من جولة PK" }, 500);
+      }
+      if (!battle || (battle.room_a !== roomName && battle.room_b !== roomName)) {
+        return json({ error: "لا توجد جولة PK نشطة لهذا البث" }, 403);
+      }
+
+      const isBattleHost = user.id === battle.host_a_id || user.id === battle.host_b_id;
+      let isBattleViewer = false;
+      if (!isBattleHost) {
+        const { data: viewerRows, error: viewerError } = await service
+          .from("live_room_viewers")
+          .select("room_name")
+          .eq("user_id", user.id)
+          .in("room_name", [battle.room_a, battle.room_b])
+          .gt("last_seen_at", new Date(Date.now() - 45000).toISOString())
+          .limit(1);
+        if (viewerError) {
+          console.error("PK subscription viewer lookup failed:", viewerError.message);
+          return json({ error: "تعذر التحقق من وجودك داخل البث" }, 500);
+        }
+        isBattleViewer = (viewerRows || []).length > 0;
+      }
+
+      if (!isBattleHost && !isBattleViewer) {
+        return json({ error: "يجب أن تكون داخل أحد بثي جولة PK لمشاهدة الطرف الآخر" }, 403);
+      }
+
+      const otherHostId = roomName === battle.room_a ? battle.host_b_id : battle.host_a_id;
+      if (await checkSuspension(otherHostId)) {
+        return json({ error: "المضيف الآخر موقوف حاليًا" }, 403);
+      }
+
+      const { data: roomHosts, error: roomHostsError } = await service
+        .from("live_rooms")
+        .select("room_name,host_id,status,last_heartbeat_at")
+        .in("room_name", [battle.room_a, battle.room_b]);
+      if (roomHostsError) return json({ error: "تعذر التحقق من اتصال بثي التحدي" }, 500);
+      const roomA = (roomHosts || []).find((room) => room.room_name === battle.room_a);
+      const roomB = (roomHosts || []).find((room) => room.room_name === battle.room_b);
+      const heartbeatFresh = (room) => !!room
+        && room.status === "live"
+        && !!room.last_heartbeat_at
+        && new Date(room.last_heartbeat_at).getTime() > Date.now() - 45000;
+      if (!heartbeatFresh(roomA) || !heartbeatFresh(roomB)
+        || roomA.host_id !== battle.host_a_id || roomB.host_id !== battle.host_b_id) {
+        return json({ error: "أحد بثي جولة PK لم يعد متصلًا" }, 409);
+      }
+
+      const pkAccessToken = new AccessToken(apiKey, apiSecret, {
+        identity: user.id,
+        ttl: "1h",
+      });
+      pkAccessToken.addGrant({
+        roomJoin: true,
+        room: roomName,
+        canPublish: false,
+        canSubscribe: true,
+        canPublishData: false,
+      });
+      const token = await pkAccessToken.toJwt();
+      return json({
+        token,
+        serverUrl: livekitUrl,
+        roomName,
+        isHost: false,
+        isPkObserver: true,
+        expiresIn: 3600,
+      });
     }
 
     if (action === "seat_permissions") {
