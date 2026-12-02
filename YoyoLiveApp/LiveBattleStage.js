@@ -41,8 +41,11 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
       }
     });
   }, [tracks]);
+  // A real TrackReference already means the native track has arrived.
+  // Do not additionally gate rendering on isSubscribed: on Android that flag can
+  // briefly lag the native track/renderer state and leave a valid video black.
   const videoTracks = tracks.filter((reference) =>
-    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+    isTrackReference(reference) && !!reference.publication?.track
   );
   // Include placeholders as well as subscribed tracks. This distinguishes a missing
   // camera publication from a subscription/rendering failure on the receiving phone.
