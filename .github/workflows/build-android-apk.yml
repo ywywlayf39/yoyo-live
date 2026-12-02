@@ -3,6 +3,12 @@ name: Build YOYO LIVE Android release APK
 # Rebuild after the fixed/lucky live gift mode integration and PK split-screen changes.
 
 on:
+  pull_request:
+    branches:
+      - feature/live-guest-microphone-dec-2026
+    paths:
+      - "YoyoLiveApp/**"
+      - ".github/workflows/build-android-apk.yml"
   push:
     branches:
       - fix/production-android-build
