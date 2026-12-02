@@ -140,26 +140,43 @@ export default function LiveBattleStage({
 
   useEffect(() => {
     let active = true;
+    let retryTimer = null;
+    let attempts = 0;
     setOpponentConnection(null);
     setConnectionError('');
     if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
 
-    supabase.functions.invoke('livekit-token', {
-      body: { roomName: opponentRoom, action: 'pk_subscribe' },
-    }).then(({ data, error }) => {
-      if (error) throw error;
-      if (!data?.token || !data?.serverUrl) {
-        throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
+    const requestOpponentToken = async () => {
+      attempts += 1;
+      try {
+        const { data, error } = await supabase.functions.invoke('livekit-token', {
+          body: { roomName: opponentRoom, action: 'pk_subscribe' },
+        });
+        if (error) throw error;
+        if (!data?.token || !data?.serverUrl) {
+          throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
+        }
+        if (active) {
+          setConnectionError('');
+          setOpponentConnection({
+            token: data.token,
+            serverUrl: data.serverUrl,
+          });
+        }
+      } catch (error) {
+        if (!active) return;
+        setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
+        // Viewer presence can take a moment to register after entering a live.
+        // Retry briefly so PK does not remain stuck on an empty opponent pane.
+        if (attempts < 4) retryTimer = setTimeout(requestOpponentToken, 2000);
       }
-      if (active) setOpponentConnection({
-        token: data.token,
-        serverUrl: data.serverUrl,
-      });
-    }).catch((error) => {
-      if (active) setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
-    });
+    };
 
-    return () => { active = false; };
+    requestOpponentToken();
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [battle?.id, battle?.status, opponentRoom]);
 
   const timer = useMemo(() => {
