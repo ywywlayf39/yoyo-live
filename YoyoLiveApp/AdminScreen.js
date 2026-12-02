@@ -20,13 +20,15 @@ const reasonLabels = {
   other: 'سبب آخر',
 };
 
-export default function AdminScreen({ onBack }) {
+export default function AdminScreen({ onBack, isOwner = false, ownerUserId = null }) {
   const [summary, setSummary] = useState(null);
   const [reports, setReports] = useState([]);
   const [liveRooms, setLiveRooms] = useState([]);
   const [liveActionReason, setLiveActionReason] = useState('');
   const [liveActionBusyId, setLiveActionBusyId] = useState(null);
   const [members, setMembers] = useState([]);
+  const [adminMemberIds, setAdminMemberIds] = useState([]);
+  const [adminRoleBusyId, setAdminRoleBusyId] = useState(null);
   const [memberSearch, setMemberSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -86,13 +88,13 @@ export default function AdminScreen({ onBack }) {
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError('');
-    const [summaryResult, reportsResult, membersResult, suspensionsResult, auditResult, liveRoomsResult, coinRequestsResult, giftCatalogResult, withdrawalsResult, vipRequestsResult, referralRewardsResult] = await Promise.all([
+    const [summaryResult, reportsResult, membersResult, suspensionsResult, auditResult, liveRoomsResult, coinRequestsResult, giftCatalogResult, withdrawalsResult, vipRequestsResult, referralRewardsResult, adminMembersResult] = await Promise.all([
       supabase.rpc('yoyo_admin_summary'),
       supabase.rpc('yoyo_admin_list_reports_with_live', { p_limit: 100 }),
       supabase.from('profiles')
         .select('id, display_name, country, created_at')
         .order('created_at', { ascending: false })
-        .limit(100),
+        .limit(1000),
       supabase.from('user_suspensions')
         .select('user_id, reason, suspended_at, suspended_until, revoked_at')
         .is('revoked_at', null),
@@ -114,6 +116,7 @@ export default function AdminScreen({ onBack }) {
         .select('id,user_id,amount_egp,payment_method,transfer_reference,proof_storage_path,status,admin_note,created_at,plan:vip_plans(name,duration_days)')
         .order('created_at', { ascending: false }).limit(100),
       supabase.rpc('yoyo_admin_list_referral_vip_rewards', { p_limit: 100 }),
+      supabase.from('yoyo_admin_members').select('user_id'),
     ]);
 
     if (summaryResult.error || reportsResult.error || membersResult.error) {
@@ -123,6 +126,7 @@ export default function AdminScreen({ onBack }) {
     setSummary(summaryResult.error ? null : (summaryResult.data || {}));
     setReports(reportsResult.error ? [] : (reportsResult.data || []));
     setMembers(membersResult.error ? [] : (membersResult.data || []));
+    setAdminMemberIds(adminMembersResult.error ? [] : (adminMembersResult.data || []).map(row => row.user_id));
     setLiveRooms(liveRoomsResult.error ? [] : (liveRoomsResult.data || []));
     const coinRows = coinRequestsResult.error ? [] : (coinRequestsResult.data || []);
     const vipRows = vipRequestsResult.error ? [] : (vipRequestsResult.data || []);
@@ -304,6 +308,35 @@ export default function AdminScreen({ onBack }) {
     sound_key:item.sound_key || 'soft-chime', active:!!item.active,
     sort_order:String(item.sort_order || 100),
   });
+
+  const manageAdminRole = (member, action) => {
+    if (!isOwner || !member?.id || member.id === ownerUserId || adminRoleBusyId) return;
+    const granting = action === 'grant';
+    Alert.alert(
+      granting ? 'ترقية العضو إلى أدمن كامل' : 'إلغاء صلاحية الأدمن',
+      granting
+        ? 'سيحصل هذا العضو على صلاحيات الإدارة الكاملة في YOYO LIVE.'
+        : 'سيتم إلغاء صلاحيات الإدارة لهذا العضو فور تحديث جلسته.',
+      [
+        { text: 'إلغاء', style: 'cancel' },
+        { text: 'تأكيد', style: granting ? 'default' : 'destructive', onPress: async () => {
+          setAdminRoleBusyId(member.id);
+          const { data, error: roleError } = await supabase.functions.invoke('admin-role-management', {
+            body: { action, targetUserId: member.id },
+          });
+          setAdminRoleBusyId(null);
+          if (roleError || !data?.success) {
+            Alert.alert('تعذر تغيير الصلاحية', data?.error || roleError?.message || 'حاول مرة أخرى.');
+            return;
+          }
+          await loadDashboard();
+          Alert.alert('تم بنجاح', granting
+            ? 'تم منح العضو صلاحيات الأدمن الكاملة.'
+            : 'تم إلغاء صلاحيات الأدمن. سيُحدّث التطبيق صلاحياته عند تحديث جلسة الدخول.');
+        } },
+      ],
+    );
+  };
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLocaleLowerCase();
@@ -751,6 +784,16 @@ export default function AdminScreen({ onBack }) {
               <Text style={styles.person}>البلد: {member.country || 'غير محدد'}</Text>
               <Text style={styles.date}>تاريخ الانضمام: {member.created_at ? new Date(member.created_at).toLocaleDateString('ar-EG') : 'غير متاح'}</Text>
               <Text style={styles.memberId}>رقم العضو: {member.id}</Text>
+              {isOwner && member.id !== ownerUserId && (
+                <TouchableOpacity
+                  disabled={!!adminRoleBusyId}
+                  style={adminMemberIds.includes(member.id) ? styles.revokeAdminButton : styles.grantAdminButton}
+                  onPress={() => manageAdminRole(member, adminMemberIds.includes(member.id) ? 'revoke' : 'grant')}>
+                  <Text style={styles.actionText}>
+                    {adminRoleBusyId === member.id ? 'جارٍ التنفيذ...' : adminMemberIds.includes(member.id) ? 'إلغاء صلاحية الأدمن' : 'ترقية إلى أدمن كامل'}
+                  </Text>
+                </TouchableOpacity>
+              )}
               {(() => {
                 const suspension = suspensions.find(item => item.user_id === member.id &&
                   (!item.suspended_until || new Date(item.suspended_until).getTime() > Date.now()));
@@ -1288,6 +1331,8 @@ const styles = StyleSheet.create({
   memberCard: { backgroundColor: '#191424', borderRadius: 12, padding: 14, marginBottom: 9, borderWidth: 1, borderColor: '#3B304B' },
   memberName: { color: '#F5C451', fontSize: 16, fontWeight: 'bold', textAlign: 'right', marginBottom: 5 },
   memberId: { color: '#756A83', fontSize: 10, textAlign: 'left', marginTop: 8 },
+  grantAdminButton: { backgroundColor: '#276B4A', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
+  revokeAdminButton: { backgroundColor: '#733347', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
   notice: { color: '#E9C77A', backgroundColor: '#302719', padding: 12, borderRadius: 9, textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 4 },
   suspensionPanel: { backgroundColor: '#191424', borderRadius: 12, padding: 13, marginTop: 10, borderWidth: 1, borderColor: '#5B477B' },
   suspensionTitle: { color: '#F5C451', fontWeight: 'bold', textAlign: 'right', marginBottom: 10 },

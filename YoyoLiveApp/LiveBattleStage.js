@@ -22,12 +22,41 @@ function formatTime(milliseconds) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-function OpponentRoomContent({ hostName }) {
-  const tracks = useTracks([Track.Source.Camera]);
-  const videoTracks = tracks.filter(isTrackReference);
+function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
+  // Explicitly subscribe to the opponent's camera publication. The PK observer
+  // joins as receive-only, so relying only on the default auto-subscribe path
+  // can leave the opponent pane connected but without a rendered video track.
+  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
+  useEffect(() => {
+    tracks.forEach((reference) => {
+      const participant = reference?.participant;
+      const publication = reference?.publication;
+      if (!participant || participant.isLocal || !publication) return;
+      if (publication.isSubscribed !== true && typeof publication.setSubscribed === 'function') {
+        try {
+          publication.setSubscribed(true);
+        } catch (subscribeError) {
+          console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
+        }
+      }
+    });
+  }, [tracks]);
+  const videoTracks = tracks.filter((reference) =>
+    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+  );
+  const diagnostic = videoTracks.slice(0, 2).map((track) => {
+    const publication = track.publication;
+    const mediaTrack = publication?.track?.mediaStreamTrack;
+    let dimensions = '';
+    try {
+      const settings = mediaTrack?.getSettings?.();
+      if (settings?.width || settings?.height) dimensions = ` ${settings.width || 0}x${settings.height || 0}`;
+    } catch (_) {}
+    return `${track.participant?.identity || 'camera'} ${publication?.isSubscribed ? 'SUB' : 'NO-SUB'} ${publication?.isMuted ? 'MUTED' : 'LIVE'} ${mediaTrack?.readyState || 'NO-MEDIA'}${dimensions}`;
+  }).join(' | ');
 
   return (
-    <View style={styles.pane}>
+    <View style={styles.opponentVideoRoot}>
       {videoTracks.length > 0 ? videoTracks.map((track, index) => (
         <VideoTrack
           key={track.publication.trackSid || `pk-${track.participant.identity}-${index}`}
@@ -37,13 +66,21 @@ function OpponentRoomContent({ hostName }) {
         />
       )) : (
         <View style={styles.waiting}>
-          <ActivityIndicator color="#F5C451" />
-          <Text style={styles.waitingText}>جارٍ توصيل فيديو المنافس...</Text>
+          {connectionError ? null : <ActivityIndicator color="#F5C451" />}
+          <Text style={styles.waitingText}>
+            {connectionError || 'جارٍ انتظار صورة المنافس...'}
+          </Text>
         </View>
       )}
       <View style={styles.nameTag}>
         <Text numberOfLines={1} style={styles.nameText}>{hostName || 'المنافس'}</Text>
         <Text style={styles.liveTag}>LIVE</Text>
+      </View>
+      <View pointerEvents="none" style={styles.diagnostic}>
+        <Text style={styles.diagnosticText}>
+          {roomConnected ? 'LK CONNECTED' : 'LK CONNECTING'} · {tracks.length} CAM · {videoTracks.length} SUB
+          {diagnostic ? ` · ${diagnostic}` : ''}
+        </Text>
       </View>
     </View>
   );
@@ -63,6 +100,7 @@ export default function LiveBattleStage({
   const [battle, setBattle] = useState(null);
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [connectionError, setConnectionError] = useState('');
+  const [opponentConnected, setOpponentConnected] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showResult, setShowResult] = useState(false);
 
@@ -138,26 +176,44 @@ export default function LiveBattleStage({
 
   useEffect(() => {
     let active = true;
+    let retryTimer = null;
+    let attempts = 0;
     setOpponentConnection(null);
+    setOpponentConnected(false);
     setConnectionError('');
     if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
 
-    supabase.functions.invoke('livekit-token', {
-      body: { roomName: opponentRoom },
-    }).then(({ data, error }) => {
-      if (error) throw error;
-      if (!data?.token || !data?.serverUrl) {
-        throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
+    const requestOpponentToken = async () => {
+      attempts += 1;
+      try {
+        const { data, error } = await supabase.functions.invoke('livekit-token', {
+          body: { roomName: opponentRoom, action: 'pk_subscribe' },
+        });
+        if (error) throw error;
+        if (!data?.token || !data?.serverUrl) {
+          throw new Error(data?.error || 'تعذر الاتصال ببث المنافس.');
+        }
+        if (active) {
+          setConnectionError('');
+          setOpponentConnection({
+            token: data.token,
+            serverUrl: data.serverUrl,
+          });
+        }
+      } catch (error) {
+        if (!active) return;
+        setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
+        // Viewer presence can take a moment to register after entering a live.
+        // Retry briefly so PK does not remain stuck on an empty opponent pane.
+        if (attempts < 4) retryTimer = setTimeout(requestOpponentToken, 2000);
       }
-      if (active) setOpponentConnection({
-        token: data.token,
-        serverUrl: data.serverUrl,
-      });
-    }).catch((error) => {
-      if (active) setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
-    });
+    };
 
-    return () => { active = false; };
+    requestOpponentToken();
+    return () => {
+      active = false;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [battle?.id, battle?.status, opponentRoom]);
 
   const timer = useMemo(() => {
@@ -234,15 +290,18 @@ export default function LiveBattleStage({
         {opponentConnection ? (
           <View style={[styles.pane, styles.opponentPane]}>
             <LiveKitRoom
+              key={battle.id + '-' + opponentConnection.token.slice(-12)}
               serverUrl={opponentConnection.serverUrl}
               token={opponentConnection.token}
               connect={true}
               audio={false}
               video={false}
-              options={{ adaptiveStream: { pixelDensity: 'screen' } }}
-              onError={(error) => setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.')}
+              options={{ adaptiveStream: false, dynacast: false, singlePeerConnection: false }}
+              onConnected={() => { setOpponentConnected(true); setConnectionError(''); }}
+              onDisconnected={() => setOpponentConnected(false)}
+              onError={(error) => { setOpponentConnected(false); setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.'); }}
             >
-              <OpponentRoomContent hostName={opponentName} />
+              <OpponentRoomContent hostName={opponentName} connectionError={connectionError} roomConnected={opponentConnected} />
             </LiveKitRoom>
           </View>
         ) : (
@@ -279,10 +338,13 @@ const styles = StyleSheet.create({
   splitStage: { justifyContent: 'flex-start' },
   splitRow: { flex: 1, flexDirection: 'row', width: '100%' },
   pane: { flex: 1, height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#100C18', borderColor: '#F5C451', borderWidth: 0.5 },
+  opponentVideoRoot: { flex: 1, width: '100%', height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#05040A' },
   primaryPane: { borderRightWidth: 1, borderRightColor: '#F5C451' },
   opponentPane: { borderLeftWidth: 1, borderLeftColor: '#F34E9B' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A' },
   nameTag: { position: 'absolute', bottom: 12, left: 5, right: 5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 5, paddingVertical: 6, borderRadius: 9, backgroundColor: 'rgba(10,7,16,0.78)' },
+  diagnostic: { position: 'absolute', bottom: 42, left: 4, right: 4, paddingHorizontal: 4, paddingVertical: 3, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.72)' },
+  diagnosticText: { color: '#F5C451', fontSize: 7, fontWeight: '700', textAlign: 'center' },
   nameText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', flexShrink: 1 },
   liveTag: { color: '#FFFFFF', backgroundColor: '#D9436B', borderRadius: 5, paddingHorizontal: 4, paddingVertical: 2, fontSize: 8, fontWeight: '900', overflow: 'hidden' },
   primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },

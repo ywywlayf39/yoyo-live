@@ -73,8 +73,10 @@ assert.ok(gift.includes("width: '23.5%', minHeight: 88") && gift.includes("fontS
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
-assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration") && room.includes("top: 78") && room.includes("width: 122"),
+assert.ok(room.includes("headerDuration") && room.includes("top: 78") && room.includes("width: 88") && room.includes("durationText: { color: '#FFFFFF', fontSize: 10"),
   'Live duration must stay in a compact independent position below the header');
+assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButtonText}>×"),
+  'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 12'),
@@ -89,7 +91,8 @@ assert.ok(gift.includes("maxHeight: '76%'") && gift.includes('paddingBottom: 38'
 assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), 'Gift send action must remain compact and visible above Android navigation');
 assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
-assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 122'), 'Broadcast duration must sit in a clear upper-left slot away from the header controls');
+assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 88') && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
+assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
 assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');

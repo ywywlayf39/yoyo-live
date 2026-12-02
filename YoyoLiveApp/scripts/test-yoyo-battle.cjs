@@ -8,8 +8,10 @@ const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8'
 const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261122100000_create_yoyo_battles_mvp.sql'), 'utf8');
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
+const token = fs.readFileSync(path.join(root, '../supabase/functions/livekit-token/index.ts'), 'utf8');
 const endMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261201191751_add_yoyo_battle_end_action.sql'), 'utf8');
 const durationMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202100000_repair_yoyo_battle_duration_voting.sql'), 'utf8');
+const forfeitMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202003529_pk_forfeit_when_host_leaves.sql'), 'utf8');
 
 for (const rpc of ['yoyo_battle_invite', 'yoyo_battle_respond', 'yoyo_battle_cancel', 'yoyo_battle_refresh']) {
   assert.ok(panel.includes("rpc('" + rpc + "'"), 'Missing battle RPC call: ' + rpc);
@@ -36,10 +38,13 @@ assert.ok(hardening.includes("status='expired'") && hardening.includes("status='
 assert.ok(!/wallets|wallet_transactions|purchased_coins/i.test(migration), 'Battle migration must not mutate wallet balances');
 assert.ok(room.includes("import LiveBattleStage from './LiveBattleStage'"), 'Native live room must import the PK split-screen stage');
 assert.ok(room.includes('<LiveBattleStage'), 'Native live room must render the PK split-screen stage');
-assert.ok(stage.includes("body: { roomName: opponentRoom }"), 'PK stage must request a viewer token for the opponent room');
+assert.ok(stage.includes("body: { roomName: opponentRoom, action: 'pk_subscribe' }"), 'PK stage must request a scoped read-only token for the opponent room');
+assert.ok(token.includes('action === "pk_subscribe"'), 'LiveKit token function must authorize PK opponent subscriptions only during an active battle');
 assert.ok(stage.includes('<LiveKitRoom') && stage.includes('<OpponentRoomContent'), 'PK stage must connect to and render the opponent LiveKit room');
 assert.ok(stage.includes('score_a') && stage.includes('score_b') && stage.includes('duration_minutes'), 'PK stage must display both scores and the selected duration');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
+assert.ok(stage.includes('opponentVideoRoot'), 'PK opponent video must fill its native pane');
+assert.ok(stage.includes('connectionError={connectionError}'), 'PK opponent pane must show connection failures instead of an endless spinner');
 assert.ok(panel.includes("rpc('yoyo_battle_end'"), 'Hosts must be able to end an active PK round');
 for (const token of [
   'create or replace function public.yoyo_battle_end',
@@ -65,6 +70,21 @@ for (const token of [
   assert.ok(durationMigration.toLowerCase().includes(token.toLowerCase()), 'PK duration migration missing: ' + token);
 }
 assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(durationMigration), 'PK duration migration must not modify coins, gifts, or wallets');
+
+for (const token of [
+  'create or replace function public.yoyo_battle_interrupt_for_host',
+  "set status = 'completed'",
+  "then 'host_b'",
+  "then 'host_a'",
+  'create trigger yoyo_battle_forfeit_when_live_room_ends',
+  'create or replace function public.yoyo_battle_refresh',
+  "result = 'no_result'",
+  "last_heartbeat_at > now() - interval '45 seconds'"
+]) {
+  assert.ok(forfeitMigration.toLowerCase().includes(token.toLowerCase()), 'PK forfeit migration missing: ' + token);
+}
+assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(forfeitMigration), 'PK forfeits must not modify wallet balances or gift records');
+
 console.log('YOYO BATTLE static checks passed.');
 
 assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');

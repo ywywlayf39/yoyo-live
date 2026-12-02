@@ -33,6 +33,7 @@ import LiveBattleVote from './LiveBattleVote';
 import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
+import LiveSpeakerPanel from './LiveSpeakerPanel';
 
 function formatBroadcastDuration(totalSeconds) {
   const seconds = Math.max(0, Math.floor(totalSeconds || 0));
@@ -43,7 +44,7 @@ function formatBroadcastDuration(totalSeconds) {
 }
 
 function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
-  const tracks = useTracks([Track.Source.Camera]);
+  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
   const [roomStandby, setRoomStandby] = useState(false);
@@ -280,13 +281,12 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
-          {!cleanView ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isHost ? 'إنهاء البث' : 'مغادرة البث'} style={styles.headerLeaveButton} onPress={() => Alert.alert(isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث', isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟', [{ text: 'استمرار', style: 'cancel' }, { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() }])} activeOpacity={0.85}><Text style={styles.headerLeaveButtonText}>×</Text></TouchableOpacity> : null}
+          {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
         <View style={styles.headerInfo}>
           <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
           <TitleBadge compact code={hostTitle} />
           <View style={styles.liveStatsRow}>
-            <Text style={styles.liveStatsText}>👁 {Number(viewerCount || 0).toLocaleString('en-US')}</Text>
             <Text style={styles.liveStatsText}>⭐ نقاط الهدايا: {Number(giftPointsCount || 0).toLocaleString('en-US')}</Text>
             <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
@@ -466,6 +466,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
 
 
+      {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
@@ -496,7 +497,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useKeepAwake();
   const [connection, setConnection] = useState(null);
   const [error, setError] = useState('');
-  const [broadcastStartedAt, setBroadcastStartedAt] = useState(null);
+  const [broadcastStartedAt, setBroadcastStartedAt] = useState(Date.now());
   const [clockNow, setClockNow] = useState(Date.now());
   const [isStandby, setIsStandby] = useState(false);
   const [viewerPresenceReady, setViewerPresenceReady] = useState(false);
@@ -789,7 +790,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
           connect={true}
           audio={connection.isCall || !!isHost}
           video={connection.isCall ? connection.callType === 'video' : !!isHost && !isStandby}
-          options={{ adaptiveStream: { pixelDensity: 'screen' } }}
+          options={{ adaptiveStream: false, dynacast: false, singlePeerConnection: false }}
           onDisconnected={() => { markRoomDisconnected(); if (!isLeaving) setError('انقطع اتصال غرفة البث. لم نغلق الشاشة تلقائيًا حتى تتمكن من رؤية الخطأ ومحاولة التشخيص.'); }}
           onError={(roomError) => setError(roomError?.message || 'فشل الاتصال بغرفة LiveKit. ابقَ في الشاشة لعرض التشخيص.')}
         >
@@ -829,6 +830,9 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
   headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
   headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
+  headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
+  headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  headerViewerCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
   backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
@@ -848,9 +852,9 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { position: 'absolute', top: 78, left: 14, right: undefined, width: 122, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.96)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10 },
-  durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '800', marginBottom: 1 },
-  durationText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
+  headerDuration: { position: 'absolute', top: 78, left: 14, right: undefined, width: 88, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 5, paddingVertical: 3, borderRadius: 8 },
+  durationLabel: { color: '#F2DDFB', fontSize: 8, fontWeight: '800', marginBottom: 0 },
+  durationText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },

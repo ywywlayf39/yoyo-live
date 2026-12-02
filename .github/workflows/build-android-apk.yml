@@ -3,6 +3,12 @@ name: Build YOYO LIVE Android release APK
 # Rebuild after the fixed/lucky live gift mode integration and PK split-screen changes.
 
 on:
+  pull_request:
+    branches:
+      - feature/live-guest-microphone-dec-2026
+    paths:
+      - "YoyoLiveApp/**"
+      - ".github/workflows/build-android-apk.yml"
   push:
     branches:
       - fix/production-android-build
@@ -24,6 +30,7 @@ on:
       - feature/member-delete-own-messages-dec-2026
       - feature/member-delete-notifications-dec-2026
       - feature/live-pk-split-screen-dec-2026
+      - feature/live-guest-microphone-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
@@ -131,3 +138,5 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "YOYO LIVE ARM64 device test build ${GITHUB_RUN_NUMBER}" \
             --notes "ARM64-only release APK for device testing. Signed for testing only; not the Google Play production signing key. Built from commit ${GITHUB_SHA}."
+
+# Guest microphone and existing voice-room publishing regression coverage.
