@@ -259,7 +259,7 @@ export default function LiveBattleStage({
               connect={true}
               audio={false}
               video={false}
-              options={{ adaptiveStream: false, dynacast: false }}
+              options={{ adaptiveStream: false, dynacast: false, singlePeerConnection: false }}
               onConnected={() => setConnectionError('')}
               onError={(error) => setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.')}
             >
