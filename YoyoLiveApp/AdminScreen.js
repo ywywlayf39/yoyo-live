@@ -26,7 +26,9 @@ export default function AdminScreen({ onBack, isOwner = false, ownerUserId = nul
   const [liveRooms, setLiveRooms] = useState([]);
   const [liveActionReason, setLiveActionReason] = useState('');
   const [liveActionBusyId, setLiveActionBusyId] = useState(null);
-  const [members, setMembers] = useState([]);\n  const [adminMemberIds, setAdminMemberIds] = useState([]);\n  const [adminRoleBusyId, setAdminRoleBusyId] = useState(null);
+  const [members, setMembers] = useState([]);
+  const [adminMemberIds, setAdminMemberIds] = useState([]);
+  const [adminRoleBusyId, setAdminRoleBusyId] = useState(null);
   const [memberSearch, setMemberSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -122,7 +124,8 @@ export default function AdminScreen({ onBack, isOwner = false, ownerUserId = nul
     }
     setSummary(summaryResult.error ? null : (summaryResult.data || {}));
     setReports(reportsResult.error ? [] : (reportsResult.data || []));
-    setMembers(membersResult.error ? [] : (membersResult.data || []));\n    setAdminMemberIds(adminMembersResult.error ? [] : (adminMembersResult.data || []).map(row => row.user_id));
+    setMembers(membersResult.error ? [] : (membersResult.data || []));
+    setAdminMemberIds(adminMembersResult.error ? [] : (adminMembersResult.data || []).map(row => row.user_id));
     setLiveRooms(liveRoomsResult.error ? [] : (liveRoomsResult.data || []));
     const coinRows = coinRequestsResult.error ? [] : (coinRequestsResult.data || []);
     const vipRows = vipRequestsResult.error ? [] : (vipRequestsResult.data || []);
@@ -1326,7 +1329,9 @@ const styles = StyleSheet.create({
   memberHint: { color: '#8F849F', fontSize: 11, textAlign: 'right', marginVertical: 9 },
   memberCard: { backgroundColor: '#191424', borderRadius: 12, padding: 14, marginBottom: 9, borderWidth: 1, borderColor: '#3B304B' },
   memberName: { color: '#F5C451', fontSize: 16, fontWeight: 'bold', textAlign: 'right', marginBottom: 5 },
-  memberId: { color: '#756A83', fontSize: 10, textAlign: 'left', marginTop: 8 },\n  grantAdminButton: { backgroundColor: '#276B4A', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },\n  revokeAdminButton: { backgroundColor: '#733347', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
+  memberId: { color: '#756A83', fontSize: 10, textAlign: 'left', marginTop: 8 },
+  grantAdminButton: { backgroundColor: '#276B4A', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
+  revokeAdminButton: { backgroundColor: '#733347', borderRadius: 9, padding: 11, alignItems: 'center', marginTop: 10 },
   notice: { color: '#E9C77A', backgroundColor: '#302719', padding: 12, borderRadius: 9, textAlign: 'right', fontSize: 12, lineHeight: 19, marginTop: 4 },
   suspensionPanel: { backgroundColor: '#191424', borderRadius: 12, padding: 13, marginTop: 10, borderWidth: 1, borderColor: '#5B477B' },
   suspensionTitle: { color: '#F5C451', fontWeight: 'bold', textAlign: 'right', marginBottom: 10 },
