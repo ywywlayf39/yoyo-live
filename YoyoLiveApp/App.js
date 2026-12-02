@@ -107,7 +107,7 @@ export default function App() {
         return;
       }
       let currentSession = session;
-      if (currentSession.user?.app_metadata?.role !== 'admin') {
+      if (currentSession.user?.app_metadata?.role !== 'admin' || typeof currentSession.user?.app_metadata?.is_owner !== 'boolean') {
         const { data, error } = await supabase.auth.refreshSession();
         if (!error && data?.session) {
           currentSession = data.session;
