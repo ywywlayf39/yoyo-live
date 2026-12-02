@@ -16,6 +16,8 @@ assert.match(migration, /user_id = \(select auth\.uid\(\)\)[\s\S]*host_id = \(se
 assert.match(token, /action === "speaker_request"/);
 assert.match(token, /action === "speaker_respond"/);
 assert.match(token, /action === "speaker_leave"/);
+assert.match(token, /action === "pk_subscribe"/);
+assert.match(token, /canPublish: false,[\s\S]*canSubscribe: true,[\s\S]*canPublishData: false/);
 assert.match(token, /canPublish: isCall \|\| isHost \|\| liveSpeaker \|\|/);
 assert.match(token, /updateParticipant\(roomName, targetUserId/);
 assert.match(room, /<LiveSpeakerPanel roomName=\{roomName\} userId=\{userId\} isHost=\{isHost\}/);
@@ -24,6 +26,9 @@ assert.match(panel, /موافقة/);
 assert.match(panel, /إغلاق المايك وإخراجه/);
 assert.match(panel, /setMicrophoneEnabled\(true\)/);
 assert.match(panel, /autoEnabledRef\.current/);
+assert.match(panel, /requestButton:[^\n]*top: 174/);
+assert.match(panel, /hostButton:[^\n]*top: 224/);
+assert.match(panel, /viewerWrap:[^\n]*top: 174/);
 assert.match(room, /headerViewerCount/);
 assert.match(room, /Number\(viewerCount \|\| 0\)\.toLocaleString\('en-US'\)/);
 assert.doesNotMatch(room, /headerLeaveButtonText}>×/);
