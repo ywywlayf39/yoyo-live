@@ -497,7 +497,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useKeepAwake();
   const [connection, setConnection] = useState(null);
   const [error, setError] = useState('');
-  const [broadcastStartedAt, setBroadcastStartedAt] = useState(null);
+  const [broadcastStartedAt, setBroadcastStartedAt] = useState(Date.now());
   const [clockNow, setClockNow] = useState(Date.now());
   const [isStandby, setIsStandby] = useState(false);
   const [viewerPresenceReady, setViewerPresenceReady] = useState(false);
