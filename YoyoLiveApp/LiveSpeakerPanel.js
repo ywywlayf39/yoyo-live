@@ -189,10 +189,10 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
 }
 
 const styles = StyleSheet.create({
-  requestButton: { position: 'absolute', bottom: 132, left: 12, zIndex: 260, elevation: 40, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
+  requestButton: { position: 'absolute', top: 174, bottom: undefined, left: 14, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
   pendingButton: { backgroundColor: '#554B32', borderColor: '#F5C451' },
-  hostButton: { position: 'absolute', top: 126, right: 12, zIndex: 260, elevation: 42, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
-  viewerWrap: { position: 'absolute', bottom: 132, left: 10, zIndex: 260, elevation: 42, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,14,30,0.96)', borderRadius: 18, borderWidth: 1, borderColor: '#B99AFF', padding: 7 },
+  hostButton: { position: 'absolute', top: 224, right: 14, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
+  viewerWrap: { position: 'absolute', top: 174, bottom: undefined, left: 14, zIndex: 280, elevation: 80, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,14,30,0.96)', borderRadius: 18, borderWidth: 1, borderColor: '#B99AFF', padding: 7 },
   viewerStatus: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   viewerButton: { backgroundColor: '#245A48', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   leaveSeatButton: { backgroundColor: '#733347', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
