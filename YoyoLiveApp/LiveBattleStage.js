@@ -23,7 +23,7 @@ function formatTime(milliseconds) {
 }
 
 function OpponentRoomContent({ hostName, connectionError }) {
-  const tracks = useTracks([Track.Source.Camera]);
+  const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const videoTracks = tracks.filter(isTrackReference);
 
   return (
