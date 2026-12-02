@@ -849,7 +849,7 @@ export default function App() {
   }
 
   if (showAdmin && isAdmin) {
-    return <AdminScreen onBack={() => setShowAdmin(false)} />;
+    return <AdminScreen onBack={() => setShowAdmin(false)} isOwner={session?.user?.app_metadata?.is_owner === true} ownerUserId={session?.user?.id} />;
   }
 
   if (showMyReports) {
