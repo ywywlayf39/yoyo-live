@@ -22,12 +22,12 @@ function formatTime(milliseconds) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-function OpponentRoomContent({ hostName }) {
+function OpponentRoomContent({ hostName, connectionError }) {
   const tracks = useTracks([Track.Source.Camera]);
   const videoTracks = tracks.filter(isTrackReference);
 
   return (
-    <View style={styles.pane}>
+    <View style={styles.opponentVideoRoot}>
       {videoTracks.length > 0 ? videoTracks.map((track, index) => (
         <VideoTrack
           key={track.publication.trackSid || `pk-${track.participant.identity}-${index}`}
@@ -37,8 +37,10 @@ function OpponentRoomContent({ hostName }) {
         />
       )) : (
         <View style={styles.waiting}>
-          <ActivityIndicator color="#F5C451" />
-          <Text style={styles.waitingText}>جارٍ توصيل فيديو المنافس...</Text>
+          {connectionError ? null : <ActivityIndicator color="#F5C451" />}
+          <Text style={styles.waitingText}>
+            {connectionError || 'جارٍ انتظار صورة المنافس...'}
+          </Text>
         </View>
       )}
       <View style={styles.nameTag}>
@@ -143,7 +145,7 @@ export default function LiveBattleStage({
     if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
 
     supabase.functions.invoke('livekit-token', {
-      body: { roomName: opponentRoom },
+      body: { roomName: opponentRoom, action: 'pk_subscribe' },
     }).then(({ data, error }) => {
       if (error) throw error;
       if (!data?.token || !data?.serverUrl) {
@@ -234,15 +236,17 @@ export default function LiveBattleStage({
         {opponentConnection ? (
           <View style={[styles.pane, styles.opponentPane]}>
             <LiveKitRoom
+              key={battle.id + '-' + opponentConnection.token.slice(-12)}
               serverUrl={opponentConnection.serverUrl}
               token={opponentConnection.token}
               connect={true}
               audio={false}
               video={false}
               options={{ adaptiveStream: { pixelDensity: 'screen' } }}
+              onConnected={() => setConnectionError('')}
               onError={(error) => setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.')}
             >
-              <OpponentRoomContent hostName={opponentName} />
+              <OpponentRoomContent hostName={opponentName} connectionError={connectionError} />
             </LiveKitRoom>
           </View>
         ) : (
@@ -279,6 +283,7 @@ const styles = StyleSheet.create({
   splitStage: { justifyContent: 'flex-start' },
   splitRow: { flex: 1, flexDirection: 'row', width: '100%' },
   pane: { flex: 1, height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#100C18', borderColor: '#F5C451', borderWidth: 0.5 },
+  opponentVideoRoot: { flex: 1, width: '100%', height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#05040A' },
   primaryPane: { borderRightWidth: 1, borderRightColor: '#F5C451' },
   opponentPane: { borderLeftWidth: 1, borderLeftColor: '#F34E9B' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A' },
