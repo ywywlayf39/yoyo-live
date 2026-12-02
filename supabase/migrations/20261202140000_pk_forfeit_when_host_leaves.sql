@@ -152,39 +152,73 @@ begin
 
   update public.yoyo_battles b
   set status = case
-        when room_a_live.is_live and not room_b_live.is_live then 'completed'
-        when room_b_live.is_live and not room_a_live.is_live then 'completed'
+        when exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_a and r.host_id = b.host_a_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) and not exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_b and r.host_id = b.host_b_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) then 'completed'
+        when exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_b and r.host_id = b.host_b_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) and not exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_a and r.host_id = b.host_a_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) then 'completed'
         else 'interrupted'
       end,
       result = case
-        when room_a_live.is_live and not room_b_live.is_live then 'host_a'
-        when room_b_live.is_live and not room_a_live.is_live then 'host_b'
+        when exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_a and r.host_id = b.host_a_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) and not exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_b and r.host_id = b.host_b_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) then 'host_a'
+        when exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_b and r.host_id = b.host_b_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) and not exists (
+          select 1 from public.live_rooms r
+          where r.room_name = b.room_a and r.host_id = b.host_a_id
+            and r.status = 'live'
+            and r.last_heartbeat_at > now() - interval '45 seconds'
+        ) then 'host_b'
         else 'no_result'
       end,
       ends_at = least(coalesce(b.ends_at, now()), now()),
       finished_at = now()
-  from
-    lateral (
-      select exists (
-        select 1 from public.live_rooms r
-        where r.room_name = b.room_a
-          and r.host_id = b.host_a_id
-          and r.status = 'live'
-          and r.last_heartbeat_at > now() - interval '45 seconds'
-      ) as is_live
-    ) room_a_live,
-    lateral (
-      select exists (
-        select 1 from public.live_rooms r
-        where r.room_name = b.room_b
-          and r.host_id = b.host_b_id
-          and r.status = 'live'
-          and r.last_heartbeat_at > now() - interval '45 seconds'
-      ) as is_live
-    ) room_b_live
   where b.status = 'active'
     and (b.host_a_id = v_user or b.host_b_id = v_user)
-    and (not room_a_live.is_live or not room_b_live.is_live);
+    and (
+      not exists (
+        select 1 from public.live_rooms r
+        where r.room_name = b.room_a and r.host_id = b.host_a_id
+          and r.status = 'live'
+          and r.last_heartbeat_at > now() - interval '45 seconds'
+      )
+      or not exists (
+        select 1 from public.live_rooms r
+        where r.room_name = b.room_b and r.host_id = b.host_b_id
+          and r.status = 'live'
+          and r.last_heartbeat_at > now() - interval '45 seconds'
+      )
+    );
 
   get diagnostics v_rows = row_count;
   v_count := v_count + v_rows;
