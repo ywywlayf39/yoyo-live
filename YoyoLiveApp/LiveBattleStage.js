@@ -23,8 +23,27 @@ function formatTime(milliseconds) {
 }
 
 function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
+  // Explicitly subscribe to the opponent's camera publication. The PK observer
+  // joins as receive-only, so relying only on the default auto-subscribe path
+  // can leave the opponent pane connected but without a rendered video track.
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
-  const videoTracks = tracks.filter(isTrackReference);
+  useEffect(() => {
+    tracks.forEach((reference) => {
+      const participant = reference?.participant;
+      const publication = reference?.publication;
+      if (!participant || participant.isLocal || !publication) return;
+      if (publication.isSubscribed !== true && typeof publication.setSubscribed === 'function') {
+        try {
+          publication.setSubscribed(true);
+        } catch (subscribeError) {
+          console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
+        }
+      }
+    });
+  }, [tracks]);
+  const videoTracks = tracks.filter((reference) =>
+    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+  );
   const diagnostic = videoTracks.slice(0, 2).map((track) => {
     const publication = track.publication;
     const mediaTrack = publication?.track?.mediaStreamTrack;
