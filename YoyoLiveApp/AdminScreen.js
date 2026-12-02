@@ -92,7 +92,7 @@ export default function AdminScreen({ onBack, isOwner = false, ownerUserId = nul
       supabase.from('profiles')
         .select('id, display_name, country, created_at')
         .order('created_at', { ascending: false })
-        .limit(100),
+        .limit(1000),
       supabase.from('user_suspensions')
         .select('user_id, reason, suspended_at, suspended_until, revoked_at')
         .is('revoked_at', null),
