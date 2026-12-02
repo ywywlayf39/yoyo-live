@@ -116,6 +116,7 @@ export default function AdminScreen({ onBack, isOwner = false, ownerUserId = nul
         .select('id,user_id,amount_egp,payment_method,transfer_reference,proof_storage_path,status,admin_note,created_at,plan:vip_plans(name,duration_days)')
         .order('created_at', { ascending: false }).limit(100),
       supabase.rpc('yoyo_admin_list_referral_vip_rewards', { p_limit: 100 }),
+      supabase.from('yoyo_admin_members').select('user_id'),
     ]);
 
     if (summaryResult.error || reportsResult.error || membersResult.error) {
