@@ -790,7 +790,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
           connect={true}
           audio={connection.isCall || !!isHost}
           video={connection.isCall ? connection.callType === 'video' : !!isHost && !isStandby}
-          options={{ adaptiveStream: { pixelDensity: 'screen' } }}
+          options={{ adaptiveStream: false, dynacast: false }}
           onDisconnected={() => { markRoomDisconnected(); if (!isLeaving) setError('انقطع اتصال غرفة البث. لم نغلق الشاشة تلقائيًا حتى تتمكن من رؤية الخطأ ومحاولة التشخيص.'); }}
           onError={(roomError) => setError(roomError?.message || 'فشل الاتصال بغرفة LiveKit. ابقَ في الشاشة لعرض التشخيص.')}
         >
