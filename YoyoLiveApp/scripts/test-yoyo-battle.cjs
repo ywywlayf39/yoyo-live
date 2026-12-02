@@ -8,6 +8,7 @@ const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8'
 const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261122100000_create_yoyo_battles_mvp.sql'), 'utf8');
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
+const token = fs.readFileSync(path.join(root, '../supabase/functions/livekit-token/index.ts'), 'utf8');
 const endMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261201191751_add_yoyo_battle_end_action.sql'), 'utf8');
 const durationMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202100000_repair_yoyo_battle_duration_voting.sql'), 'utf8');
 const forfeitMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202140000_pk_forfeit_when_host_leaves.sql'), 'utf8');
