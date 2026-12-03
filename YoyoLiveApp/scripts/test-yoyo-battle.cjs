@@ -45,6 +45,7 @@ assert.ok(stage.includes('<PkOpponentRoom') && stage.includes("from './PkOpponen
 assert.ok(opponentRoom.includes('<LiveKitRoom') && opponentRoom.includes('useTracks([Track.Source.Camera]'), 'Opponent receiver must connect to LiveKit and subscribe to camera tracks');
 assert.ok(opponentRoom.includes('VideoTrack') && opponentRoom.includes('isTrackReference'), 'Opponent receiver must render valid subscribed video track references');
 assert.ok(opponentRoom.includes('room.disconnect()'), 'Opponent receiver must disconnect its dedicated room on unmount');
+assert.ok(opponentRoom.includes('RoomEvent.TrackPublished') && opponentRoom.includes('Track.Source.Microphone'), 'Opponent receiver must explicitly subscribe to remote camera and microphone publications');
 assert.ok(stage.includes('score_a') && stage.includes('score_b') && stage.includes('duration_minutes'), 'PK stage must display both scores and the selected duration');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentVideoRoot'), 'PK opponent video must fill its native pane');
