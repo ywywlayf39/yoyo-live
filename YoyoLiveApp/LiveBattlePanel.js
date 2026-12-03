@@ -220,7 +220,8 @@ export default function LiveBattlePanel({
   }, [broadcastDuration]);
 
   const timeRemaining = useMemo(() => {
-    if (battle?.status === 'active' && battle?.started_at) {
+    if (battle?.status === 'active') {
+      if (!battle?.started_at) return '--:--';
       const elapsedSeconds = Math.floor((now - new Date(battle.started_at).getTime()) / 1000);
       return timeLabel(Math.max(0, 300 - elapsedSeconds) * 1000);
     }
