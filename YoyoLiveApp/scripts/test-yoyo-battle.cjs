@@ -8,6 +8,7 @@ const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8'
 const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261122100000_create_yoyo_battles_mvp.sql'), 'utf8');
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
+const opponentRoom = fs.readFileSync(path.join(root, 'PkOpponentRoom.js'), 'utf8');
 const token = fs.readFileSync(path.join(root, '../supabase/functions/livekit-token/index.ts'), 'utf8');
 const endMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261201191751_add_yoyo_battle_end_action.sql'), 'utf8');
 const durationMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202100000_repair_yoyo_battle_duration_voting.sql'), 'utf8');
@@ -40,11 +41,14 @@ assert.ok(room.includes("import LiveBattleStage from './LiveBattleStage'"), 'Nat
 assert.ok(room.includes('<LiveBattleStage'), 'Native live room must render the PK split-screen stage');
 assert.ok(stage.includes("body: { roomName: opponentRoom, action: 'pk_subscribe' }"), 'PK stage must request a scoped read-only token for the opponent room');
 assert.ok(token.includes('action === "pk_subscribe"'), 'LiveKit token function must authorize PK opponent subscriptions only during an active battle');
-assert.ok(stage.includes('<LiveKitRoom') && stage.includes('<OpponentRoomContent'), 'PK stage must connect to and render the opponent LiveKit room');
+assert.ok(stage.includes('<PkOpponentRoom') && stage.includes("from './PkOpponentRoom'"), 'PK stage must render the isolated opponent LiveKit receiver');
+assert.ok(opponentRoom.includes('<LiveKitRoom') && opponentRoom.includes('useTracks([Track.Source.Camera]'), 'Opponent receiver must connect to LiveKit and subscribe to camera tracks');
+assert.ok(opponentRoom.includes('VideoTrack') && opponentRoom.includes('isTrackReference'), 'Opponent receiver must render valid subscribed video track references');
+assert.ok(opponentRoom.includes('room.disconnect()'), 'Opponent receiver must disconnect its dedicated room on unmount');
 assert.ok(stage.includes('score_a') && stage.includes('score_b') && stage.includes('duration_minutes'), 'PK stage must display both scores and the selected duration');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentVideoRoot'), 'PK opponent video must fill its native pane');
-assert.ok(stage.includes('connectionError={connectionError}'), 'PK opponent pane must show connection failures instead of an endless spinner');
+assert.ok(stage.includes('setConnectionError(error?.message') && stage.includes('observerRetry'), 'PK opponent pane must expose connection errors and retry the receiver');
 assert.ok(panel.includes("rpc('yoyo_battle_end'"), 'Hosts must be able to end an active PK round');
 for (const token of [
   'create or replace function public.yoyo_battle_end',
