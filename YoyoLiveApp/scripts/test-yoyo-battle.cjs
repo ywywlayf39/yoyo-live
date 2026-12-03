@@ -118,8 +118,16 @@ assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host
 assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
 assert.ok(panel.includes("height: 170, maxHeight: 170"), 'PK card must stay within the 170px height limit');
 assert.ok(panel.includes("battle?.status === 'scheduled'") && panel.includes('إلغاء التحدي'), 'Scheduled countdown must show a cancel action, not an end-round action');
-assert.ok(stage.includes("battle.status === 'scheduled'") && stage.includes('scheduledOverlay'), 'All viewers must see the scheduled PK countdown');
+assert.ok(stage.includes("battle.status === 'scheduled'") && !stage.includes('scheduledOverlay'), 'Scheduled countdown must not create a second PK card over the video');
+assert.ok(panel.includes("battle?.status === 'scheduled'") && panel.includes('التحدي هيبدأ قريبًا'), 'The host panel must be the single scheduled countdown card');
+assert.ok((panel.match(/إلغاء التحدي/g) || []).length === 1, 'Scheduled PK must expose only one cancel action');
+assert.ok(panel.includes('incoming.filter((item) => item.id !== battle?.id)'), 'Incoming invite list must not duplicate the currently displayed battle');
+assert.ok(!panel.includes('styles.scoreCard'), 'Active PK score must be rendered once by the split-screen stage');
+assert.ok(room.includes('Do not start a device-local timer') && !room.includes('setBroadcastStartedAt(Date.now())'), 'Broadcast duration must use the server-created live-room timestamp, never a device-local fallback');
+assert.ok(room.includes('bottom: 208') && room.includes('zIndex: 30'), 'PK panel must be raised and remain below live controls and gift overlays');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)'), 'Opponent receiver must explicitly subscribe to published remote video tracks');
+assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera tracks after initial connect and reconnect');
+assert.ok(stage.includes('attempts < 15'), 'Opponent token acquisition must retry through delayed room readiness');
 assert.ok(scheduled.includes("status = any (array['pending','scheduled','active'"), 'Battle status constraint must permit the scheduled state');
 assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(scheduledMigration), 'Scheduled PK migration must not alter wallets, gifts, coins, or payouts');
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
