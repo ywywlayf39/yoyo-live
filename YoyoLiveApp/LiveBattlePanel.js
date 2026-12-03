@@ -197,6 +197,15 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     refresh();
   };
 
+  const confirmEndBattle = () => Alert.alert(
+    'إنهاء جولة PK؟',
+    'سيتم إيقاف الجولة وحفظ النتيجة الحالية. لن يتم حذف أي هدايا أو أرصدة.',
+    [
+      { text: 'استمرار', style: 'cancel' },
+      { text: 'إنهاء PK', style: 'destructive', onPress: endBattle },
+    ],
+  );
+
   const countdown = useMemo(() => {
     if (!battle?.starts_at) return null;
     const start = new Date(battle.starts_at).getTime();
@@ -218,7 +227,16 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
             <Text style={styles.subtitle}>YOYO PK · مواجهة بين مضيفين</Text>
           </View>
         </View>
-        {!battle ? (
+        {battle?.status === 'active' ? (
+          <TouchableOpacity
+            disabled={!!busyId}
+            style={[styles.headerEndButton, !!busyId && { opacity: 0.6 }]}
+            onPress={confirmEndBattle}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
+          </TouchableOpacity>
+        ) : !battle ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
             <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
@@ -286,20 +304,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
             </View>
           </View>
           <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
-          <TouchableOpacity
-            disabled={!!busyId}
-            style={[styles.endBattleButton, !!busyId && { opacity: 0.6 }]}
-            onPress={() => Alert.alert(
-              'إنهاء جولة PK؟',
-              'سيتم إيقاف الجولة وحفظ النتيجة الحالية. لن يتم حذف أي هدايا أو أرصدة.',
-              [
-                { text: 'استمرار', style: 'cancel' },
-                { text: 'إنهاء PK', style: 'destructive', onPress: endBattle },
-              ],
-            )}
-          >
-            <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
-          </TouchableOpacity>
+          <Text style={styles.scoreHint}>النتيجة محفوظة تلقائيًا من الهدايا المرسلة أثناء وقت الجولة.</Text>
         </View>
       ) : null}
 
@@ -338,13 +343,14 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, maxHeight: 214, backgroundColor: 'rgba(25,20,36,0.96)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9, overflow: 'hidden' },
+  wrap: { marginTop: 0, maxHeight: 250, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
   title: { color: C.gold, fontSize: 14, fontWeight: 'bold' },
   subtitle: { color: C.muted, fontSize: 9, marginTop: 1 },
   inviteButton: { backgroundColor: C.pink, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
+  headerEndButton: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8 },
   inviteText: { color: C.white, fontWeight: 'bold' },
   inviteCard: { marginTop: 6, backgroundColor: C.card2, borderRadius: 10, padding: 8, borderWidth: 1, borderColor: C.gold },
   resultCard: { marginTop: 6, backgroundColor: C.card2, borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#765A36' },
