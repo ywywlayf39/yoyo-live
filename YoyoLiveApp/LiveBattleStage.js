@@ -25,7 +25,9 @@ export default function LiveBattleStage({
   const [opponentAvatar, setOpponentAvatar] = useState(null);
   const [connectionError, setConnectionError] = useState('');
   const retryTimer = useRef(null);
+  const connectionAttemptsRef = useRef(0);
   const [retryKey, setRetryKey] = useState(0);
+  const [retryExhausted, setRetryExhausted] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!roomName || !userId || isCall) return;
@@ -80,8 +82,12 @@ export default function LiveBattleStage({
   }, [opponentId]);
 
   useEffect(() => {
+    connectionAttemptsRef.current = 0;
+    setRetryExhausted(false);
+  }, [battle?.id, opponentRoomName]);
+
+  useEffect(() => {
     let active = true;
-    let attempts = 0;
     let timer = null;
     if (retryTimer.current) clearTimeout(retryTimer.current);
     setOpponentConnection(null);
@@ -90,8 +96,28 @@ export default function LiveBattleStage({
     // Never request an opponent token while the battle is pending/scheduled.
     if (!isBattleActive) return undefined;
 
+    const scheduleRetry = () => {
+      if (!active || timer || retryTimer.current) return;
+      if (connectionAttemptsRef.current >= 5) {
+        setRetryExhausted(true);
+        setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
+        return;
+      }
+      timer = setTimeout(() => {
+        timer = null;
+        retryTimer.current = null;
+        if (active) setRetryKey((value) => value + 1);
+      }, 2500);
+      retryTimer.current = timer;
+    };
+
     const requestViewerToken = async () => {
-      attempts += 1;
+      if (connectionAttemptsRef.current >= 5) {
+        setRetryExhausted(true);
+        setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
+        return;
+      }
+      connectionAttemptsRef.current += 1;
       try {
         const { data, error } = await supabase.functions.invoke('livekit-token', {
           body: { roomName: opponentRoomName, action: 'pk_subscribe' },
@@ -111,7 +137,7 @@ export default function LiveBattleStage({
       } catch (error) {
         if (!active) return;
         setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
-        if (attempts < 15) timer = setTimeout(requestViewerToken, Math.min(8000, 1200 * attempts));
+        scheduleRetry();
       }
     };
 
@@ -120,6 +146,7 @@ export default function LiveBattleStage({
       active = false;
       if (timer) clearTimeout(timer);
       if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
     };
   }, [battle?.id, isBattleActive, opponentRoomName, retryKey]);
 
@@ -180,13 +207,31 @@ export default function LiveBattleStage({
               }}
               onDisconnected={() => {
                 setOpponentVideo(null);
-                if (retryTimer.current) clearTimeout(retryTimer.current);
-                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+                if (connectionAttemptsRef.current >= 5) {
+                  setRetryExhausted(true);
+                  setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
+                  return;
+                }
+                if (!retryTimer.current) {
+                  retryTimer.current = setTimeout(() => {
+                    retryTimer.current = null;
+                    setRetryKey((value) => value + 1);
+                  }, 2500);
+                }
               }}
               onError={(error) => {
                 setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
-                if (retryTimer.current) clearTimeout(retryTimer.current);
-                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+                if (connectionAttemptsRef.current >= 5) {
+                  setRetryExhausted(true);
+                  setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
+                  return;
+                }
+                if (!retryTimer.current) {
+                  retryTimer.current = setTimeout(() => {
+                    retryTimer.current = null;
+                    setRetryKey((value) => value + 1);
+                  }, 2500);
+                }
               }}
             />
           ) : null}
@@ -196,8 +241,8 @@ export default function LiveBattleStage({
             ) : (
               <View style={styles.waiting}>
                 {opponentAvatar ? <Image source={{ uri: opponentAvatar }} style={styles.waitingAvatar} /> : <Text style={styles.waitingEmoji}>👤</Text>}
-                <ActivityIndicator color="#F5C451" />
-                <Text style={styles.waitingText}>{connectionError || 'جارٍ توصيل المنافس...'}</Text>
+                {!retryExhausted ? <ActivityIndicator color="#F5C451" /> : null}
+                <Text style={styles.waitingText}>{connectionError || (retryExhausted ? 'تعذر الاتصال - صورة المنافس' : 'جارٍ توصيل المنافس...')}</Text>
                 <Text style={styles.waitingName}>{opponentName}</Text>
               </View>
             )}
