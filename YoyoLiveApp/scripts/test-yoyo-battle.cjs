@@ -143,7 +143,12 @@ assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting m
 assert.ok(room.includes('bottom: 188') && room.includes('zIndex: 45'), 'PK panel must be lowered 20px and stay above live controls');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
-assert.ok(stage.includes('attempts < 15') && stage.includes("battle?.status === 'active'") && stage.includes('if (!isBattleActive) return undefined;'), 'Opponent viewer token must only be requested after PK becomes active');
+assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');
+assert.ok(stage.includes('}, 2500)') && stage.includes('setRetryExhausted(true)'), 'Failed opponent video connections must retry every 2.5 seconds and then stop');
+assert.ok(stage.includes('{!retryExhausted ? <ActivityIndicator') && stage.includes('waitingAvatar'), 'After five failed attempts, the opponent avatar must remain visible without an endless loading spinner');
+assert.ok(stage.includes("battle?.status === 'active'") && stage.includes('if (!isBattleActive) return undefined;'), 'Opponent viewer token must only be requested after PK becomes active');
+assert.ok(panel.includes('const refreshTimer = setInterval(() => { if (active) refresh(); }, 3000);') && panel.includes("rpc('yoyo_battle_refresh')"), 'Server refresh polling must remain in the panel to activate scheduled PK rounds');
+assert.ok(panel.includes('const clockTimer = setInterval(() => setNow(Date.now()), 1000)') && panel.includes('battle?.started_at'), 'The one-second countdown must remain a local display clock derived from server started_at');
 assert.ok(scheduled.includes("status = any (array['pending','scheduled','active'"), 'Battle status constraint must permit the scheduled state');
 assert.ok(fixedRoundMigration.includes('duration_minutes = 5') && fixedRoundMigration.includes("interval '5 minutes'"), 'New PK rounds must be fixed at five minutes');
 assert.ok(fixedRoundMigration.includes('add column if not exists started_at') && fixedRoundMigration.includes('set started_at = coalesce(started_at, created_at, now())'), 'Live broadcast start time must be server-stored in started_at');
