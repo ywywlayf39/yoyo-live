@@ -173,7 +173,7 @@ export default function LiveBattlePanel({
     setBusyId('cancel');
     const { error } = await supabase.rpc('yoyo_battle_cancel', { p_battle_id: battle.id });
     setBusyId('');
-    if (error) Alert.alert('تعذر إلغاء التحدي', error.message || 'حاول مرة أخرى.');
+    if (error) Alert.alert('تعذر إلغاء PK', error.message || 'حاول مرة أخرى.');
     refresh();
   };
 
