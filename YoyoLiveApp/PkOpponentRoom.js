@@ -44,7 +44,7 @@ function OpponentTracks({ hostName, hostAvatar, hostId, onOpponentLeft }) {
   }, [room, hostId, onOpponentLeft]);
 
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: true });
-  const videoTracks = tracks.filter((track) => isTrackReference(track) && track.publication?.kind === Track.Kind.Video);
+  const videoTracks = tracks.filter((track) => isTrackReference(track) && track.publication?.kind === Track.Kind.Video && !track.publication?.isMuted);
 
   return (
     <View style={styles.root}>
