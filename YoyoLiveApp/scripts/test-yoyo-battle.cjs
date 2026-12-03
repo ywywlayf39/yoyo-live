@@ -13,6 +13,7 @@ const token = fs.readFileSync(path.join(root, '../supabase/functions/livekit-tok
 const endMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261201191751_add_yoyo_battle_end_action.sql'), 'utf8');
 const durationMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202100000_repair_yoyo_battle_duration_voting.sql'), 'utf8');
 const forfeitMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202003529_pk_forfeit_when_host_leaves.sql'), 'utf8');
+const scheduledMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261203180000_schedule_pk_start_on_server.sql'), 'utf8');
 
 for (const rpc of ['yoyo_battle_invite', 'yoyo_battle_respond', 'yoyo_battle_cancel', 'yoyo_battle_refresh']) {
   assert.ok(panel.includes("rpc('" + rpc + "'"), 'Missing battle RPC call: ' + rpc);
@@ -107,3 +108,18 @@ assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish a
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
 // Regression coverage: the PK observer uses the SDK-managed automatic subscription lifecycle.
+
+
+const scheduled = scheduledMigration.toLowerCase();
+assert.ok(scheduled.includes("set status = 'scheduled'"), 'Accepting PK must schedule the start instead of marking the round active immediately');
+assert.ok(scheduled.includes("set status = 'active'") && scheduled.includes("b.starts_at <= now()"), 'Database refresh must activate PK only when server time reaches starts_at');
+assert.ok(scheduled.includes("status = 'interrupted'") && scheduled.includes("last_heartbeat_at > now() - interval '45 seconds'"), 'Scheduled PK must be interrupted if either host is no longer live at start');
+assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host must be able to cancel an invite or scheduled countdown');
+assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
+assert.ok(panel.includes("height: 170, maxHeight: 170"), 'PK card must stay within the 170px height limit');
+assert.ok(panel.includes("battle?.status === 'scheduled'") && panel.includes('إلغاء التحدي'), 'Scheduled countdown must show a cancel action, not an end-round action');
+assert.ok(stage.includes("battle.status === 'scheduled'") && stage.includes('scheduledOverlay'), 'All viewers must see the scheduled PK countdown');
+assert.ok(opponentRoom.includes('publication.setSubscribed(true)'), 'Opponent receiver must explicitly subscribe to published remote video tracks');
+assert.ok(scheduled.includes("status = any (array['pending','scheduled','active'"), 'Battle status constraint must permit the scheduled state');
+assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(scheduledMigration), 'Scheduled PK migration must not alter wallets, gifts, coins, or payouts');
+console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
