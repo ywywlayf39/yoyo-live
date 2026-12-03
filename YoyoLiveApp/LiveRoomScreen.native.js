@@ -418,7 +418,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
 
       <View pointerEvents={pkPanelVisible ? 'auto' : 'none'} style={styles.pkPanelOverlay}>
-        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} /> : null}
+        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} /> : null}
       </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
