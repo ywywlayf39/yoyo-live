@@ -46,6 +46,7 @@ assert.ok(token.includes('action === "pk_subscribe"'), 'LiveKit token function m
 assert.ok(stage.includes('<PkOpponentRoom') && stage.includes("from './PkOpponentRoom'"), 'PK stage must render the isolated opponent LiveKit receiver');
 assert.ok(opponentRoom.includes('<LiveKitRoom') && opponentRoom.includes('useTracks([Track.Source.Camera]'), 'Opponent receiver must connect to LiveKit and subscribe to camera tracks');
 assert.ok(opponentRoom.includes('VideoTrack') && opponentRoom.includes('isTrackReference'), 'Opponent receiver must render valid subscribed video track references');
+assert.ok(opponentRoom.includes('!track.publication?.isMuted') && opponentRoom.includes('hostAvatar ? <Image'), 'Opponent receiver must show the profile photo when camera is off or muted');
 assert.ok(opponentRoom.includes('connectOptions={{ autoSubscribe: true }}'), 'PK observer must use LiveKit automatic remote-track subscriptions');
 assert.ok(opponentRoom.includes('onlySubscribed: true'), 'Opponent receiver must render only tracks confirmed as subscribed');
 assert.ok(opponentRoom.includes('audio={false}') && opponentRoom.includes('video={false}'), 'PK observer must not publish local camera or microphone');
