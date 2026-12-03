@@ -142,7 +142,7 @@ export default function LiveBattleStage({
         setConnectionError(error?.message || 'تعذر توصيل فيديو المنافس.');
         // Viewer presence can take a moment to register after entering a live.
         // Retry briefly so PK does not remain stuck on an empty opponent pane.
-        if (attempts < 5) retryTimer = setTimeout(requestOpponentToken, Math.min(6000, 1200 * attempts));
+        if (attempts < 15) retryTimer = setTimeout(requestOpponentToken, Math.min(8000, 1500 * attempts));
       }
     };
 
@@ -203,17 +203,8 @@ export default function LiveBattleStage({
   }
 
   if (battle.status === 'scheduled') {
-    return (
-      <View pointerEvents="none" style={styles.stage}>
-        {primaryVideo}
-        <View style={styles.scheduledOverlay}>
-          <Text style={styles.scheduledTitle}>👑 تحدي PK قريبًا</Text>
-          <Text style={styles.scheduledNames}>{battle.host_a_name}  VS  {battle.host_b_name}</Text>
-          <Text style={styles.scheduledTimerLabel}>{timer?.label || 'يبدأ بعد'}</Text>
-          <Text style={styles.scheduledTimer}>{timer?.value || '00:10'}</Text>
-        </View>
-      </View>
-    );
+    // The scheduled countdown card is rendered only by LiveBattlePanel.
+    return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
   }
 
   if ((battle.status === 'completed' || battle.status === 'interrupted') && showResult) {
