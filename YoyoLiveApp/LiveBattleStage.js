@@ -51,10 +51,8 @@ export default function LiveBattleStage({
         if (active) refresh();
       })
       .subscribe();
-    const timer = setInterval(() => { if (active) refresh(); }, 2500);
     return () => {
       active = false;
-      clearInterval(timer);
       supabase.removeChannel(channel);
     };
   }, [roomName, userId, isCall, refresh]);
