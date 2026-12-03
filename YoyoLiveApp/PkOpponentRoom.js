@@ -1,26 +1,24 @@
 import React, { useEffect, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { LiveKitRoom, VideoTrack, isTrackReference, useTracks } from '@livekit/react-native';
-import { Room, Track } from 'livekit-client';
+import { Room, RoomEvent, Track } from 'livekit-client';
+
+function subscribeOpponentMedia(room, participant) {
+  if (!participant || participant.isLocal) return;
+  participant.trackPublications.forEach((publication) => {
+    const isMediaTrack = publication.source === Track.Source.Camera
+      || publication.source === Track.Source.Microphone;
+    if (!isMediaTrack || publication.isSubscribed === true) return;
+    if (typeof publication.setSubscribed !== 'function') return;
+    Promise.resolve(publication.setSubscribed(true)).catch((error) => {
+      console.warn('YOYO PK remote media subscription failed:', error?.message || error);
+    });
+  });
+}
 
 function OpponentTracks({ hostName }) {
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
-  const videoTracks = tracks.filter((reference) =>
-    isTrackReference(reference) && !!reference.publication?.track
-  );
-
-  useEffect(() => {
-    tracks.forEach((reference) => {
-      const participant = reference?.participant;
-      const publication = reference?.publication;
-      if (!participant || participant.isLocal || !publication) return;
-      if (publication.isSubscribed !== true && typeof publication.setSubscribed === 'function') {
-        Promise.resolve(publication.setSubscribed(true)).catch((error) => {
-          console.warn('YOYO PK camera subscription failed:', error?.message || error);
-        });
-      }
-    });
-  }, [tracks]);
+  const videoTracks = tracks.filter(isTrackReference);
 
   return (
     <View style={styles.root}>
@@ -55,7 +53,31 @@ export default function PkOpponentRoom({ serverUrl, token, hostName, onConnected
     singlePeerConnection: false,
   }), [token]);
 
-  useEffect(() => () => { room.disconnect(); }, [room]);
+  useEffect(() => {
+    const subscribeExistingParticipants = () => {
+      room.remoteParticipants.forEach((participant) => subscribeOpponentMedia(room, participant));
+    };
+    const handleParticipantConnected = (participant) => subscribeOpponentMedia(room, participant);
+    const handleTrackPublished = (publication, participant) => {
+      if (participant) subscribeOpponentMedia(room, participant);
+      else if (publication && typeof publication.setSubscribed === 'function') {
+        Promise.resolve(publication.setSubscribed(true)).catch((error) => {
+          console.warn('YOYO PK published track subscription failed:', error?.message || error);
+        });
+      }
+    };
+
+    room.on(RoomEvent.Connected, subscribeExistingParticipants);
+    room.on(RoomEvent.ParticipantConnected, handleParticipantConnected);
+    room.on(RoomEvent.TrackPublished, handleTrackPublished);
+
+    return () => {
+      room.off(RoomEvent.Connected, subscribeExistingParticipants);
+      room.off(RoomEvent.ParticipantConnected, handleParticipantConnected);
+      room.off(RoomEvent.TrackPublished, handleTrackPublished);
+      room.disconnect();
+    };
+  }, [room]);
 
   return (
     <LiveKitRoom
@@ -65,7 +87,10 @@ export default function PkOpponentRoom({ serverUrl, token, hostName, onConnected
       connect={true}
       audio={false}
       video={false}
-      onConnected={onConnected}
+      onConnected={() => {
+        room.remoteParticipants.forEach((participant) => subscribeOpponentMedia(room, participant));
+        onConnected?.();
+      }}
       onDisconnected={onDisconnected}
       onError={onError}
     >
