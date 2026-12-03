@@ -308,7 +308,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
+      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -613,38 +613,57 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useEffect(() => {
     if (isCall || !roomName) return undefined;
     let active = true;
+    let lookupInFlight = false;
+    const applyServerStart = (row) => {
+      if (!active || !row) return false;
+      const rawStart = row.started_at || row.created_at;
+      if (!rawStart) return false;
+      const parsedStart = new Date(rawStart).getTime();
+      if (!Number.isFinite(parsedStart)) return false;
+      setBroadcastStartedAt(parsedStart);
+      return true;
+    };
     const loadBroadcastStart = async () => {
-      const { data, error: startError } = await supabase
-        .from('live_rooms')
-        .select('started_at,created_at')
-        .eq('room_name', roomName)
-        .eq('status', 'live')
-        .maybeSingle();
-      if (!active) return;
-      if (!startError && (data?.started_at || data?.created_at)) {
-        setBroadcastStartedAt(new Date(data.started_at || data.created_at).getTime());
-      } else {
-        // Do not start a device-local timer: all viewers use the server started_at timestamp.
-        setBroadcastStartedAt(null);
-        if (startError) console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
+      if (!active || lookupInFlight || Number.isFinite(broadcastStartedAt)) return;
+      lookupInFlight = true;
+      try {
+        const { data, error: startError } = await supabase
+          .from('live_rooms')
+          .select('started_at,created_at')
+          .eq('room_name', roomName)
+          .eq('status', 'live')
+          .maybeSingle();
+        if (!active) return;
+        if (startError) {
+          console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
+        } else {
+          applyServerStart(data);
+        }
+      } catch (reason) {
+        if (active) console.warn('YOYO LIVE server broadcast start lookup failed:', reason?.message || reason);
+      } finally {
+        lookupInFlight = false;
       }
     };
-    loadBroadcastStart().catch((reason) => {
-      if (active) {
-        setBroadcastStartedAt(null);
-        console.warn('YOYO LIVE server broadcast start lookup failed:', reason?.message || reason);
-      }
-    });
+    // Retry until the live_rooms row is visible; never substitute a phone-local start time.
+    loadBroadcastStart();
+    const retry = setInterval(loadBroadcastStart, 2500);
     const clock = setInterval(() => setClockNow(Date.now()), 1000);
+    const channel = supabase.channel('live-duration-' + roomName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName },
+        (payload) => applyServerStart(payload.new))
+      .subscribe();
     return () => {
       active = false;
+      clearInterval(retry);
       clearInterval(clock);
+      supabase.removeChannel(channel);
     };
-  }, [roomName, isCall]);
+  }, [roomName, isCall, broadcastStartedAt]);
 
   const broadcastDuration = Number.isFinite(broadcastStartedAt)
     ? formatBroadcastDuration((clockNow - broadcastStartedAt) / 1000)
-    : '00:00:00';
+    : '--:--:--';
 
   useEffect(() => {
     let active = true;
