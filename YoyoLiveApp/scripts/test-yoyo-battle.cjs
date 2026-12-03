@@ -15,13 +15,15 @@ const durationMigration = fs.readFileSync(path.join(root, '../supabase/migration
 const forfeitMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261202003529_pk_forfeit_when_host_leaves.sql'), 'utf8');
 const scheduledMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261203180000_schedule_pk_start_on_server.sql'), 'utf8');
 const fixedRoundMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261203193000_pk_fixed_five_minutes_and_server_started_at.sql'), 'utf8');
+const synchronizedStartMigration = fs.readFileSync(path.join(root, '../supabase/migrations/20261204010000_yoyo_battle_server_started_at.sql'), 'utf8');
 
 for (const rpc of ['yoyo_battle_invite', 'yoyo_battle_respond', 'yoyo_battle_cancel', 'yoyo_battle_refresh']) {
   assert.ok(panel.includes("rpc('" + rpc + "'"), 'Missing battle RPC call: ' + rpc);
 }
 assert.ok(panel.includes("table: 'yoyo_battles'"), 'Battle panel must subscribe to realtime updates');
 assert.ok(panel.includes('score_a') && panel.includes('score_b'), 'Battle panel must render both scores');
-assert.ok(panel.includes('starts_at') && panel.includes('ends_at'), 'Battle panel must render countdown/timer from server timestamps');
+assert.ok(panel.includes('starts_at') && panel.includes('started_at') && panel.includes('ends_at'), 'Battle panel must render countdown/timer from server timestamps');
+assert.ok(panel.includes('300 - elapsedSeconds') && panel.includes('battle?.status === \'active\''), 'Active PK countdown must be calculated from the server started_at timestamp');
 assert.ok(room.includes("import LiveBattlePanel from './LiveBattlePanel'"), 'Native live room must import battle panel');
 assert.ok(room.includes('<LiveBattlePanel') && room.includes('isHost={isHost}'), 'Battle panel must mount for hosts and viewers');
 
@@ -101,7 +103,8 @@ assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(fo
 const stageMount = room.slice(room.indexOf('<LiveBattleStage'), room.indexOf('/>', room.indexOf('<LiveBattleStage')) + 2);
 assert.ok(stageMount.includes('roomName={roomName}') && stageMount.includes('videoTracks={videoTracks}'), 'PK stage must receive the current room and its primary video tracks');
 assert.ok(!/isHost\s*&&|!isHost\s*\?/.test(stageMount), 'PK split stage must not be restricted to hosts; viewers need both rooms too');
-assert.ok(stage.includes('splitRow') && stage.includes('primaryPane') && stage.includes('opponentPane'), 'PK stage must render opponent left and own feed right');
+assert.ok(stage.includes('primaryFeed') && stage.includes('primaryFeedSplit') && stage.includes('opponentPane'), 'PK stage must keep the original primary feed mounted and move it right during PK');
+assert.ok(!stage.includes('if (isCall || !isBattleActive)'), 'PK activation must not replace/unmount the primary video branch');
 assert.ok(stage.includes('onBattleActiveChange?.(isBattleActive)'), 'PK stage must notify the live screen when the round becomes active');
 assert.ok(stage.includes("backgroundColor: 'transparent'") && stage.includes('elevation: 1'), 'Native video surface must be stacked above a transparent stage background');
 assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.includes('localParticipant.setMicrophoneEnabled(true)'), 'Starting PK must auto-unmute each host device without changing viewer microphones');
@@ -131,7 +134,7 @@ assert.ok((panel.match(/إلغاء التحدي/g) || []).length === 1, 'PK pane
 assert.ok(!panel.includes('waitingCard') && !panel.includes('resultCard'), 'PK panel must not render extra waiting or result cards');
 assert.ok(panel.includes('styles.liveBody') && panel.includes('styles.resultBody'), 'PK panel must own the active score/timer and final result');
 assert.ok(room.includes("select('started_at,created_at')") && !room.includes('setBroadcastStartedAt(Date.now())'), 'Broadcast duration must use server started_at, never a device-local fallback');
-assert.ok(room.includes('bottom: 208') && room.includes('zIndex: 45'), 'PK panel must be raised 20px and stay above live controls');
+assert.ok(room.includes('bottom: 188') && room.includes('zIndex: 45'), 'PK panel must be lowered 20px and stay above live controls');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('attempts < 15') && stage.includes("battle?.status === 'active'") && stage.includes('if (!isBattleActive) return undefined;'), 'Opponent viewer token must only be requested after PK becomes active');
@@ -142,3 +145,6 @@ assert.ok(!room.includes('LiveBattleVote'), 'Duration voting UI must be disabled
 assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(fixedRoundMigration), 'Five-minute PK migration must not alter wallet or gift data');
 assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(scheduledMigration), 'Scheduled PK migration must not alter wallets, gifts, coins, or payouts');
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
+
+assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
+assert.ok(panel.includes('actionFooter') && !panel.includes('style={styles.headerAction} onPress={confirmEndBattle}'), 'End/cancel action must be below the PK card, not over its title');
