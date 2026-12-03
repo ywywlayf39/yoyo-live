@@ -15,7 +15,7 @@ export default function LiveBattleVote({ roomName, userId }) {
     const { data, error } = await supabase.from('yoyo_battles')
       .select('id,status,room_a,room_b,duration_minutes,starts_at,ends_at,host_a_name,host_b_name')
       .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
-      .in('status', ['pending', 'active'])
+      .in('status', ['pending', 'scheduled', 'active'])
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
