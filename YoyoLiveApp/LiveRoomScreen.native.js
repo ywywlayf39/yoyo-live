@@ -29,7 +29,6 @@ import LiveBattlePanel from './LiveBattlePanel';
 import LiveMusicLibrary from './LiveMusicLibrary';
 import LiveMusicSync from './LiveMusicSync';
 import LiveRoomChat from './LiveRoomChat';
-import LiveBattleVote from './LiveBattleVote';
 import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
@@ -407,7 +406,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
         
 
-        {!isCall && userId ? <LiveBattleVote roomName={roomName} userId={userId} /> : null}
         {!isCall && !isHost && userId ? (
           <TouchableOpacity style={styles.reportButton} onPress={reportLiveRoom} activeOpacity={0.85}>
             <Text style={styles.reportButtonText}>🚩 إبلاغ عن البث</Text>
@@ -417,8 +415,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       ) : null}
 
 
-      <View pointerEvents={pkPanelVisible ? 'auto' : 'none'} style={styles.pkPanelOverlay}>
-        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} /> : null}
+      <View pointerEvents="auto" style={styles.pkPanelOverlay}>
+        {!isCall && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} onFinish={() => setPkPanelVisible(false)} /> : null}
       </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
@@ -604,16 +602,15 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
     const loadBroadcastStart = async () => {
       const { data, error: startError } = await supabase
         .from('live_rooms')
-        .select('created_at')
+        .select('started_at,created_at')
         .eq('room_name', roomName)
         .eq('status', 'live')
         .maybeSingle();
       if (!active) return;
-      if (!startError && data?.created_at) {
-        setBroadcastStartedAt(new Date(data.created_at).getTime());
+      if (!startError && (data?.started_at || data?.created_at)) {
+        setBroadcastStartedAt(new Date(data.started_at || data.created_at).getTime());
       } else {
-        // Do not start a device-local timer: all viewers must use the same
-        // server-created live_rooms timestamp.
+        // Do not start a device-local timer: all viewers use the server started_at timestamp.
         setBroadcastStartedAt(null);
         if (startError) console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
       }
@@ -879,7 +876,7 @@ const styles = StyleSheet.create({
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 208, left: 12, right: 12, zIndex: 30, elevation: 7 },
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 208, left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
