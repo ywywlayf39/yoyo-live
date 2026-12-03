@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 208, left: 12, right: 12, zIndex: 45, elevation: 18 },
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 188, left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
