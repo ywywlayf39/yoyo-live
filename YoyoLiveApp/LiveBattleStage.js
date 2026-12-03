@@ -219,6 +219,10 @@ export default function LiveBattleStage({
           <Text style={styles.resultTitle}>
             {battle.status === 'interrupted' ? 'تم إيقاف الـPK' : isDraw ? '🤝 تعادل!' : '🏆 انتهى الـPK'}
           </Text>
+          <Text style={styles.resultScore}>
+            {scoreA.toLocaleString('ar-EG')}  -  {scoreB.toLocaleString('ar-EG')}
+          </Text>
+          {winner ? <Text style={styles.winner}>الفائز: {winner} 👑</Text> : null}
         </View>
       </View>
     );
