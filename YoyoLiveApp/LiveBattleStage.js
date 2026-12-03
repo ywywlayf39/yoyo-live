@@ -34,16 +34,31 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
       if (!participant || participant.isLocal || !publication) return;
       if (publication.isSubscribed !== true && typeof publication.setSubscribed === 'function') {
         try {
-          publication.setSubscribed(true);
+          Promise.resolve(publication.setSubscribed(true)).catch((subscribeError) => {
+            console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
+          });
         } catch (subscribeError) {
           console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
         }
       }
     });
   }, [tracks]);
+  // A TrackReference already guarantees a real subscribed track. Do not
+  // reject it again based on an SDK subscription flag that can be transient
+  // or undefined on native Android builds.
   const videoTracks = tracks.filter((reference) =>
-    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+    isTrackReference(reference) && !!reference.publication?.track
   );
+  const [videoWaitExpired, setVideoWaitExpired] = useState(false);
+  useEffect(() => {
+    if (videoTracks.length > 0) {
+      setVideoWaitExpired(false);
+      return undefined;
+    }
+    if (!roomConnected) return undefined;
+    const timer = setTimeout(() => setVideoWaitExpired(true), 12000);
+    return () => clearTimeout(timer);
+  }, [videoTracks.length, roomConnected]);
   const diagnostic = videoTracks.slice(0, 2).map((track) => {
     const publication = track.publication;
     const mediaTrack = publication?.track?.mediaStreamTrack;
@@ -68,7 +83,9 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
         <View style={styles.waiting}>
           {connectionError ? null : <ActivityIndicator color="#F5C451" />}
           <Text style={styles.waitingText}>
-            {connectionError || 'جارٍ انتظار صورة المنافس...'}
+            {connectionError || (videoWaitExpired
+              ? 'الاتصال قائم لكن فيديو المنافس لم يصل. تأكد أن كاميرته تعمل.'
+              : 'جارٍ انتظار صورة المنافس...')}
           </Text>
         </View>
       )}
@@ -231,6 +248,15 @@ export default function LiveBattleStage({
     return { label: 'انتهى الوقت', value: '00:00' };
   }, [battle, now]);
 
+  const phaseIndex = useMemo(() => {
+    if (!battle?.starts_at || !battle?.ends_at) return 0;
+    const start = new Date(battle.starts_at).getTime();
+    const end = new Date(battle.ends_at).getTime();
+    const progress = Math.max(0, Math.min(0.999, (now - start) / Math.max(1, end - start)));
+    return Math.min(2, Math.floor(progress * 3));
+  }, [battle, now]);
+  const phaseLabels = ['الافتتاح', 'قلب الطاولة', 'الحسم'];
+
   const primaryVideo = isStandby ? (
     <View style={styles.primaryWaiting}>
       <ProfileFrame frameCode={hostFrameCode} size={92}>
@@ -324,16 +350,19 @@ export default function LiveBattleStage({
         <View style={styles.scoreSide}>
           <Text numberOfLines={1} style={styles.scoreName}>{myName || 'أنت'}</Text>
           <Text style={styles.scoreValue}>{myScore.toLocaleString('ar-EG')}</Text>
+          {myScore > opponentScore ? <Text style={styles.leaderBadge}>👑 متصدر</Text> : null}
         </View>
         <View style={styles.timerBox}>
           <Text style={styles.vs}>VS</Text>
           <Text style={styles.timerLabel}>{timer?.label || 'الوقت'}</Text>
           <Text style={styles.timerValue}>{timer?.value || '00:00'}</Text>
           <Text style={styles.duration}>{battle.duration_minutes || 30} دقيقة</Text>
+          <Text style={styles.phaseLabel}>الجولة: {phaseLabels[phaseIndex]}</Text>
         </View>
         <View style={styles.scoreSide}>
           <Text numberOfLines={1} style={styles.scoreName}>{opponentName}</Text>
           <Text style={styles.scoreValue}>{opponentScore.toLocaleString('ar-EG')}</Text>
+          {opponentScore > myScore ? <Text style={styles.leaderBadge}>👑 متصدر</Text> : null}
         </View>
       </View>
     </View>
@@ -370,6 +399,8 @@ const styles = StyleSheet.create({
   timerLabel: { color: '#D9CFE3', fontSize: 7, marginTop: 0 },
   timerValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
   duration: { color: '#BDB0CA', fontSize: 7, marginTop: 0 },
+  phaseLabel: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
+  leaderBadge: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
   resultOverlay: { position: 'absolute', top: '42%', left: 18, right: 18, alignItems: 'center', padding: 18, borderRadius: 18, backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451' },
   resultTitle: { color: '#F5C451', fontSize: 20, fontWeight: '900', textAlign: 'center' },
   resultScore: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', marginTop: 9 },
