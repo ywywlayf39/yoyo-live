@@ -28,7 +28,7 @@ function timeLabel(milliseconds) {
   return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export default function LiveBattlePanel({ userId, roomName, isHost = false, visible: panelVisible = true }) {
+export default function LiveBattlePanel({ userId, roomName, isHost = false, visible: panelVisible = true, broadcastDuration = '00:00:00' }) {
   const notifiedInviteIds = useRef(new Set());
   const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
@@ -47,7 +47,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
       supabase.from('yoyo_battles')
         .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,ends_at,duration_minutes,created_at,expires_at')
         .or('host_a_id.eq.' + userId + ',host_b_id.eq.' + userId)
-        .in('status', ['pending', 'active'])
+        .in('status', ['pending', 'scheduled', 'active'])
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
@@ -206,6 +206,11 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     ],
   );
 
+  const broadcastSeconds = useMemo(() => {
+    const parts = String(broadcastDuration || '00:00:00').split(':').map((part) => Number(part) || 0);
+    return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts.length === 2 ? parts[0] * 60 + parts[1] : 0;
+  }, [broadcastDuration]);
+
   const countdown = useMemo(() => {
     if (!battle?.starts_at) return null;
     const start = new Date(battle.starts_at).getTime();
@@ -236,7 +241,11 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
           >
             <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
           </TouchableOpacity>
-        ) : !battle ? (
+        ) : battle?.status === 'scheduled' ? (
+          <TouchableOpacity disabled={!!busyId} style={styles.headerEndButton} onPress={() => cancelInvite(battle)} activeOpacity={0.85}>
+            <Text style={styles.endBattleText}>إلغاء التحدي</Text>
+          </TouchableOpacity>
+        ) : !battle && broadcastSeconds >= 10 ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
             <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
@@ -275,6 +284,16 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
           </View>
         </View>
       ))}
+
+      {battle?.status === 'scheduled' ? (
+        <View style={styles.waitingCard}>
+          <Text style={styles.waitingTitle}>⏳ التحدي هيبدأ قريبًا</Text>
+          <Text style={styles.waitingBody}>يبدأ بعد {countdown?.value || '00:00'}.</Text>
+          <TouchableOpacity onPress={() => cancelInvite(battle)} style={styles.cancelButton}>
+            <Text style={styles.cancelText}>إلغاء التحدي</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {battle?.status === 'pending' && battle.host_a_id === userId ? (
         <View style={styles.waitingCard}>
@@ -342,7 +361,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, maxHeight: 250, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  wrap: { marginTop: 0, height: 170, maxHeight: 170, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
