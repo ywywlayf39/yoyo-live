@@ -262,7 +262,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
         </View>
       ) : null}
 
-      {incoming.map((item) => (
+      {incoming.filter((item) => item.id !== battle?.id).map((item) => (
         <View key={item.id} style={styles.inviteCard}>
           <Text style={styles.inviteTitle}>🔥 دعوة PK جديدة</Text>
           <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في PK. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
@@ -289,9 +289,6 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
         <View style={styles.waitingCard}>
           <Text style={styles.waitingTitle}>⏳ التحدي هيبدأ قريبًا</Text>
           <Text style={styles.waitingBody}>يبدأ بعد {countdown?.value || '00:00'}.</Text>
-          <TouchableOpacity onPress={() => cancelInvite(battle)} style={styles.cancelButton}>
-            <Text style={styles.cancelText}>إلغاء التحدي</Text>
-          </TouchableOpacity>
         </View>
       ) : null}
 
@@ -299,33 +296,10 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
         <View style={styles.waitingCard}>
           <Text style={styles.waitingTitle}>⏳ الدعوة مرسلة</Text>
           <Text style={styles.waitingBody}>بانتظار رد {battle.host_b_name}.</Text>
-          <TouchableOpacity onPress={() => cancelInvite(battle)} style={styles.cancelButton}>
-            <Text style={styles.cancelText}>إلغاء الدعوة</Text>
-          </TouchableOpacity>
         </View>
       ) : null}
 
-      {battle?.status === 'active' ? (
-        <View style={styles.scoreCard}>
-          <View style={styles.scoreRow}>
-            <View style={styles.player}>
-              <Text style={styles.playerName} numberOfLines={1}>{battle.host_a_name}</Text>
-              <Text style={styles.score}>{Number(battle.score_a || 0).toLocaleString('ar-EG')}</Text>
-            </View>
-            <View style={styles.versus}>
-              <Text style={styles.vs}>VS</Text>
-              <Text style={styles.timerLabel}>{countdown?.label}</Text>
-              <Text style={styles.timer}>{countdown?.value}</Text>
-            </View>
-            <View style={styles.player}>
-              <Text style={styles.playerName} numberOfLines={1}>{battle.host_b_name}</Text>
-              <Text style={styles.score}>{Number(battle.score_b || 0).toLocaleString('ar-EG')}</Text>
-            </View>
-          </View>
-          <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
-        </View>
-      ) : null}
-
+      {/* Active PK score and timer are rendered once by LiveBattleStage. */}
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
@@ -385,18 +359,6 @@ const styles = StyleSheet.create({
   waitingCard: { marginTop: 6, padding: 8, backgroundColor: C.card2, borderRadius: 10 },
   waitingTitle: { color: C.gold, fontWeight: 'bold' },
   waitingBody: { color: C.white, marginTop: 5 },
-  cancelButton: { alignSelf: 'flex-start', marginTop: 9, padding: 8 },
-  cancelText: { color: '#FF9EAD', fontWeight: 'bold' },
-  scoreCard: { marginTop: 6, backgroundColor: '#241B35', borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#9B7840' },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  player: { flex: 1, alignItems: 'center', minWidth: 0 },
-  playerName: { color: C.white, fontWeight: 'bold', fontSize: 10, maxWidth: '100%' },
-  score: { color: C.gold, fontSize: 19, fontWeight: 'bold', marginTop: 2 },
-  versus: { alignItems: 'center', paddingHorizontal: 8 },
-  vs: { color: C.pink, fontSize: 14, fontWeight: '900' },
-  timerLabel: { color: C.muted, fontSize: 10, marginTop: 5 },
-  timer: { color: C.white, fontSize: 13, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
-  scoreHint: { color: C.muted, fontSize: 9, textAlign: 'center', marginTop: 4 },
   endBattleButton: { alignSelf: 'center', marginTop: 5, backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6 },
   endBattleText: { color: C.white, fontWeight: '900', fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
