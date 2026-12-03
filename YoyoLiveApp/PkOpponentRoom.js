@@ -1,9 +1,31 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { LiveKitRoom, VideoTrack, isTrackReference, useTracks } from '@livekit/react-native';
-import { Track } from 'livekit-client';
+import { LiveKitRoom, VideoTrack, isTrackReference, useTracks, useRoomContext } from '@livekit/react-native';
+import { RoomEvent, Track } from 'livekit-client';
 
 function OpponentTracks({ hostName }) {
+  const room = useRoomContext();
+
+  useEffect(() => {
+    if (!room) return undefined;
+    const subscribePublishedVideo = (publication) => {
+      if (publication?.kind === Track.Kind.Video && typeof publication.setSubscribed === 'function') {
+        publication.setSubscribed(true);
+      }
+    };
+    const subscribeParticipant = (participant) => {
+      participant?.trackPublications?.forEach(subscribePublishedVideo);
+    };
+    room.remoteParticipants?.forEach(subscribeParticipant);
+    const onTrackPublished = (publication) => subscribePublishedVideo(publication);
+    const onParticipantConnected = (participant) => subscribeParticipant(participant);
+    room.on(RoomEvent.TrackPublished, onTrackPublished);
+    room.on(RoomEvent.ParticipantConnected, onParticipantConnected);
+    return () => {
+      room.off(RoomEvent.TrackPublished, onTrackPublished);
+      room.off(RoomEvent.ParticipantConnected, onParticipantConnected);
+    };
+  }, [room]);
   // The observer connection uses LiveKit's default automatic subscription.
   // Render only tracks that are actually subscribed and have a native media track.
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: true });
