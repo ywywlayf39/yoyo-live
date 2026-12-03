@@ -51,7 +51,7 @@ export default function LiveBattleVote({ roomName, userId }) {
     Alert.alert('تم تسجيل صوتك', 'اخترت مدة ' + minutes + ' دقيقة. يمكنك تغيير تصويتك قبل بدء PK.');
   };
 
-  if (!battle) return null;
+  if (!battle || battle.status !== 'pending') return null;
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>🗳️ تصويت مدة PK</Text>
