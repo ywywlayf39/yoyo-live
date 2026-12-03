@@ -24,6 +24,7 @@ assert.ok(panel.includes("table: 'yoyo_battles'"), 'Battle panel must subscribe 
 assert.ok(panel.includes('score_a') && panel.includes('score_b'), 'Battle panel must render both scores');
 assert.ok(panel.includes('starts_at') && panel.includes('started_at') && panel.includes('ends_at'), 'Battle panel must render countdown/timer from server timestamps');
 assert.ok(panel.includes('300 - elapsedSeconds') && panel.includes('battle?.status === \'active\''), 'Active PK countdown must be calculated from the server started_at timestamp');
+assert.ok(panel.includes("if (!battle?.started_at) return '--:--';"), 'Active PK timer must wait for server started_at instead of showing a local/default countdown');
 assert.ok(room.includes("import LiveBattlePanel from './LiveBattlePanel'"), 'Native live room must import battle panel');
 assert.ok(room.includes('<LiveBattlePanel') && room.includes('isHost={isHost}'), 'Battle panel must mount for hosts and viewers');
 
@@ -134,7 +135,7 @@ assert.ok((panel.match(/إلغاء التحدي/g) || []).length === 1, 'PK pane
 assert.ok(!panel.includes('waitingCard') && !panel.includes('resultCard'), 'PK panel must not render extra waiting or result cards');
 assert.ok(panel.includes('styles.liveBody') && panel.includes('styles.resultBody'), 'PK panel must own the active score/timer and final result');
 assert.ok(room.includes("select('started_at,created_at')") && !room.includes('setBroadcastStartedAt(Date.now())'), 'Broadcast duration must use server started_at, never a device-local fallback');
-assert.ok(room.includes('setInterval(loadBroadcastStart, 2500)'), 'Broadcast duration lookup must retry until the server live room row is available');
+assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
 assert.ok(room.includes('bottom: 188') && room.includes('zIndex: 45'), 'PK panel must be lowered 20px and stay above live controls');
