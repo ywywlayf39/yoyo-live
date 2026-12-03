@@ -304,7 +304,6 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
             </View>
           </View>
           <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
-          <Text style={styles.scoreHint}>النتيجة محفوظة تلقائيًا من الهدايا المرسلة أثناء وقت الجولة.</Text>
         </View>
       ) : null}
 
