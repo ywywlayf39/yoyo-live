@@ -203,7 +203,11 @@ export default function LiveBattleStage({
   }
 
   if ((battle.status === 'completed' || battle.status === 'interrupted') && showResult) {
-    const winner = battle.result === 'host_a'
+    const scoreA = Number(battle.score_a || 0);
+    const scoreB = Number(battle.score_b || 0);
+    const isDraw = battle.result === 'draw'
+      || (battle.status === 'completed' && scoreA === scoreB);
+    const winner = isDraw ? null : battle.result === 'host_a'
       ? battle.host_a_name
       : battle.result === 'host_b'
         ? battle.host_b_name
@@ -213,12 +217,8 @@ export default function LiveBattleStage({
         {primaryVideo}
         <View style={styles.resultOverlay}>
           <Text style={styles.resultTitle}>
-            {battle.status === 'interrupted' ? 'تم إيقاف الـPK' : battle.result === 'draw' ? '🤝 تعادل!' : '🏆 انتهى الـPK'}
+            {battle.status === 'interrupted' ? 'تم إيقاف الـPK' : isDraw ? '🤝 تعادل!' : '🏆 انتهى الـPK'}
           </Text>
-          <Text style={styles.resultScore}>
-            {Number(battle.score_a || 0).toLocaleString('ar-EG')}  -  {Number(battle.score_b || 0).toLocaleString('ar-EG')}
-          </Text>
-          {winner ? <Text style={styles.winner}>الفائز: {winner} 👑</Text> : null}
         </View>
       </View>
     );
