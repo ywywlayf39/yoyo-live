@@ -52,7 +52,7 @@ export default function LiveBattlePanel({
 
     const [battleResult, inviteResult] = await Promise.all([
       supabase.from('yoyo_battles')
-        .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,ends_at,duration_minutes,created_at,expires_at,finished_at')
+        .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,started_at,ends_at,duration_minutes,created_at,expires_at,finished_at')
         .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
         .in('status', ['pending', 'scheduled', 'active', 'completed', 'interrupted'])
         .order('created_at', { ascending: false })
@@ -220,11 +220,14 @@ export default function LiveBattlePanel({
   }, [broadcastDuration]);
 
   const timeRemaining = useMemo(() => {
+    if (battle?.status === 'active' && battle?.started_at) {
+      const elapsedSeconds = Math.floor((now - new Date(battle.started_at).getTime()) / 1000);
+      return timeLabel(Math.max(0, 300 - elapsedSeconds) * 1000);
+    }
     if (!battle?.starts_at) return '05:00';
     const start = new Date(battle.starts_at).getTime();
     if (now < start) return timeLabel(start - now);
-    if (!battle.ends_at) return '05:00';
-    return timeLabel(new Date(battle.ends_at).getTime() - now);
+    return '05:00';
   }, [battle, now]);
 
   useEffect(() => { setDismissed(false); }, [battle?.id, battle?.status]);
@@ -242,6 +245,7 @@ export default function LiveBattlePanel({
   if (dismissed || (!panelVisible && !battle)) return null;
 
   return (
+    <>
     <View style={styles.wrap}>
       <View style={styles.header}>
         <View style={styles.heading}>
@@ -251,15 +255,7 @@ export default function LiveBattlePanel({
             <Text style={styles.subtitle}>YOYO LIVE · جولة بين مضيفين</Text>
           </View>
         </View>
-        {isHost && isPending ? (
-          <TouchableOpacity disabled={!!busyId} style={styles.headerAction} onPress={cancelBattle} activeOpacity={0.85}>
-            <Text style={styles.headerActionText}>{busyId === 'cancel' ? '...' : 'إلغاء التحدي'}</Text>
-          </TouchableOpacity>
-        ) : isHost && isLive ? (
-          <TouchableOpacity disabled={!!busyId} style={styles.headerAction} onPress={confirmEndBattle} activeOpacity={0.85}>
-            <Text style={styles.headerActionText}>{busyId === 'end' ? '...' : 'إنهاء الجولة'}</Text>
-          </TouchableOpacity>
-        ) : !battle && isHost && broadcastSeconds >= 10 ? (
+        {!battle && isHost && broadcastSeconds >= 10 ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
             <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
@@ -344,6 +340,21 @@ export default function LiveBattlePanel({
         </View>
       </Modal>
     </View>
+    {isHost && (isPending || isLive) ? (
+      <View style={styles.actionFooter}>
+        <TouchableOpacity
+          disabled={!!busyId}
+          style={[styles.headerAction, isLive && styles.endRoundButton]}
+          onPress={isPending ? cancelBattle : confirmEndBattle}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.headerActionText}>
+            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
+    </>
   );
 }
 
@@ -355,7 +366,9 @@ const styles = StyleSheet.create({
   title: { color: C.gold, fontSize: 14, fontWeight: 'bold' },
   subtitle: { color: C.muted, fontSize: 9, marginTop: 1 },
   inviteButton: { backgroundColor: C.pink, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
-  headerAction: { position: 'absolute', left: 0, top: 0, backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 7, zIndex: 2 },
+  actionFooter: { alignItems: 'flex-end', marginTop: 5, marginRight: 4 },
+  headerAction: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-end' },
+  endRoundButton: { backgroundColor: '#713348' },
   headerActionText: { color: C.white, fontWeight: '900', fontSize: 10 },
   inviteText: { color: C.white, fontWeight: 'bold' },
   stateBody: { alignItems: 'center', justifyContent: 'center', paddingTop: 9, gap: 4 },
