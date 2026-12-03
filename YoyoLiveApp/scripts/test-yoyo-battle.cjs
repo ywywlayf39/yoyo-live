@@ -56,7 +56,7 @@ assert.ok(opponentRoom.includes('autoSubscribe: true'), 'Opponent Room must auto
 assert.ok(!opponentRoom.includes('createLocal') && !opponentRoom.includes('publishTrack'), 'Opponent Room must never create or publish local camera/microphone tracks');
 assert.ok(stage.includes('opponentVideo') && stage.includes('trackRef={opponentVideo}'), 'PK stage must render the opponent track received from opponentRoom');
 assert.ok(stage.includes("table: 'yoyo_battles'") && stage.includes("supabase.channel('yoyo-pk-stage-' + roomName)"), 'PK stage must subscribe to yoyo_battles Realtime updates');
-assert.ok(!/setInterval\\s*\\(/.test(stage), 'PK stage must not poll battle rows; Realtime is the update source');
+assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; Realtime is the update source');
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
