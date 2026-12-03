@@ -44,8 +44,10 @@ assert.ok(token.includes('action === "pk_subscribe"'), 'LiveKit token function m
 assert.ok(stage.includes('<PkOpponentRoom') && stage.includes("from './PkOpponentRoom'"), 'PK stage must render the isolated opponent LiveKit receiver');
 assert.ok(opponentRoom.includes('<LiveKitRoom') && opponentRoom.includes('useTracks([Track.Source.Camera]'), 'Opponent receiver must connect to LiveKit and subscribe to camera tracks');
 assert.ok(opponentRoom.includes('VideoTrack') && opponentRoom.includes('isTrackReference'), 'Opponent receiver must render valid subscribed video track references');
-assert.ok(opponentRoom.includes('room.disconnect()'), 'Opponent receiver must disconnect its dedicated room on unmount');
-assert.ok(opponentRoom.includes('RoomEvent.TrackPublished') && opponentRoom.includes('Track.Source.Microphone'), 'Opponent receiver must explicitly subscribe to remote camera and microphone publications');
+assert.ok(opponentRoom.includes('connectOptions={{ autoSubscribe: true }}'), 'PK observer must use LiveKit automatic remote-track subscriptions');
+assert.ok(opponentRoom.includes('onlySubscribed: true'), 'Opponent receiver must render only tracks confirmed as subscribed');
+assert.ok(opponentRoom.includes('audio={false}') && opponentRoom.includes('video={false}'), 'PK observer must not publish local camera or microphone');
+assert.ok(!opponentRoom.includes('new Room(') && !opponentRoom.includes('room.disconnect()'), 'PK observer must use the LiveKitRoom-managed connection lifecycle');
 assert.ok(stage.includes('score_a') && stage.includes('score_b') && stage.includes('duration_minutes'), 'PK stage must display both scores and the selected duration');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentVideoRoot'), 'PK opponent video must fill its native pane');
@@ -96,4 +98,4 @@ assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter 
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
-// Regression coverage: the PK observer explicitly subscribes to opponent camera and microphone tracks.
+// Regression coverage: the PK observer uses the SDK-managed automatic subscription lifecycle.
