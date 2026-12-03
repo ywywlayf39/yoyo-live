@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -36,9 +36,8 @@ export default function LiveBattleStage({
   const [battle, setBattle] = useState(null);
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [connectionError, setConnectionError] = useState('');
-  const [opponentConnected, setOpponentConnected] = useState(false);
+  const observerRetryTimer = useRef(null);
   const [observerRetry, setObserverRetry] = useState(0);
-  const observerRetryTimer = React.useRef(null);
   const [now, setNow] = useState(Date.now());
   const [showResult, setShowResult] = useState(false);
 
@@ -118,7 +117,6 @@ export default function LiveBattleStage({
     let attempts = 0;
     if (observerRetryTimer.current) clearTimeout(observerRetryTimer.current);
     setOpponentConnection(null);
-    setOpponentConnected(false);
     setConnectionError('');
     if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
 
@@ -243,14 +241,14 @@ export default function LiveBattleStage({
               serverUrl={opponentConnection.serverUrl}
               token={opponentConnection.token}
               hostName={opponentName}
-              onConnected={() => { setOpponentConnected(true); setConnectionError(''); }}
+              onConnected={() => { setConnectionError(''); }}
               onDisconnected={() => {
-                setOpponentConnected(false);
+                if (observerRetryTimer.current) clearTimeout(observerRetryTimer.current);
                 observerRetryTimer.current = setTimeout(() => setObserverRetry((value) => value + 1), 1800);
               }}
               onError={(error) => {
-                setOpponentConnected(false);
                 setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
+                if (observerRetryTimer.current) clearTimeout(observerRetryTimer.current);
                 observerRetryTimer.current = setTimeout(() => setObserverRetry((value) => value + 1), 1800);
               }}
             />
