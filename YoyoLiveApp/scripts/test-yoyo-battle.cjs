@@ -92,6 +92,14 @@ for (const token of [
 }
 assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(forfeitMigration), 'PK forfeits must not modify wallet balances or gift records');
 
+
+// Regression coverage: every room participant (host or viewer) mounts the same PK stage.
+const stageMount = room.slice(room.indexOf('<LiveBattleStage'), room.indexOf('/>', room.indexOf('<LiveBattleStage')) + 2);
+assert.ok(stageMount.includes('roomName={roomName}') && stageMount.includes('videoTracks={videoTracks}'), 'PK stage must receive the current room and its primary video tracks');
+assert.ok(!/isHost\s*&&|!isHost\s*\?/.test(stageMount), 'PK split stage must not be restricted to hosts; viewers need both rooms too');
+assert.ok(stage.includes('splitRow') && stage.includes('primaryPane') && stage.includes('opponentPane'), 'PK stage must render the primary and opponent feeds side by side');
+assert.ok(opponentRoom.includes('objectFit="contain"'), 'Opponent feed must preserve the full camera frame in the split layout');
+
 console.log('YOYO BATTLE static checks passed.');
 
 assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
