@@ -15,7 +15,7 @@ function OpponentTracks({ hostName }) {
         <VideoTrack
           key={track.publication.trackSid || `pk-opponent-${track.participant.identity}-${index}`}
           trackRef={track}
-          objectFit="cover"
+          objectFit="contain"
           style={styles.video}
         />
       )) : (
