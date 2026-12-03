@@ -12,7 +12,7 @@ import {
   isTrackReference,
   useTracks,
 } from '@livekit/react-native';
-import { Track } from 'livekit-client';
+import { Room, Track } from 'livekit-client';
 import { supabase } from './supabase';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
@@ -34,16 +34,31 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
       if (!participant || participant.isLocal || !publication) return;
       if (publication.isSubscribed !== true && typeof publication.setSubscribed === 'function') {
         try {
-          publication.setSubscribed(true);
+          Promise.resolve(publication.setSubscribed(true)).catch((subscribeError) => {
+            console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
+          });
         } catch (subscribeError) {
           console.warn('YOYO PK opponent camera subscribe failed:', subscribeError?.message || subscribeError);
         }
       }
     });
   }, [tracks]);
+  // A TrackReference already guarantees a real subscribed track. Do not
+  // reject it again based on an SDK subscription flag that can be transient
+  // or undefined on native Android builds.
   const videoTracks = tracks.filter((reference) =>
-    isTrackReference(reference) && reference.publication?.isSubscribed === true && !!reference.publication?.track
+    isTrackReference(reference) && !!reference.publication?.track
   );
+  const [videoWaitExpired, setVideoWaitExpired] = useState(false);
+  useEffect(() => {
+    if (videoTracks.length > 0) {
+      setVideoWaitExpired(false);
+      return undefined;
+    }
+    if (!roomConnected) return undefined;
+    const timer = setTimeout(() => setVideoWaitExpired(true), 12000);
+    return () => clearTimeout(timer);
+  }, [videoTracks.length, roomConnected]);
   const diagnostic = videoTracks.slice(0, 2).map((track) => {
     const publication = track.publication;
     const mediaTrack = publication?.track?.mediaStreamTrack;
@@ -61,14 +76,16 @@ function OpponentRoomContent({ hostName, connectionError, roomConnected }) {
         <VideoTrack
           key={track.publication.trackSid || `pk-${track.participant.identity}-${index}`}
           trackRef={track}
-          objectFit="contain"
+          objectFit="cover"
           style={styles.video}
         />
       )) : (
         <View style={styles.waiting}>
           {connectionError ? null : <ActivityIndicator color="#F5C451" />}
           <Text style={styles.waitingText}>
-            {connectionError || 'جارٍ انتظار صورة المنافس...'}
+            {connectionError || (videoWaitExpired
+              ? 'الاتصال قائم لكن فيديو المنافس لم يصل. تأكد أن كاميرته تعمل.'
+              : 'جارٍ انتظار صورة المنافس...')}
           </Text>
         </View>
       )}
@@ -103,6 +120,12 @@ export default function LiveBattleStage({
   const [opponentConnected, setOpponentConnected] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [showResult, setShowResult] = useState(false);
+
+  // Keep the PK receive-only connection in its own explicit LiveKit Room instance.
+  // This isolates its lifecycle from the host/viewer room already provided above it.
+  const observerRoom = useMemo(() => opponentConnection
+    ? new Room({ adaptiveStream: false, dynacast: false, singlePeerConnection: false })
+    : null, [battle?.id, opponentConnection?.token]);
 
   const refresh = useCallback(async () => {
     if (!roomName || !userId || isCall) return;
@@ -225,6 +248,15 @@ export default function LiveBattleStage({
     return { label: 'انتهى الوقت', value: '00:00' };
   }, [battle, now]);
 
+  const phaseIndex = useMemo(() => {
+    if (!battle?.starts_at || !battle?.ends_at) return 0;
+    const start = new Date(battle.starts_at).getTime();
+    const end = new Date(battle.ends_at).getTime();
+    const progress = Math.max(0, Math.min(0.999, (now - start) / Math.max(1, end - start)));
+    return Math.min(2, Math.floor(progress * 3));
+  }, [battle, now]);
+  const phaseLabels = ['الافتتاح', 'قلب الطاولة', 'الحسم'];
+
   const primaryVideo = isStandby ? (
     <View style={styles.primaryWaiting}>
       <ProfileFrame frameCode={hostFrameCode} size={92}>
@@ -293,6 +325,7 @@ export default function LiveBattleStage({
               key={battle.id + '-' + opponentConnection.token.slice(-12)}
               serverUrl={opponentConnection.serverUrl}
               token={opponentConnection.token}
+              room={observerRoom}
               connect={true}
               audio={false}
               video={false}
@@ -317,16 +350,19 @@ export default function LiveBattleStage({
         <View style={styles.scoreSide}>
           <Text numberOfLines={1} style={styles.scoreName}>{myName || 'أنت'}</Text>
           <Text style={styles.scoreValue}>{myScore.toLocaleString('ar-EG')}</Text>
+          {myScore > opponentScore ? <Text style={styles.leaderBadge}>👑 متصدر</Text> : null}
         </View>
         <View style={styles.timerBox}>
           <Text style={styles.vs}>VS</Text>
           <Text style={styles.timerLabel}>{timer?.label || 'الوقت'}</Text>
           <Text style={styles.timerValue}>{timer?.value || '00:00'}</Text>
           <Text style={styles.duration}>{battle.duration_minutes || 30} دقيقة</Text>
+          <Text style={styles.phaseLabel}>الجولة: {phaseLabels[phaseIndex]}</Text>
         </View>
         <View style={styles.scoreSide}>
           <Text numberOfLines={1} style={styles.scoreName}>{opponentName}</Text>
           <Text style={styles.scoreValue}>{opponentScore.toLocaleString('ar-EG')}</Text>
+          {opponentScore > myScore ? <Text style={styles.leaderBadge}>👑 متصدر</Text> : null}
         </View>
       </View>
     </View>
@@ -354,15 +390,17 @@ const styles = StyleSheet.create({
   waiting: { alignItems: 'center', justifyContent: 'center', gap: 9, padding: 10, backgroundColor: '#191424' },
   waitingText: { color: '#F5C451', fontSize: 11, fontWeight: '800', textAlign: 'center' },
   waitingName: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center' },
-  scoreBar: { position: 'absolute', top: 122, left: 7, right: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 3, paddingHorizontal: 6, borderRadius: 13, backgroundColor: 'rgba(12,9,20,0.92)', borderWidth: 1, borderColor: '#F5C451', zIndex: 25, elevation: 20 },
+  scoreBar: { position: 'absolute', top: 122, left: 8, right: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 2, paddingHorizontal: 5, borderRadius: 10, backgroundColor: 'rgba(12,9,20,0.88)', borderWidth: 1, borderColor: 'rgba(245,196,81,0.85)', zIndex: 25, elevation: 20 },
   scoreSide: { flex: 1, minWidth: 0, alignItems: 'center' },
   scoreName: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', maxWidth: '100%' },
-  scoreValue: { color: '#F5C451', fontSize: 17, fontWeight: '900', marginTop: 1 },
-  timerBox: { minWidth: 62, alignItems: 'center', paddingHorizontal: 4 },
+  scoreValue: { color: '#F5C451', fontSize: 14, fontWeight: '900', marginTop: 0 },
+  timerBox: { minWidth: 54, alignItems: 'center', paddingHorizontal: 2 },
   vs: { color: '#F34E9B', fontSize: 11, fontWeight: '900' },
   timerLabel: { color: '#D9CFE3', fontSize: 7, marginTop: 0 },
   timerValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
   duration: { color: '#BDB0CA', fontSize: 7, marginTop: 0 },
+  phaseLabel: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
+  leaderBadge: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
   resultOverlay: { position: 'absolute', top: '42%', left: 18, right: 18, alignItems: 'center', padding: 18, borderRadius: 18, backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451' },
   resultTitle: { color: '#F5C451', fontSize: 20, fontWeight: '900', textAlign: 'center' },
   resultScore: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', marginTop: 9 },
