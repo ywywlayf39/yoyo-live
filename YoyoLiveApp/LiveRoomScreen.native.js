@@ -614,6 +614,8 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
     if (isCall || !roomName) return undefined;
     let active = true;
     let lookupInFlight = false;
+    let attempts = 0;
+    const retryTimers = [];
     const applyServerStart = (row) => {
       if (!active || !row) return false;
       const rawStart = row.started_at || row.created_at;
@@ -624,8 +626,9 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
       return true;
     };
     const loadBroadcastStart = async () => {
-      if (!active || lookupInFlight || Number.isFinite(broadcastStartedAt)) return;
+      if (!active || lookupInFlight || Number.isFinite(broadcastStartedAt) || attempts >= 3) return;
       lookupInFlight = true;
+      attempts += 1;
       try {
         const { data, error: startError } = await supabase
           .from('live_rooms')
@@ -636,18 +639,21 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
         if (!active) return;
         if (startError) {
           console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
-        } else {
-          applyServerStart(data);
+        } else if (applyServerStart(data)) {
+          return;
         }
       } catch (reason) {
         if (active) console.warn('YOYO LIVE server broadcast start lookup failed:', reason?.message || reason);
       } finally {
         lookupInFlight = false;
       }
+      if (active && attempts < 3 && !Number.isFinite(broadcastStartedAt)) {
+        const delay = attempts === 1 ? 1000 : 1500;
+        retryTimers.push(setTimeout(loadBroadcastStart, delay));
+      }
     };
-    // Retry until the live_rooms row is visible; never substitute a phone-local start time.
+    // Three bounded lookups (immediate, +1s, +2.5s), then rely on Realtime.
     loadBroadcastStart();
-    const retry = setInterval(loadBroadcastStart, 2500);
     const clock = setInterval(() => setClockNow(Date.now()), 1000);
     const channel = supabase.channel('live-duration-' + roomName)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName },
@@ -655,7 +661,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
       .subscribe();
     return () => {
       active = false;
-      clearInterval(retry);
+      retryTimers.forEach(clearTimeout);
       clearInterval(clock);
       supabase.removeChannel(channel);
     };
