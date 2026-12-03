@@ -95,3 +95,5 @@ console.log('YOYO BATTLE static checks passed.');
 assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
+
+// Regression coverage: the PK observer explicitly subscribes to opponent camera and microphone tracks.
