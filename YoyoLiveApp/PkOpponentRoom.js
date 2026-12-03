@@ -19,11 +19,18 @@ function OpponentTracks({ hostName }) {
     room.remoteParticipants?.forEach(subscribeParticipant);
     const onTrackPublished = (publication) => subscribePublishedVideo(publication);
     const onParticipantConnected = (participant) => subscribeParticipant(participant);
+    const onConnected = () => room.remoteParticipants?.forEach(subscribeParticipant);
     room.on(RoomEvent.TrackPublished, onTrackPublished);
     room.on(RoomEvent.ParticipantConnected, onParticipantConnected);
+    room.on(RoomEvent.Connected, onConnected);
+    // Subscribe again after reconnects; LiveKit may publish tracks after the
+    // receive-only room has already joined.
+    room.on(RoomEvent.Reconnected, onConnected);
     return () => {
       room.off(RoomEvent.TrackPublished, onTrackPublished);
       room.off(RoomEvent.ParticipantConnected, onParticipantConnected);
+      room.off(RoomEvent.Connected, onConnected);
+      room.off(RoomEvent.Reconnected, onConnected);
     };
   }, [room]);
   // The observer connection uses LiveKit's default automatic subscription.
