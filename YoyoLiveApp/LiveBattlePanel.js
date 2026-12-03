@@ -44,6 +44,7 @@ export default function LiveBattlePanel({
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [dismissed, setDismissed] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!userId || !roomName) return;
@@ -226,6 +227,8 @@ export default function LiveBattlePanel({
     return timeLabel(new Date(battle.ends_at).getTime() - now);
   }, [battle, now]);
 
+  useEffect(() => { setDismissed(false); }, [battle?.id, battle?.status]);
+
   const isPending = battle?.status === 'pending' || battle?.status === 'scheduled';
   const isLive = battle?.status === 'active';
   const isEnded = battle?.status === 'completed' || battle?.status === 'interrupted';
@@ -236,7 +239,7 @@ export default function LiveBattlePanel({
   const winnerName = winnerSide === 'a' ? battle?.host_a_name : winnerSide === 'b' ? battle?.host_b_name : null;
   const loserName = winnerSide === 'a' ? battle?.host_b_name : winnerSide === 'b' ? battle?.host_a_name : null;
 
-  if (!panelVisible && !battle) return null;
+  if (dismissed || (!panelVisible && !battle)) return null;
 
   return (
     <View style={styles.wrap}>
@@ -305,7 +308,7 @@ export default function LiveBattlePanel({
           </Text>
           <View style={styles.resultActions}>
             {isHost ? <TouchableOpacity disabled={!!busyId} style={styles.rematchButton} onPress={rematch}><Text style={styles.actionText}>جولة تانية</Text></TouchableOpacity> : null}
-            <TouchableOpacity style={styles.finishButton} onPress={() => onFinish?.()}><Text style={styles.actionText}>إنهاء</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.finishButton} onPress={() => { setDismissed(true); onFinish?.(); }}><Text style={styles.actionText}>إنهاء</Text></TouchableOpacity>
           </View>
         </View>
       ) : null}
