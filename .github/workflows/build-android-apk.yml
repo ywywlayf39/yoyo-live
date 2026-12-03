@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - feature/live-guest-microphone-dec-2026
+      - feature/pk-viewer-dual-room-split-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
