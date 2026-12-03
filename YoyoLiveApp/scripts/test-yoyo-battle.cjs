@@ -102,7 +102,11 @@ const stageMount = room.slice(room.indexOf('<LiveBattleStage'), room.indexOf('/>
 assert.ok(stageMount.includes('roomName={roomName}') && stageMount.includes('videoTracks={videoTracks}'), 'PK stage must receive the current room and its primary video tracks');
 assert.ok(!/isHost\s*&&|!isHost\s*\?/.test(stageMount), 'PK split stage must not be restricted to hosts; viewers need both rooms too');
 assert.ok(stage.includes('splitRow') && stage.includes('primaryPane') && stage.includes('opponentPane'), 'PK stage must render opponent left and own feed right');
-assert.ok(opponentRoom.includes('objectFit="contain"'), 'Opponent feed must preserve the full camera frame in the split layout');
+assert.ok(stage.includes('onBattleActiveChange?.(isBattleActive)'), 'PK stage must notify the live screen when the round becomes active');
+assert.ok(stage.includes("backgroundColor: 'transparent'") && stage.includes('elevation: 1'), 'Native video surface must be stacked above a transparent stage background');
+assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.includes('localParticipant.setMicrophoneEnabled(true)'), 'Starting PK must auto-unmute each host device without changing viewer microphones');
+assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
+assert.ok(stage.includes('objectFit="contain"'), 'Both PK video panes must preserve the full camera frame in the split layout');
 
 console.log('YOYO BATTLE static checks passed.');
 
@@ -130,7 +134,7 @@ assert.ok(room.includes("select('started_at,created_at')") && !room.includes('se
 assert.ok(room.includes('bottom: 208') && room.includes('zIndex: 45'), 'PK panel must be raised 20px and stay above live controls');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
-assert.ok(stage.includes('attempts < 15') && stage.includes("battle.status !== 'active'"), 'Opponent viewer token must only be requested after PK becomes active');
+assert.ok(stage.includes('attempts < 15') && stage.includes("battle?.status === 'active'") && stage.includes('if (!isBattleActive) return undefined;'), 'Opponent viewer token must only be requested after PK becomes active');
 assert.ok(scheduled.includes("status = any (array['pending','scheduled','active'"), 'Battle status constraint must permit the scheduled state');
 assert.ok(fixedRoundMigration.includes('duration_minutes = 5') && fixedRoundMigration.includes("interval '5 minutes'"), 'New PK rounds must be fixed at five minutes');
 assert.ok(fixedRoundMigration.includes('add column if not exists started_at') && fixedRoundMigration.includes('set started_at = coalesce(started_at, created_at, now())'), 'Live broadcast start time must be server-stored in started_at');
