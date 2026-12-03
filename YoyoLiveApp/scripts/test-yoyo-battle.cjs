@@ -134,6 +134,9 @@ assert.ok((panel.match(/إلغاء التحدي/g) || []).length === 1, 'PK pane
 assert.ok(!panel.includes('waitingCard') && !panel.includes('resultCard'), 'PK panel must not render extra waiting or result cards');
 assert.ok(panel.includes('styles.liveBody') && panel.includes('styles.resultBody'), 'PK panel must own the active score/timer and final result');
 assert.ok(room.includes("select('started_at,created_at')") && !room.includes('setBroadcastStartedAt(Date.now())'), 'Broadcast duration must use server started_at, never a device-local fallback');
+assert.ok(room.includes('setInterval(loadBroadcastStart, 2500)'), 'Broadcast duration lookup must retry until the server live room row is available');
+assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
+assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
 assert.ok(room.includes('bottom: 188') && room.includes('zIndex: 45'), 'PK panel must be lowered 20px and stay above live controls');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
