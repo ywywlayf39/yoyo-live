@@ -17,6 +17,7 @@ export default function LiveBattleStage({
   hostFrameCode,
   hostTitle,
   videoTracks = [],
+  onBattleActiveChange,
 }) {
   const [battle, setBattle] = useState(null);
   const [opponentConnection, setOpponentConnection] = useState(null);
@@ -63,6 +64,10 @@ export default function LiveBattleStage({
   const opponentId = battle ? (isSideA ? battle.host_b_id : battle.host_a_id) : null;
   const opponentName = battle ? (isSideA ? battle.host_b_name : battle.host_a_name) : 'المنافس';
   const isBattleActive = battle?.status === 'active' && !!opponentRoomName;
+
+  useEffect(() => {
+    onBattleActiveChange?.(isBattleActive);
+  }, [isBattleActive, onBattleActiveChange]);
 
   useEffect(() => {
     let active = true;
@@ -208,13 +213,15 @@ export default function LiveBattleStage({
 }
 
 const styles = StyleSheet.create({
-  stage: { ...StyleSheet.absoluteFillObject, backgroundColor: '#05040A', overflow: 'hidden', zIndex: 0 },
+  // Keep the stage transparent so its fallback panes never paint over the LiveKit video surface.
+  stage: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 0 },
   splitStage: { justifyContent: 'flex-start' },
   splitRow: { flex: 1, flexDirection: 'row', direction: 'ltr', width: '100%' },
   pane: { flex: 1, height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#100C18' },
   opponentPane: { borderRightWidth: 1, borderRightColor: '#F34E9B' },
   primaryPane: { borderLeftWidth: 1, borderLeftColor: '#F5C451' },
-  video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A' },
+  // Explicitly stack the native video surface above each pane's fallback background.
+  video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: 'transparent', zIndex: 1, elevation: 1 },
   primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },
   primaryWaitingName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'center' },
   primaryWaitingHint: { color: '#F5C451', fontSize: 11, textAlign: 'center' },
