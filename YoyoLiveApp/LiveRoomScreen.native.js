@@ -46,6 +46,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
+  const [pkActive, setPkActive] = useState(false);
   const [roomStandby, setRoomStandby] = useState(false);
   const [hostAvatar, setHostAvatar] = useState(null);
   const [hostFrameCode, setHostFrameCode] = useState(null);
@@ -226,6 +227,18 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, isHost, onStandbyChange]);
   const videoTracks = tracks.filter(isTrackReference);
 
+  // Starting PK must not leave the host's microphone muted or tools covering the stage.
+  useEffect(() => {
+    if (!pkActive || !isHost || isCall) return;
+    setToolsVisible(false);
+    setFiltersVisible(false);
+    if (!isMicrophoneEnabled && localParticipant) {
+      localParticipant.setMicrophoneEnabled(true).catch((micError) => {
+        console.warn('YOYO LIVE could not auto-unmute host for PK:', micError?.message || micError);
+      });
+    }
+  }, [pkActive, isHost, isCall, isMicrophoneEnabled, localParticipant]);
+
   useEffect(() => {
     if (!isHost || isCall) return;
     const publication = localParticipant?.getTrackPublication?.(Track.Source.Camera);
@@ -394,6 +407,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         hostFrameCode={hostFrameCode}
         hostTitle={hostTitle}
         videoTracks={videoTracks}
+        onBattleActiveChange={setPkActive}
       />
 
       {!cleanView && toolsVisible ? (
