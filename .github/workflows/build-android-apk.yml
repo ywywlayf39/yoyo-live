@@ -6,7 +6,7 @@ on:
   pull_request:
     branches:
       - feature/live-guest-microphone-dec-2026
-      - feature/pk-viewer-dual-room-split-dec-2026
+      - feature/pk-media-subscription-fix-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
@@ -32,6 +32,7 @@ on:
       - feature/member-delete-notifications-dec-2026
       - feature/live-pk-split-screen-dec-2026
       - feature/live-guest-microphone-dec-2026
+      - feature/pk-viewer-dual-room-split-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
@@ -139,5 +140,3 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "YOYO LIVE ARM64 device test build ${GITHUB_RUN_NUMBER}" \
             --notes "ARM64-only release APK for device testing. Signed for testing only; not the Google Play production signing key. Built from commit ${GITHUB_SHA}."
-
-# Guest microphone and existing voice-room publishing regression coverage.
