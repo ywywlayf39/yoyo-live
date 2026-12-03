@@ -46,7 +46,7 @@ export default function LiveBattleStage({
     const { data, error } = await supabase.from('yoyo_battles')
       .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,ends_at,duration_minutes,finished_at')
       .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
-      .in('status', ['pending', 'active', 'completed', 'interrupted'])
+      .in('status', ['pending', 'scheduled', 'active', 'completed', 'interrupted'])
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
