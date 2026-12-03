@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
-import { VideoTrack, isTrackReference } from '@livekit/react-native';
+import { VideoTrack } from '@livekit/react-native';
 import { Track } from 'livekit-client';
 import PkOpponentRoom from './PkOpponentRoom';
 import { supabase } from './supabase';
@@ -20,6 +20,7 @@ export default function LiveBattleStage({
 }) {
   const [battle, setBattle] = useState(null);
   const [opponentConnection, setOpponentConnection] = useState(null);
+  const [opponentVideo, setOpponentVideo] = useState(null);
   const [opponentAvatar, setOpponentAvatar] = useState(null);
   const [connectionError, setConnectionError] = useState('');
   const retryTimer = useRef(null);
@@ -58,9 +59,10 @@ export default function LiveBattleStage({
   }, [roomName, userId, isCall, refresh]);
 
   const isSideA = battle?.room_a === roomName;
-  const opponentRoom = battle ? (isSideA ? battle.room_b : battle.room_a) : null;
+  const opponentRoomName = battle ? (isSideA ? battle.room_b : battle.room_a) : null;
   const opponentId = battle ? (isSideA ? battle.host_b_id : battle.host_a_id) : null;
   const opponentName = battle ? (isSideA ? battle.host_b_name : battle.host_a_name) : 'المنافس';
+  const isBattleActive = battle?.status === 'active' && !!opponentRoomName;
 
   useEffect(() => {
     let active = true;
@@ -80,14 +82,16 @@ export default function LiveBattleStage({
     let timer = null;
     if (retryTimer.current) clearTimeout(retryTimer.current);
     setOpponentConnection(null);
+    setOpponentVideo(null);
     setConnectionError('');
-    if (!battle || battle.status !== 'active' || !opponentRoom) return undefined;
+    // Never request an opponent token while the battle is pending/scheduled.
+    if (!isBattleActive) return undefined;
 
     const requestViewerToken = async () => {
       attempts += 1;
       try {
         const { data, error } = await supabase.functions.invoke('livekit-token', {
-          body: { roomName: opponentRoom, action: 'pk_subscribe' },
+          body: { roomName: opponentRoomName, action: 'pk_subscribe' },
         });
         if (error) throw error;
         if (!data?.token || !data?.serverUrl || data?.isPkObserver !== true) {
@@ -95,7 +99,11 @@ export default function LiveBattleStage({
         }
         if (active) {
           setConnectionError('');
-          setOpponentConnection({ token: data.token, serverUrl: data.serverUrl });
+          setOpponentConnection({
+            token: data.token,
+            serverUrl: data.serverUrl,
+            roomName: opponentRoomName,
+          });
         }
       } catch (error) {
         if (!active) return;
@@ -110,7 +118,7 @@ export default function LiveBattleStage({
       if (timer) clearTimeout(timer);
       if (retryTimer.current) clearTimeout(retryTimer.current);
     };
-  }, [battle?.id, battle?.status, opponentRoom, retryKey]);
+  }, [battle?.id, isBattleActive, opponentRoomName, retryKey]);
 
   useEffect(() => () => {
     if (retryTimer.current) clearTimeout(retryTimer.current);
@@ -142,36 +150,47 @@ export default function LiveBattleStage({
     </View>
   );
 
-  if (isCall || !battle || battle.status !== 'active' || !opponentRoom) {
+  if (isCall || !isBattleActive) {
     return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
   }
 
+  const handleOpponentVideo = (trackRef) => setOpponentVideo(trackRef);
+
   return (
     <View pointerEvents="none" style={[styles.stage, styles.splitStage]}>
+      {opponentConnection ? (
+        <PkOpponentRoom
+          key={battle.id + '-' + opponentConnection.token.slice(-12)}
+          serverUrl={opponentConnection.serverUrl}
+          token={opponentConnection.token}
+          roomName={opponentConnection.roomName}
+          hostId={opponentId}
+          onVideoTrack={handleOpponentVideo}
+          onConnected={() => setConnectionError('')}
+          onOpponentLeft={async () => {
+            setOpponentVideo(null);
+            await supabase.rpc('yoyo_battle_refresh');
+            refresh();
+          }}
+          onDisconnected={() => {
+            setOpponentVideo(null);
+            if (retryTimer.current) clearTimeout(retryTimer.current);
+            retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+          }}
+          onError={(error) => {
+            setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
+            if (retryTimer.current) clearTimeout(retryTimer.current);
+            retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+          }}
+        />
+      ) : null}
       <View style={styles.splitRow}>
         <View style={[styles.pane, styles.opponentPane]}>
-          {opponentConnection ? (
-            <PkOpponentRoom
-              key={battle.id + '-' + opponentConnection.token.slice(-12)}
-              serverUrl={opponentConnection.serverUrl}
-              token={opponentConnection.token}
-              hostName={opponentName}
-              hostAvatar={opponentAvatar}
-              hostId={opponentId}
-              onConnected={() => setConnectionError('')}
-              onOpponentLeft={async () => {
-                await supabase.rpc('yoyo_battle_refresh');
-                refresh();
-              }}
-              onDisconnected={() => {
-                if (retryTimer.current) clearTimeout(retryTimer.current);
-                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
-              }}
-              onError={(error) => {
-                setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
-                if (retryTimer.current) clearTimeout(retryTimer.current);
-                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
-              }}
+          {opponentVideo ? (
+            <VideoTrack
+              trackRef={opponentVideo}
+              objectFit="contain"
+              style={styles.video}
             />
           ) : (
             <View style={styles.waiting}>
