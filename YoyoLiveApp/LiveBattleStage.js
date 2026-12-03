@@ -155,59 +155,57 @@ export default function LiveBattleStage({
     </View>
   );
 
-  if (isCall || !isBattleActive) {
-    return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
-  }
-
   const handleOpponentVideo = (trackRef) => setOpponentVideo(trackRef);
 
+  // Keep the original host VideoTrack mounted in the same React position.
+  // PK only changes its frame; it never replaces or unmounts the publishing feed.
   return (
-    <View pointerEvents="none" style={[styles.stage, styles.splitStage]}>
-      {opponentConnection ? (
-        <PkOpponentRoom
-          key={battle.id + '-' + opponentConnection.token.slice(-12)}
-          serverUrl={opponentConnection.serverUrl}
-          token={opponentConnection.token}
-          roomName={opponentConnection.roomName}
-          hostId={opponentId}
-          onVideoTrack={handleOpponentVideo}
-          onConnected={() => setConnectionError('')}
-          onOpponentLeft={async () => {
-            setOpponentVideo(null);
-            await supabase.rpc('yoyo_battle_refresh');
-            refresh();
-          }}
-          onDisconnected={() => {
-            setOpponentVideo(null);
-            if (retryTimer.current) clearTimeout(retryTimer.current);
-            retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
-          }}
-          onError={(error) => {
-            setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
-            if (retryTimer.current) clearTimeout(retryTimer.current);
-            retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
-          }}
-        />
-      ) : null}
-      <View style={styles.splitRow}>
-        <View style={[styles.pane, styles.opponentPane]}>
-          {opponentVideo ? (
-            <VideoTrack
-              trackRef={opponentVideo}
-              objectFit="contain"
-              style={styles.video}
-            />
-          ) : (
-            <View style={styles.waiting}>
-              {opponentAvatar ? <Image source={{ uri: opponentAvatar }} style={styles.waitingAvatar} /> : <Text style={styles.waitingEmoji}>👤</Text>}
-              <ActivityIndicator color="#F5C451" />
-              <Text style={styles.waitingText}>{connectionError || 'جارٍ توصيل المنافس...'}</Text>
-              <Text style={styles.waitingName}>{opponentName}</Text>
-            </View>
-          )}
-        </View>
-        <View style={[styles.pane, styles.primaryPane]}>{primaryVideo}</View>
+    <View pointerEvents="none" style={styles.stage}>
+      <View style={[styles.primaryFeed, isBattleActive && styles.primaryFeedSplit]}>
+        {primaryVideo}
       </View>
+      {isBattleActive ? (
+        <>
+          {opponentConnection ? (
+            <PkOpponentRoom
+              key={battle.id + '-' + opponentConnection.token.slice(-12)}
+              serverUrl={opponentConnection.serverUrl}
+              token={opponentConnection.token}
+              roomName={opponentConnection.roomName}
+              hostId={opponentId}
+              onVideoTrack={handleOpponentVideo}
+              onConnected={() => setConnectionError('')}
+              onOpponentLeft={async () => {
+                setOpponentVideo(null);
+                await supabase.rpc('yoyo_battle_refresh');
+                refresh();
+              }}
+              onDisconnected={() => {
+                setOpponentVideo(null);
+                if (retryTimer.current) clearTimeout(retryTimer.current);
+                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+              }}
+              onError={(error) => {
+                setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
+                if (retryTimer.current) clearTimeout(retryTimer.current);
+                retryTimer.current = setTimeout(() => setRetryKey((value) => value + 1), 2500);
+              }}
+            />
+          ) : null}
+          <View style={styles.opponentPane}>
+            {opponentVideo ? (
+              <VideoTrack trackRef={opponentVideo} objectFit="contain" style={styles.video} />
+            ) : (
+              <View style={styles.waiting}>
+                {opponentAvatar ? <Image source={{ uri: opponentAvatar }} style={styles.waitingAvatar} /> : <Text style={styles.waitingEmoji}>👤</Text>}
+                <ActivityIndicator color="#F5C451" />
+                <Text style={styles.waitingText}>{connectionError || 'جارٍ توصيل المنافس...'}</Text>
+                <Text style={styles.waitingName}>{opponentName}</Text>
+              </View>
+            )}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -215,11 +213,9 @@ export default function LiveBattleStage({
 const styles = StyleSheet.create({
   // Keep the stage transparent so its fallback panes never paint over the LiveKit video surface.
   stage: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 0 },
-  splitStage: { justifyContent: 'flex-start' },
-  splitRow: { flex: 1, flexDirection: 'row', direction: 'ltr', width: '100%' },
-  pane: { flex: 1, height: '100%', minWidth: 0, overflow: 'hidden', backgroundColor: '#100C18' },
-  opponentPane: { borderRightWidth: 1, borderRightColor: '#F34E9B' },
-  primaryPane: { borderLeftWidth: 1, borderLeftColor: '#F5C451' },
+  primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 1 },
+  primaryFeedSplit: { left: '50%', width: '50%' },
+  opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#191424', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
   // Explicitly stack the native video surface above each pane's fallback background.
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: 'transparent', zIndex: 1, elevation: 1 },
   primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },
