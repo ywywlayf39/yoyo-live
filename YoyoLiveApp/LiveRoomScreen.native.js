@@ -497,7 +497,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useKeepAwake();
   const [connection, setConnection] = useState(null);
   const [error, setError] = useState('');
-  const [broadcastStartedAt, setBroadcastStartedAt] = useState(Date.now());
+  const [broadcastStartedAt, setBroadcastStartedAt] = useState(null);
   const [clockNow, setClockNow] = useState(Date.now());
   const [isStandby, setIsStandby] = useState(false);
   const [viewerPresenceReady, setViewerPresenceReady] = useState(false);
@@ -612,12 +612,17 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
       if (!startError && data?.created_at) {
         setBroadcastStartedAt(new Date(data.created_at).getTime());
       } else {
-        // Fallback for older live-room rows without a readable start timestamp.
-        setBroadcastStartedAt(Date.now());
+        // Do not start a device-local timer: all viewers must use the same
+        // server-created live_rooms timestamp.
+        setBroadcastStartedAt(null);
+        if (startError) console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
       }
     };
-    loadBroadcastStart().catch(() => {
-      if (active) setBroadcastStartedAt(Date.now());
+    loadBroadcastStart().catch((reason) => {
+      if (active) {
+        setBroadcastStartedAt(null);
+        console.warn('YOYO LIVE server broadcast start lookup failed:', reason?.message || reason);
+      }
     });
     const clock = setInterval(() => setClockNow(Date.now()), 1000);
     return () => {
@@ -626,7 +631,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
     };
   }, [roomName, isCall]);
 
-  const broadcastDuration = broadcastStartedAt
+  const broadcastDuration = Number.isFinite(broadcastStartedAt)
     ? formatBroadcastDuration((clockNow - broadcastStartedAt) / 1000)
     : '00:00:00';
 
@@ -873,7 +878,8 @@ const styles = StyleSheet.create({
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 188, left: 12, right: 12, zIndex: 145, elevation: 55 },
+  // Keep the PK card 20px higher and below the live controls/gift overlay.
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 208, left: 12, right: 12, zIndex: 30, elevation: 7 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
