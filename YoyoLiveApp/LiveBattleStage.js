@@ -198,8 +198,22 @@ export default function LiveBattleStage({
     </View>
   );
 
-  if (!battle || !['active', 'completed', 'interrupted'].includes(battle.status) || ((battle.status === 'completed' || battle.status === 'interrupted') && !showResult)) {
+  if (!battle || !['scheduled', 'active', 'completed', 'interrupted'].includes(battle.status) || ((battle.status === 'completed' || battle.status === 'interrupted') && !showResult)) {
     return <View pointerEvents="none" style={styles.stage}>{primaryVideo}</View>;
+  }
+
+  if (battle.status === 'scheduled') {
+    return (
+      <View pointerEvents="none" style={styles.stage}>
+        {primaryVideo}
+        <View style={styles.scheduledOverlay}>
+          <Text style={styles.scheduledTitle}>👑 تحدي PK قريبًا</Text>
+          <Text style={styles.scheduledNames}>{battle.host_a_name}  VS  {battle.host_b_name}</Text>
+          <Text style={styles.scheduledTimerLabel}>{timer?.label || 'يبدأ بعد'}</Text>
+          <Text style={styles.scheduledTimer}>{timer?.value || '00:10'}</Text>
+        </View>
+      </View>
+    );
   }
 
   if ((battle.status === 'completed' || battle.status === 'interrupted') && showResult) {
@@ -321,6 +335,11 @@ const styles = StyleSheet.create({
   duration: { color: '#BDB0CA', fontSize: 7, marginTop: 0 },
   phaseLabel: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
   leaderBadge: { color: '#F5C451', fontSize: 7, fontWeight: '900', marginTop: 1 },
+  scheduledOverlay: { position: 'absolute', top: '38%', left: 18, right: 18, alignItems: 'center', padding: 14, borderRadius: 16, backgroundColor: 'rgba(12,9,20,0.92)', borderWidth: 1, borderColor: '#F5C451' },
+  scheduledTitle: { color: '#F5C451', fontSize: 17, fontWeight: '900' },
+  scheduledNames: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', marginTop: 8, textAlign: 'center' },
+  scheduledTimerLabel: { color: '#D9CFE3', fontSize: 10, marginTop: 7 },
+  scheduledTimer: { color: '#FFFFFF', fontSize: 25, fontWeight: '900', fontVariant: ['tabular-nums'], marginTop: 2 },
   resultOverlay: { position: 'absolute', top: '42%', left: 18, right: 18, alignItems: 'center', padding: 18, borderRadius: 18, backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451' },
   resultTitle: { color: '#F5C451', fontSize: 20, fontWeight: '900', textAlign: 'center' },
   resultScore: { color: '#FFFFFF', fontSize: 23, fontWeight: '900', marginTop: 9 },
