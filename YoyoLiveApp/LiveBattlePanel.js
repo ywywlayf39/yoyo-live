@@ -34,12 +34,10 @@ export default function LiveBattlePanel({
   roomName,
   isHost = false,
   visible: panelVisible = true,
-  broadcastDuration = '00:00:00',
   onFinish,
 }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const compactScreen = screenWidth < 360;
-  const panelHeight = Math.round(screenHeight * 0.18);
   const notifiedInviteIds = useRef(new Set());
   const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
@@ -120,7 +118,6 @@ export default function LiveBattlePanel({
     const { data, error } = await supabase.from('live_rooms')
       .select('room_name,host_id,host_name,title')
       .eq('status', 'live')
-      .gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())
       .neq('host_id', userId)
       .order('created_at', { ascending: false });
     setLoading(false);
@@ -218,11 +215,6 @@ export default function LiveBattlePanel({
     refresh();
   };
 
-  const broadcastSeconds = useMemo(() => {
-    const parts = String(broadcastDuration || '00:00:00').split(':').map((part) => Number(part) || 0);
-    return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts.length === 2 ? parts[0] * 60 + parts[1] : 0;
-  }, [broadcastDuration]);
-
   const timeRemaining = useMemo(() => {
     if (battle?.status === 'active') {
       if (!battle?.started_at) return '--:--';
@@ -247,7 +239,7 @@ export default function LiveBattlePanel({
   const winnerName = winnerSide === 'a' ? battle?.host_a_name : winnerSide === 'b' ? battle?.host_b_name : null;
   const loserName = winnerSide === 'a' ? battle?.host_b_name : winnerSide === 'b' ? battle?.host_a_name : null;
 
-  if (dismissed || (!panelVisible && !battle)) return null;
+  if (dismissed || !panelVisible) return null;
 
   return (
     <>
@@ -265,7 +257,7 @@ export default function LiveBattlePanel({
         </TouchableOpacity>
       </View>
     ) : null}
-    <View style={[styles.wrap, { height: panelHeight, minHeight: panelHeight, maxHeight: panelHeight, padding: screenWidth * 0.025, borderRadius: screenWidth * 0.035 }]}>
+    <View style={[styles.wrap, { minHeight: Math.min(screenHeight * 0.26, 190), padding: screenWidth * 0.025, borderRadius: screenWidth * 0.035 }]}>
       <View style={styles.header}>
         <View style={styles.heading}>
           <Text style={styles.crown}>👑</Text>
@@ -274,7 +266,7 @@ export default function LiveBattlePanel({
             <Text style={styles.subtitle}>YOYO LIVE · جولة بين مضيفين</Text>
           </View>
         </View>
-        {!battle && isHost && broadcastSeconds >= 10 ? (
+        {!battle && isHost ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
             <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
@@ -364,7 +356,7 @@ export default function LiveBattlePanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, minHeight: 0, maxHeight: undefined, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  wrap: { marginTop: 0, minHeight: 140, maxHeight: undefined, alignSelf: 'stretch', backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
   header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },

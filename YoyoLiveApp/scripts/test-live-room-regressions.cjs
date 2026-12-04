@@ -95,6 +95,6 @@ assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 88') && roo
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok(battleStage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && battleStage.includes('objectFit="cover"'), 'PK split camera feeds must fill both responsive panes while normal live video preserves the full frame');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
-assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');
+assert.ok(room.includes("hostControls: { position: 'relative'") && room.includes("flexWrap: 'wrap'") && room.includes('hiddenToolsScroll') && room.includes('LiveSpeakerPanel') && room.includes('inMenu'), 'All live controls and mic requests must stay inside the collapsible scrollable arrow menu');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
 assert.ok(gift.includes('screenHeight * 0.347') && gift.includes('screenWidth * 0.025') && gift.includes('minHeight: 42'), 'Gift actions must use screen-relative placement with clear spacing');

@@ -118,7 +118,7 @@ assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.i
 assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
 assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'PK split panes must fill their available area');
 
-assert.ok(panel.includes('useWindowDimensions') && panel.includes('screenHeight * 0.18') && panel.includes('screenWidth < 360'), 'PK card height and typography must scale to screen dimensions');
+assert.ok(panel.includes('useWindowDimensions') && panel.includes('Math.min(screenHeight * 0.26, 190)') && panel.includes('screenWidth < 360'), 'PK card must grow inside the responsive tools menu');
 assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.02') && room.includes('screenWidth * 0.12'), 'PK offset and room controls must scale to screen dimensions');
 assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
 assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
@@ -171,5 +171,8 @@ console.log('YOYO PK scheduled-start and black-screen regression checks passed.'
 
 assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
 assert.ok(panel.includes('useWindowDimensions') && panel.includes('screenHeight * 0.18') && panel.includes('screenWidth < 360'), 'PK card height and typography must scale to screen dimensions');
-assert.ok(panel.includes('actionFooter') && panel.includes('screenWidth * 0.03') && panel.includes('screenHeight * 0.009'), 'PK end button must scale with screen dimensions');
+assert.ok(panel.includes('actionFooter') && panel.includes('screenWidth * 0.03') && panel.includes('screenHeight * 0.009') && panel.includes('!panelVisible) return null'), 'PK end button scales and the card stays hidden until opened from the menu');
 assert.ok(panel.includes('backgroundColor: \'rgba(8,6,14,0.72)\'') && panel.includes('fontVariant: [\'tabular-nums\']'), 'PK scores must be rendered as readable numeric badges');
+
+assert.ok(panel.includes("!battle && isHost ? (") && !panel.includes('broadcastSeconds'), 'Every live host can send PK even before the local broadcast timer syncs');
+assert.ok(panel.includes(".neq('host_id', userId)") && !panel.includes('Date.now() - 45000'), 'Opponent discovery must not depend on the phone clock; the server validates heartbeat freshness');
