@@ -21,6 +21,7 @@ declare
   v_first jsonb;
   v_count integer;
   v_result jsonb;
+  v_previous_paths jsonb := '[]'::jsonb;
 begin
   if v_uid is null then raise exception 'authentication_required'; end if;
   if p_tracks is null or jsonb_typeof(p_tracks) <> 'array' then raise exception 'invalid_music_queue'; end if;
@@ -41,6 +42,10 @@ begin
     end if;
   end loop;
 
+  select coalesce(jsonb_agg(track->>'storage_path'),'[]'::jsonb) into v_previous_paths
+    from public.live_room_music_queues q, jsonb_array_elements(q.tracks) as track
+    where q.room_name=p_room_name and q.host_id=v_uid;
+
   v_first := p_tracks -> 0;
   insert into public.live_room_music_queues(room_name,host_id,tracks,current_index,updated_at)
   values(p_room_name,v_uid,p_tracks,0,now())
@@ -49,7 +54,7 @@ begin
 
   perform private.yoyo_live_music_control_impl(p_room_name,'play',v_first->>'storage_path',v_first->>'track_name');
   select to_jsonb(m) into v_result from public.live_room_music m where m.room_name=p_room_name;
-  return v_result;
+  return jsonb_build_object('music',v_result,'previous_storage_paths',v_previous_paths);
 end;
 $function$;
 
