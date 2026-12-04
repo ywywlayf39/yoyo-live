@@ -119,13 +119,13 @@ assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersV
 assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'PK split panes must fill their available area');
 
 assert.ok(panel.includes('useWindowDimensions') && panel.includes('Math.min(screenHeight * 0.26, 190)') && panel.includes('screenWidth < 360'), 'PK card must grow inside the responsive tools menu');
-assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.02') && room.includes('screenWidth * 0.12'), 'PK offset and room controls must scale to screen dimensions');
+assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.52') && room.includes('screenWidth * 0.12') && room.includes('hiddenToolsScroll'), 'The single arrow and hidden tools menu must scale to screen dimensions');
 assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
 assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
 
 console.log('YOYO BATTLE static checks passed.');
 
-assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
+assert.ok(!panel.includes('Date.now() - 45000') && panel.includes(".neq('host_id', userId)"), 'Opponent discovery must not rely on device-clock heartbeat calculations');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
