@@ -32,7 +32,7 @@ export default function LiveBattleStage({
   const refresh = useCallback(async () => {
     if (!roomName || !userId || isCall) return;
     const { data, error } = await supabase.from('yoyo_battles')
-      .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status')
+      .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,score_a,score_b')
       .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
       .in('status', ['pending', 'scheduled', 'active', 'completed', 'interrupted'])
       .order('created_at', { ascending: false })
@@ -169,7 +169,7 @@ export default function LiveBattleStage({
     <VideoTrack
       key={track.publication.trackSid || 'primary-' + track.participant.identity + '-' + index}
       trackRef={track}
-      objectFit="contain"
+      objectFit={isBattleActive ? 'cover' : 'contain'}
       style={styles.video}
     />
   )) : (
@@ -188,6 +188,12 @@ export default function LiveBattleStage({
     <View pointerEvents="none" style={styles.stage}>
       <View style={[styles.primaryFeed, isBattleActive && styles.primaryFeedSplit]}>
         {primaryVideo}
+        {isBattleActive ? (
+          <View pointerEvents="none" style={[styles.scoreBadge, styles.primaryScoreBadge]}>
+            <Text numberOfLines={1} style={styles.scoreName}>{hostName || (isSideA ? battle.host_a_name : battle.host_b_name) || 'أنت'}</Text>
+            <Text style={styles.scoreValue}>⭐ {Number(isSideA ? battle.score_a || 0 : battle.score_b || 0).toLocaleString('en-US')}</Text>
+          </View>
+        ) : null}
       </View>
       {isBattleActive ? (
         <>
@@ -237,7 +243,7 @@ export default function LiveBattleStage({
           ) : null}
           <View style={styles.opponentPane}>
             {opponentVideo ? (
-              <VideoTrack trackRef={opponentVideo} objectFit="contain" style={styles.video} />
+              <VideoTrack trackRef={opponentVideo} objectFit="cover" style={styles.video} />
             ) : (
               <View style={styles.waiting}>
                 {opponentAvatar ? <Image source={{ uri: opponentAvatar }} style={styles.waitingAvatar} /> : <Text style={styles.waitingEmoji}>👤</Text>}
@@ -246,6 +252,10 @@ export default function LiveBattleStage({
                 <Text style={styles.waitingName}>{opponentName}</Text>
               </View>
             )}
+            <View pointerEvents="none" style={[styles.scoreBadge, styles.opponentScoreBadge]}>
+              <Text numberOfLines={1} style={styles.scoreName}>{opponentName || 'المنافس'}</Text>
+              <Text style={styles.scoreValue}>⭐ {Number(isSideA ? battle.score_b || 0 : battle.score_a || 0).toLocaleString('en-US')}</Text>
+            </View>
           </View>
         </>
       ) : null}
@@ -259,6 +269,11 @@ const styles = StyleSheet.create({
   primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 1 },
   primaryFeedSplit: { left: '50%', width: '50%' },
   opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#191424', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
+  scoreBadge: { position: 'absolute', top: 10, zIndex: 8, elevation: 8, minWidth: 74, maxWidth: '88%', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(8,6,14,0.82)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
+  primaryScoreBadge: { right: 8 },
+  opponentScoreBadge: { left: 8 },
+  scoreName: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', textAlign: 'center' },
+  scoreValue: { color: '#F5C451', fontSize: 15, fontWeight: '900', marginTop: 2, fontVariant: ['tabular-nums'] },
   // Explicitly stack the native video surface above each pane's fallback background.
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: 'transparent', zIndex: 1, elevation: 1 },
   primaryWaiting: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 8, backgroundColor: '#191424' },
