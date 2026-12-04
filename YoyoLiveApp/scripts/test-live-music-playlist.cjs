@@ -16,6 +16,8 @@ assert.ok(library.includes('sharePlaylistWithRoom'), 'Host must be able to start
 assert.ok(library.includes("rpc('yoyo_live_music_queue_set'"), 'Playlist must be stored for the live room');
 assert.ok(sync.includes("status?.didJustFinish"), 'Track completion must be detected');
 assert.ok(sync.includes("rpc('yoyo_live_music_queue_next'"), 'Only host playback completion advances the queue');
+assert.ok(sync.includes("control('previous')") && sync.includes("control('next')"), 'Host must have manual previous and next controls');
+assert.ok(migration.includes('yoyo_live_music_queue_previous'), 'Server must support the previous track action');
 assert.ok(sync.includes('if (isHost && status?.didJustFinish'), 'Viewers must never advance the queue');
 assert.ok(room.includes("rpc('yoyo_live_music_queue_clear'"), 'Host exit must clear the room queue');
 assert.ok(migration.includes('enable row level security'), 'Queue table must have RLS enabled');
