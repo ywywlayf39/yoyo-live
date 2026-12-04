@@ -15,7 +15,7 @@ assert.ok(library.includes("rpc('yoyo_live_music_control'"), 'Host must publish 
 assert.ok(library.includes('20 * 1024 * 1024'), 'Shared audio upload must enforce the 20 MB cap');
 assert.ok(library.includes("PLAYLIST_STORAGE_KEY = '@yoyo_live_music_playlist_v1'"), 'Playlist order must persist locally');
 assert.ok(library.includes("rpc('yoyo_live_music_queue_set'"), 'Host must publish a shared playlist queue');
-assert.ok(library.includes('multipleFiles: true'), 'Host must import multiple audio files at once');
+assert.ok(library.includes('DocumentPicker.getDocumentAsync') && library.includes('multiple: true') && library.includes("type: ['audio/*']"), 'Host must import multiple audio files at once using the Android document picker');
 assert.ok(library.includes('movePlaylistSong'), 'Host must be able to reorder playlist tracks');
 assert.ok(sync.includes("rpc('yoyo_live_music_queue_next'"), 'Host must automatically advance to the next shared track');
 assert.ok(room.includes("rpc('yoyo_live_music_queue_clear'"), 'Ending a live must clear uploaded playlist files');
@@ -34,7 +34,7 @@ for (const action of ['pause', 'resume', 'stop']) {
 }
 assert.ok(room.includes('<LiveMusicSync') && room.includes('isHost={isHost}'), 'Shared music sync must run for hosts and viewers');
 assert.ok(sync.includes('visible = true') && sync.includes('!visible'), 'Mute control UI must follow tools visibility while playback effects remain active');
-assert.ok(/<LiveMusicSync\b[^>]*\bvisible=\{toolsVisible && !cleanView\}/.test(room), 'Mute control must appear only inside the arrow tools menu');
+assert.ok(/<LiveMusicSync\\b[^>]*\\bvisible=\\{toolsVisible && !cleanView\\}/.test(room), 'Mute control must appear only inside the arrow tools menu');
 assert.ok(room.includes('<LiveMusicLibrary roomName={roomName} userId={userId} />'), 'Host library must receive room and user context');
 assert.ok(room.includes("p_action: 'stop'"), 'Shared music must stop when the host ends the room');
 
