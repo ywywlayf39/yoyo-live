@@ -61,8 +61,8 @@ assert.ok(room.includes("yoyo_live_viewer_heartbeat") && room.includes("setViewe
   'Live header must show audience count returned by the shared viewer heartbeat');
 assert.ok(room.includes("live-room-likes-") && room.includes("accessibilityLabel=\"إعجاب بالبث\""),
   'Live viewers must be able to send visible realtime likes');
-assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
-  'Viewers must be able to hide live controls for a clean full-screen view');
+assert.ok(room.includes("menuHideButton") && room.includes("setCleanView(true)") && room.includes("if (cleanView) { setCleanView(false); setToolsVisible(true); return; }"),
+  'The arrow menu must hide the interface and the same arrow must restore it');
 assert.ok(room.includes("المذيع:") && room.includes("مدة البث"),
   'Live header must clearly label the host and center the broadcast duration');
 assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
