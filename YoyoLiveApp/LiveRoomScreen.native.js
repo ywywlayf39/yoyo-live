@@ -437,7 +437,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء قائمة أدوات البث' : 'إظهار قائمة أدوات البث'}
-        style={[styles.toolsToggle, { top: screenHeight * 0.52, width: controlSize, height: controlSize, borderRadius: controlSize * 0.32 }]}
+        style={[styles.toolsToggle, { top: screenHeight * 0.40, width: controlSize, height: controlSize, borderRadius: controlSize * 0.32 }]}
         onPress={() => {
           if (cleanView) { setCleanView(false); setToolsVisible(true); return; }
           setToolsVisible((visible) => !visible);
