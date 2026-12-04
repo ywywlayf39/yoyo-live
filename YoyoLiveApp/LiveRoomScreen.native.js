@@ -146,7 +146,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   };
 
   const broadcastTapReaction = async (event) => {
-    if (isCall || isHost || !roomName) return;
+    if (isCall || !roomName) return;
     const { locationX = 0, locationY = 0 } = event.nativeEvent || {};
     const { width, height } = tapStageSizeRef.current;
     const x = Math.max(0, Math.min(1, locationX / Math.max(1, width)));
@@ -456,7 +456,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         videoTracks={videoTracks}
         onBattleActiveChange={setPkActive}
       />
-      {!isCall && !isHost ? (
+      {!isCall ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="اضغط على شاشة البث لإرسال تفاعل مجاني"
