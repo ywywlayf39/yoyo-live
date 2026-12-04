@@ -5,6 +5,8 @@ const path = require('node:path');
 const root = __dirname + '/..';
 const panel = fs.readFileSync(path.join(root, 'LiveBattlePanel.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const gifts = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
+const speakers = fs.readFileSync(path.join(root, 'LiveSpeakerPanel.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261122100000_create_yoyo_battles_mvp.sql'), 'utf8');
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
@@ -143,7 +145,9 @@ assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && roo
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
 assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
-assert.ok(room.includes('bottom: 126, zIndex: 110'), 'Live tools/menu button must sit below the PK card');
+assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.02') && room.includes('screenWidth * 0.12'), 'PK offset and room controls must scale to screen dimensions');
+assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
+assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');
@@ -161,5 +165,6 @@ assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(sc
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
 
 assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
-assert.ok(panel.includes('actionFooter') && panel.indexOf('actionFooter') < panel.indexOf('<View style={styles.wrap}>'), 'End/cancel action must sit above the PK card without covering its title');
+assert.ok(panel.includes('useWindowDimensions') && panel.includes('screenHeight * 0.18') && panel.includes('screenWidth < 360'), 'PK card height and typography must scale to screen dimensions');
+assert.ok(panel.includes('actionFooter') && panel.includes('screenWidth * 0.03') && panel.includes('screenHeight * 0.009'), 'PK end button must scale with screen dimensions');
 assert.ok(panel.includes('backgroundColor: \'rgba(8,6,14,0.72)\'') && panel.includes('fontVariant: [\'tabular-nums\']'), 'PK scores must be rendered as readable numeric badges');
