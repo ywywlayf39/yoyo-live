@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Animated, Image, Modal, ScrollView, StyleSheet, Text,
-  TouchableOpacity, Vibration, View,
+  TouchableOpacity, Vibration, View, useWindowDimensions,
 } from 'react-native';
 import { supabase } from './supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -103,7 +103,10 @@ function effectFor(gift) {
   return GIFT_ANIMATION_EFFECTS[gift.animation_key] || null;
 }
 
-export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
+export default function LiveGiftPanel({
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 360;
+  const controlSize = screenWidth * 0.12; userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
   const [visible, setVisible] = useState(false);
   const [voiceGiftRailOpen, setVoiceGiftRailOpen] = useState(false);
   const [gifts, setGifts] = useState([]);
@@ -572,8 +575,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const rotateY = depthSpin.interpolate({ inputRange: [0, 1], outputRange: ['-16deg', '16deg'] });
   const rotateX = depthSpin.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['7deg', '-7deg', '7deg'] });
   const liveSoundToggle = (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا' : 'تشغيل صوت الهدايا'} style={[styles.liveSoundToggle, voiceRoomId && styles.voiceLiveSoundToggle]} onPress={toggleGiftSounds}>
-      <Text style={styles.soundToggleText}>{soundEnabled ? '🔊' : '🔇'}</Text>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا' : 'تشغيل صوت الهدايا'} style={[styles.liveSoundToggle, { bottom: screenHeight * 0.43, width: controlSize, height: controlSize, borderRadius: controlSize * 0.3 }, voiceRoomId && styles.voiceLiveSoundToggle, voiceRoomId && { top: screenHeight * 0.18, right: screenWidth * 0.04, width: controlSize, height: controlSize }]} onPress={toggleGiftSounds}>
+      <Text style={[styles.soundToggleText, { fontSize: compactScreen ? 10 : 12 }]}>{soundEnabled ? '🔊' : '🔇'}</Text>
     </TouchableOpacity>
   );
   const voiceGiftFeedLayer = voiceRoomId && voiceGiftFeed.length ? (
@@ -649,7 +652,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       {voiceComboLayer}
       {incomingEffect}
       {!profileMode && (voiceRoomId || roomName) ? (
-        <View style={styles.voiceGiftSideRail}>
+        <View style={[styles.voiceGiftSideRail, { right: screenWidth * 0.02, bottom: screenHeight * 0.194, gap: screenWidth * 0.018 }]}>
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={voiceGiftRailOpen ? 'إغلاق قائمة الهدايا والمخزون' : 'فتح قائمة الهدايا والمخزون'}
@@ -695,7 +698,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
           ) : null}
         </View>
       ) : (
-        <View style={styles.giftActionRow}>
+        <View style={[styles.giftActionRow, { left: screenWidth * 0.035, right: screenWidth * 0.035, bottom: screenHeight * 0.347, gap: screenWidth * 0.025 }]}>
           <TouchableOpacity disabled={!receiverId && !isHost} style={[styles.openButton, !receiverId && !isHost && { opacity: 0.45 }]} onPress={() => { const nextTab = isHost ? 'inventory' : 'gifts'; setGiftMode('fixed'); setGiftPanelTab(nextTab); if (nextTab === 'inventory') loadLuckyInventory(); setVisible(true); }}>
             <Text style={styles.openButtonText}>{isHost ? '🎒 مخزوني' : profileMode ? '🎁 إرسال هدية' : '🎁 الهدايا'}</Text>
           </TouchableOpacity>
@@ -707,14 +710,14 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
         </View>
       )}
       {!profileMode && (voiceRoomId || roomName) && quickGiftVisible && selectedGift ? (
-        <View style={styles.quickGiftDock} pointerEvents="box-none">
+        <View style={[styles.quickGiftDock, { left: screenWidth * 0.04, bottom: screenHeight * 0.297 }]} pointerEvents="box-none">
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel={'إرسال هدية ' + selectedGift.name}
             onPress={sendQuickGift}
             disabled={sending || !giftConnectionReady}
             activeOpacity={0.78}
-            style={[styles.quickGiftCircle, (sending || !giftConnectionReady) && { opacity: 0.65 }]}
+            style={[styles.quickGiftCircle, { width: controlSize * 1.15, height: controlSize * 1.15, borderRadius: controlSize * 0.575 }, (sending || !giftConnectionReady) && { opacity: 0.65 }]}
           >
             <Text style={styles.quickGiftEmoji}>{selectedGift.emoji || '🎁'}</Text>
             {quickGiftSentCount > 0 ? (
@@ -920,7 +923,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
 const styles = StyleSheet.create({
   hostSoundToggle: { position: 'absolute', top: 12, right: 12, zIndex: 100, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(20,14,30,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  liveSoundToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 276, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
+  liveSoundToggle: { position: 'absolute', left: '3.5%', right: undefined, top: undefined, bottom: 0, zIndex: 125, elevation: 38, width: 0, height: 0, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
   voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16, minHeight: 48, width: 48, height: 48, paddingVertical: 8, paddingHorizontal: 8 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'center', paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.card2, marginTop: 0, marginBottom: 0 },
@@ -929,10 +932,10 @@ const styles = StyleSheet.create({
   soundHeaderText: { color: COLORS.white, fontSize: 17 },
   oddsDisclaimer: { color: '#C8BED2', fontSize: 10, lineHeight: 16, textAlign: 'right', marginBottom: 6 },
   soundToggleText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  giftActionRow: { position: 'absolute', left: 14, right: 14, bottom: 222, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
-  voiceGiftSideRail: { position: 'absolute', right: 8, bottom: 124, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
-  quickGiftDock: { position: 'absolute', left: 16, bottom: 190, zIndex: 175, elevation: 70, alignItems: 'center', justifyContent: 'center' },
-  quickGiftCircle: { width: 62, height: 62, borderRadius: 31, backgroundColor: 'rgba(45,29,66,0.97)', borderWidth: 2, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.55, shadowRadius: 10, elevation: 12 },
+  giftActionRow: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 110, elevation: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
+  voiceGiftSideRail: { position: 'absolute', right: 0, bottom: 0, zIndex: 140, elevation: 55, flexDirection: 'row-reverse', alignItems: 'center', gap: 7 },
+  quickGiftDock: { position: 'absolute', left: 0, bottom: 0, zIndex: 175, elevation: 70, alignItems: 'center', justifyContent: 'center' },
+  quickGiftCircle: { width: 0, height: 0, borderRadius: 0, backgroundColor: 'rgba(45,29,66,0.97)', borderWidth: 2, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', shadowColor: '#F5C451', shadowOpacity: 0.55, shadowRadius: 10, elevation: 12 },
   quickGiftEmoji: { fontSize: 32, textAlign: 'center' },
   quickGiftCombo: { position: 'absolute', top: -13, right: -12, minWidth: 34, height: 25, paddingHorizontal: 6, borderRadius: 13, backgroundColor: '#F5C451', borderWidth: 1, borderColor: '#FFF0B8', alignItems: 'center', justifyContent: 'center' },
   quickGiftComboText: { color: '#26172F', fontSize: 12, fontWeight: '900' },
