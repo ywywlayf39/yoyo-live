@@ -904,7 +904,6 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             )}
             </>
             )}
-            </>
 
         {previewVisible && selectedGift ? (
           <View style={styles.previewModalOverlay}>
