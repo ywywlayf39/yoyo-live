@@ -145,9 +145,14 @@ export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel 
           beginWhenLoaded(status);
           if (isHost && status?.didJustFinish && !finishSentRef.current) {
             finishSentRef.current = true;
-            supabase.rpc('yoyo_live_music_control', {
-              p_room_name: roomName, p_action: 'stop',
-            }).then(() => refresh());
+            supabase.rpc('yoyo_live_music_queue_next', { p_room_name: roomName }).then(async ({ error }) => {
+              if (error) {
+                console.warn('YOYO playlist auto-next:', error.message || error);
+                await supabase.rpc('yoyo_live_music_control', { p_room_name: roomName, p_action: 'stop' });
+                setMusicError('تعذر الانتقال للأغنية التالية. أوقفنا الموسيقى بأمان.');
+              }
+              await refresh();
+            });
           }
         });
         if (player.isLoaded) await beginWhenLoaded({ isLoaded: true });
