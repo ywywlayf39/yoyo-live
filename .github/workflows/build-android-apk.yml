@@ -34,6 +34,7 @@ on:
       - feature/live-guest-microphone-dec-2026
       - feature/pk-viewer-dual-room-split-dec-2026
       - fix/pk-black-screen-countdown-layout-dec-2026
+      - fix/pk-responsive-layout-small-phones-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
