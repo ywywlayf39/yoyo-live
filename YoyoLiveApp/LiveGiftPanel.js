@@ -257,7 +257,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     if (!userId || !roomName || profileMode || voiceRoomId) return undefined;
     let active = true;
     const channel = supabase.channel('yoyo-room-gifts-' + roomName)
-
+      .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'live_gift_events',
         filter: 'room_name=eq.' + roomName,
       }, async (payload) => {
