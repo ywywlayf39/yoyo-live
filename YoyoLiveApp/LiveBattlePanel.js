@@ -247,6 +247,20 @@ export default function LiveBattlePanel({
 
   return (
     <>
+    {isHost && (isPending || isLive) ? (
+      <View style={styles.actionFooter}>
+        <TouchableOpacity
+          disabled={!!busyId}
+          style={[styles.headerAction, isLive && styles.endRoundButton]}
+          onPress={isPending ? cancelBattle : confirmEndBattle}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.headerActionText}>
+            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
     <View style={styles.wrap}>
       <View style={styles.header}>
         <View style={styles.heading}>
@@ -341,20 +355,6 @@ export default function LiveBattlePanel({
         </View>
       </Modal>
     </View>
-    {isHost && (isPending || isLive) ? (
-      <View style={styles.actionFooter}>
-        <TouchableOpacity
-          disabled={!!busyId}
-          style={[styles.headerAction, isLive && styles.endRoundButton]}
-          onPress={isPending ? cancelBattle : confirmEndBattle}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.headerActionText}>
-            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    ) : null}
     </>
   );
 }
