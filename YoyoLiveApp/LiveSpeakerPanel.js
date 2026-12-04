@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { supabase } from './supabase';
 
 export default function LiveSpeakerPanel({ roomName, userId, isHost, localParticipant }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 360;
   const [rows, setRows] = useState([]);
   const [names, setNames] = useState({});
   const [visible, setVisible] = useState(false);
@@ -126,8 +128,8 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
   if (isHost) {
     return (
       <>
-        <TouchableOpacity style={styles.hostButton} onPress={() => { setVisible(true); load(); }} activeOpacity={0.85}>
-          <Text style={styles.buttonText}>🎙️ طلبات المايك {pending.length ? '(' + pending.length + ')' : ''}</Text>
+        <TouchableOpacity style={[styles.hostButton, { top: screenHeight * 0.35, right: screenWidth * 0.04, paddingHorizontal: screenWidth * 0.03, paddingVertical: screenHeight * 0.012 }]} onPress={() => { setVisible(true); load(); }} activeOpacity={0.85}>
+          <Text style={[styles.buttonText, { fontSize: compactScreen ? 10 : 12 }]}>🎙️ طلبات المايك {pending.length ? '(' + pending.length + ')' : ''}</Text>
         </TouchableOpacity>
         <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
           <View style={styles.overlay}>
@@ -182,16 +184,16 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
   }
 
   return (
-    <TouchableOpacity disabled={myStatus === 'pending' || !!busyUser} style={[styles.requestButton, myStatus === 'pending' && styles.pendingButton]} onPress={requestMic} activeOpacity={0.85}>
+    <TouchableOpacity disabled={myStatus === 'pending' || !!busyUser} style={[styles.requestButton, { top: screenHeight * 0.31, left: screenWidth * 0.04, paddingHorizontal: screenWidth * 0.03, paddingVertical: screenHeight * 0.012 }, myStatus === 'pending' && styles.pendingButton]} onPress={requestMic} activeOpacity={0.85}>
       <Text style={styles.buttonText}>{busyUser ? 'جارٍ الإرسال...' : myStatus === 'pending' ? '⏳ طلب المايك قيد الانتظار' : '🎙️ اطلب فتح المايك'}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  requestButton: { position: 'absolute', top: 198, bottom: undefined, left: 14, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
+  requestButton: { position: 'absolute', top: 0, bottom: undefined, left: 0, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
   pendingButton: { backgroundColor: '#554B32', borderColor: '#F5C451' },
-  hostButton: { position: 'absolute', top: 224, right: 14, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
+  hostButton: { position: 'absolute', top: 0, right: 0, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
   viewerWrap: { position: 'absolute', top: 198, bottom: undefined, left: 14, zIndex: 280, elevation: 80, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,14,30,0.96)', borderRadius: 18, borderWidth: 1, borderColor: '#B99AFF', padding: 7 },
   viewerStatus: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   viewerButton: { backgroundColor: '#245A48', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
