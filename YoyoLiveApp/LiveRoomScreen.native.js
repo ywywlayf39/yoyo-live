@@ -399,6 +399,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         {!cleanView && toolsVisible && !isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} inMenu /> : null}
         {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible && toolsVisible && !cleanView} onFinish={() => setPkPanelVisible(false)} /> : null}
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
+        {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} visible={toolsVisible && !cleanView} /> : null}
         {!cleanView && isHost && !isCall && toolsVisible && filtersVisible ? (
           <View style={styles.filterPanel}>
             <View style={styles.filterPanelHeader}>
@@ -450,7 +451,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
 
 
-      {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
+      
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
 
