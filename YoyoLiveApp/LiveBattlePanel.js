@@ -247,6 +247,20 @@ export default function LiveBattlePanel({
 
   return (
     <>
+    {isHost && (isPending || isLive) ? (
+      <View style={styles.actionFooter}>
+        <TouchableOpacity
+          disabled={!!busyId}
+          style={[styles.headerAction, isLive && styles.endRoundButton]}
+          onPress={isPending ? cancelBattle : confirmEndBattle}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.headerActionText}>
+            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
     <View style={styles.wrap}>
       <View style={styles.header}>
         <View style={styles.heading}>
@@ -341,20 +355,6 @@ export default function LiveBattlePanel({
         </View>
       </Modal>
     </View>
-    {isHost && (isPending || isLive) ? (
-      <View style={styles.actionFooter}>
-        <TouchableOpacity
-          disabled={!!busyId}
-          style={[styles.headerAction, isLive && styles.endRoundButton]}
-          onPress={isPending ? cancelBattle : confirmEndBattle}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.headerActionText}>
-            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    ) : null}
     </>
   );
 }
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   title: { color: C.gold, fontSize: 14, fontWeight: 'bold' },
   subtitle: { color: C.muted, fontSize: 9, marginTop: 1 },
   inviteButton: { backgroundColor: C.pink, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
-  actionFooter: { alignItems: 'flex-end', marginTop: 5, marginRight: 4 },
+  actionFooter: { alignItems: 'flex-end', marginBottom: 7, marginRight: 4 },
   headerAction: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-end' },
   endRoundButton: { backgroundColor: '#713348' },
   headerActionText: { color: C.white, fontWeight: '900', fontSize: 10 },
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   liveBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 7, gap: 5 },
   playerScore: { flex: 1, minWidth: 0, alignItems: 'center' },
   playerName: { color: C.white, fontSize: 11, fontWeight: '900', textAlign: 'center' },
-  score: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 2 },
+  score: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 3, minWidth: 62, textAlign: 'center', paddingHorizontal: 9, paddingVertical: 2, overflow: 'hidden', borderRadius: 9, borderWidth: 1, borderColor: '#8A6B35', backgroundColor: 'rgba(8,6,14,0.72)', fontVariant: ['tabular-nums'] },
   timer: { minWidth: 66, alignItems: 'center', paddingHorizontal: 3 },
   vs: { color: C.pink, fontSize: 13, fontWeight: '900' },
   timerValue: { color: C.white, fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },

@@ -60,6 +60,8 @@ assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; 
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
+assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'Both PK split feeds must fill their panes without a large black letterbox');
+assert.ok(stage.includes('score_a,score_b') && stage.includes('scoreBadge') && stage.includes('scoreValue'), 'PK video panes must show both live scores from yoyo_battles');
 assert.ok(stage.includes('setConnectionError(error?.message') && stage.includes('retryKey'), 'PK opponent pane must expose connection errors and retry the receiver');
 assert.ok(panel.includes("rpc('yoyo_battle_end'"), 'Hosts must be able to end an active PK round');
 for (const token of [
@@ -140,7 +142,8 @@ assert.ok(room.includes("select('started_at,created_at')") && !room.includes('se
 assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
-assert.ok(room.includes('bottom: 188') && room.includes('zIndex: 45'), 'PK panel must be lowered 20px and stay above live controls');
+assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
+assert.ok(room.includes('bottom: 126, zIndex: 110'), 'Live tools/menu button must sit below the PK card');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');
@@ -158,4 +161,5 @@ assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(sc
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
 
 assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
-assert.ok(panel.includes('actionFooter') && !panel.includes('style={styles.headerAction} onPress={confirmEndBattle}'), 'End/cancel action must be below the PK card, not over its title');
+assert.ok(panel.includes('actionFooter') && panel.indexOf('actionFooter') < panel.indexOf('<View style={styles.wrap}>'), 'End/cancel action must sit above the PK card without covering its title');
+assert.ok(panel.includes('backgroundColor: \'rgba(8,6,14,0.72)\'') && panel.includes('fontVariant: [\'tabular-nums\']'), 'PK scores must be rendered as readable numeric badges');
