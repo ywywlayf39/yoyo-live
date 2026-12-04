@@ -12,6 +12,12 @@ assert.ok(!library.includes('await file.bytes()'), 'Live audio upload must not b
 assert.ok(library.includes("from('live-music').upload"), 'Host must upload shared audio to the private bucket');
 assert.ok(library.includes("rpc('yoyo_live_music_control'"), 'Host must publish playback state through the server RPC');
 assert.ok(library.includes('20 * 1024 * 1024'), 'Shared audio upload must enforce the 20 MB cap');
+assert.ok(library.includes("PLAYLIST_STORAGE_KEY = '@yoyo_live_music_playlist_v1'"), 'Playlist order must persist locally');
+assert.ok(library.includes("rpc('yoyo_live_music_queue_set'"), 'Host must publish a shared playlist queue');
+assert.ok(library.includes('multipleFiles: true'), 'Host must import multiple audio files at once');
+assert.ok(library.includes('movePlaylistSong'), 'Host must be able to reorder playlist tracks');
+assert.ok(sync.includes("rpc('yoyo_live_music_queue_next'"), 'Host must automatically advance to the next shared track');
+assert.ok(room.includes("rpc('yoyo_live_music_queue_clear'"), 'Ending a live must clear uploaded playlist files');
 assert.ok(sync.includes("createSignedUrl(sharedMusic.storage_path, 7200)"), 'Viewers must receive time-limited signed URLs');
 assert.ok(sync.includes('createAudioPlayer(signedUrl'), 'Viewers must play the shared audio source locally');
 assert.ok(sync.includes("RoomEvent.DataReceived"), 'Viewers must receive immediate music state over LiveKit');
