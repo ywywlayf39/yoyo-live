@@ -205,6 +205,8 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     setSharingSongId(song.id);
     try {
       await stopPlayback();
+      const { data: previousQueue } = await supabase.rpc('yoyo_live_music_queue_clear', { p_room_name: roomName });
+      if (previousQueue?.storage_paths?.length) await supabase.storage.from('live-music').remove(previousQueue.storage_paths);
       const { data: previousMusic } = await supabase.from('live_room_music')
         .select('storage_path').eq('room_name', roomName).maybeSingle();
       const storagePath = userId + '/' + Date.now() + '-' + safeFileName(song.name);
@@ -267,6 +269,7 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     if (!roomName || !userId || sharingSongId || !playlistSongs.length) return;
     setSharingSongId('playlist');
     const uploadedPaths = [];
+    let queuePublished = false;
     try {
       const tracks = [];
       for (let index = 0; index < playlistSongs.length; index += 1) {
@@ -286,6 +289,7 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
       }
       const { error: queueError } = await supabase.rpc('yoyo_live_music_queue_set', { p_room_name: roomName, p_tracks: tracks });
       if (queueError) throw queueError;
+      queuePublished = true;
       const { data: currentMusic, error: stateError } = await supabase.from('live_room_music').select('room_name,host_id,storage_path,track_name,status,started_at,position_seconds,updated_at').eq('room_name', roomName).maybeSingle();
       if (stateError || !currentMusic) throw stateError || new Error('playlist_state_missing');
       const { data: signed } = await supabase.storage.from('live-music').createSignedUrl(currentMusic.storage_path, 7200);
@@ -294,7 +298,7 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
       }
       Alert.alert('قائمة التشغيل بدأت 🎵', 'تم تجهيز ' + tracks.length + ' أغنية. ستنتقل الموسيقى تلقائيًا للأغنية التالية عند انتهائها.');
     } catch (error) {
-      if (uploadedPaths.length) await supabase.storage.from('live-music').remove(uploadedPaths);
+      if (uploadedPaths.length && !queuePublished) await supabase.storage.from('live-music').remove(uploadedPaths);
       console.warn('YOYO shared playlist:', error && (error.message || error));
       Alert.alert('تعذر تشغيل قائمة الأغاني', 'تأكد من اتصال الإنترنت وأن كل ملف صوتي أقل من 20 ميجابايت وبصيغة مدعومة.');
     } finally { setSharingSongId(null); }
@@ -314,6 +318,7 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
             if (playingSongId === song.id) await stopPlayback();
             if (file.exists) file.delete();
             await saveSongs(songs.filter((item) => item.id !== song.id));
+            await savePlaylist(playlistIds.filter((id) => id !== song.id));
           } catch {
             Alert.alert('تعذر الحذف', 'حاول مرة أخرى.');
           }
