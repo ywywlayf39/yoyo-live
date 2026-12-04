@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
   AudioSession,
@@ -43,6 +44,9 @@ function formatBroadcastDuration(totalSeconds) {
 }
 
 function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 360;
+  const controlSize = screenWidth * 0.12;
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
@@ -429,7 +433,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       ) : null}
 
 
-      <View pointerEvents="auto" style={styles.pkPanelOverlay}>
+      <View pointerEvents="auto" style={[styles.pkPanelOverlay, { bottom: Math.max(8, 188 - screenHeight * 0.02), left: screenWidth * 0.03, right: screenWidth * 0.03 }]}>
         {!isCall && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} onFinish={() => setPkPanelVisible(false)} /> : null}
       </View>
 
@@ -464,14 +468,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {!cleanView ? <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
-        style={styles.toolsToggle}
+        style={[styles.toolsToggle, { bottom: screenHeight * 0.197, width: controlSize, height: controlSize, borderRadius: controlSize * 0.32 }]}
         onPress={() => { setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={[styles.cleanViewToggle, { top: screenHeight * 0.197, width: controlSize, height: controlSize, borderRadius: controlSize * 0.32 }]} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -912,11 +916,11 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: '3.5%', right: undefined, top: undefined, bottom: 0, zIndex: 110, elevation: 30, width: 0, height: 0, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
-  cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 0, left: 0, right: 0, zIndex: 45, elevation: 18 },
+  cleanViewToggle: { position: 'absolute', right: '3.5%', left: undefined, top: 0, zIndex: 320, elevation: 70, width: 0, height: 0, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
