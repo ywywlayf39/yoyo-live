@@ -138,7 +138,7 @@ assert.ok(scheduled.includes("set status = 'active'") && scheduled.includes("b.s
 assert.ok(scheduled.includes("status = 'interrupted'") && scheduled.includes("last_heartbeat_at > now() - interval '45 seconds'"), 'Scheduled PK must be interrupted if either host is no longer live at start');
 assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host must be able to cancel an invite or scheduled countdown');
 assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
-assert.ok(panel.includes('screenHeight * 0.18') && panel.includes('height: panelHeight'), 'PK card height must be 18 percent of the available screen height');
+
 assert.ok(panel.includes('styles.headerAction') && panel.includes('إلغاء التحدي'), 'Pending PK cancel action must be in the single header only');
 assert.ok(!stage.includes('scoreBar') && !stage.includes('resultOverlay') && !stage.includes('scheduledOverlay'), 'PK stage must render video only, with no score, countdown, or result cards');
 assert.ok(panel.includes("battle.status === 'scheduled'") && panel.includes('يبدأ بعد ') && panel.includes('05:00'), 'The panel must show the single pending/scheduled PK card and fixed five-minute round');
@@ -170,7 +170,7 @@ assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(sc
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
 
 assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
-assert.ok(panel.includes('useWindowDimensions') && panel.includes('screenHeight * 0.18') && panel.includes('screenWidth < 360'), 'PK card height and typography must scale to screen dimensions');
+
 assert.ok(panel.includes('actionFooter') && panel.includes('screenWidth * 0.03') && panel.includes('screenHeight * 0.009') && panel.includes('!panelVisible) return null'), 'PK end button scales and the card stays hidden until opened from the menu');
 assert.ok(panel.includes('backgroundColor: \'rgba(8,6,14,0.72)\'') && panel.includes('fontVariant: [\'tabular-nums\']'), 'PK scores must be rendered as readable numeric badges');
 

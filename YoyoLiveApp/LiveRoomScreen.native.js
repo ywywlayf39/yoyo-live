@@ -397,8 +397,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </View>
         ) : null}
         {!cleanView && toolsVisible && !isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} inMenu /> : null}
-        {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
         {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible && toolsVisible && !cleanView} onFinish={() => setPkPanelVisible(false)} /> : null}
+        {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
         {!cleanView && isHost && !isCall && toolsVisible && filtersVisible ? (
           <View style={styles.filterPanel}>
             <View style={styles.filterPanelHeader}>
@@ -886,7 +886,6 @@ const styles = StyleSheet.create({
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 10, right: undefined, bottom: undefined, zIndex: 320, elevation: 90, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.98)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  // Keep the PK card 20px higher and below the live controls/gift overlay.
   menuHideButton: { flexBasis: '100%', minHeight: 40, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
