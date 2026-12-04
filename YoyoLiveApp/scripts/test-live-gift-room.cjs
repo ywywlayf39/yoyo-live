@@ -20,6 +20,12 @@ assert.ok(panel.includes("filter: 'room_name=eq.' + roomName"), 'Gift feed must 
 assert.ok(panel.includes("p_room_name: roomName"), 'Gift RPC must receive the current room');
 assert.ok(panel.includes("status === 'SUBSCRIBED'"), 'Gift sending must wait for Realtime subscription');
 assert.ok(panel.includes('liveSoundToggle'), 'Hosts and viewers must have a live mute control');
+assert.ok(panel.includes("event: 'free_gift'"), 'Free visual gifts must be broadcast to everyone in the live room');
+assert.ok(panel.includes('const FREE_GIFTS = ['), 'The free gift tab must provide built-in visual effects');
+assert.ok(panel.includes('coinCost: 0') && panel.includes('free: true'), 'Free gift effects must carry zero coin value');
+const freeGiftSender = panel.slice(panel.indexOf('const sendFreeGift = async () => {'), panel.indexOf('const sendGift = async () => {'));
+assert.ok(freeGiftSender.includes("type: 'broadcast'") && freeGiftSender.includes("event: 'free_gift'"), 'Free gifts must use realtime broadcast only');
+assert.ok(!freeGiftSender.includes('supabase.rpc') && !freeGiftSender.includes("from('wallets')"), 'Free gifts must not call financial RPCs or wallet writes');
 assert.ok(room.includes("rpc('yoyo_live_viewer_leave'"), 'Viewer presence must be cleaned up on room exit');
 assert.ok(room.includes("roomName={roomName}"), 'Live room must pass its room identity to the gift panel');
 assert.ok(migration.includes('create policy "View gifts in joined live rooms"'), 'Migration must scope viewer presence to joined rooms');
