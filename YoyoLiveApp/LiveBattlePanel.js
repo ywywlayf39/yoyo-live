@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { supabase } from './supabase';
 
@@ -36,6 +37,9 @@ export default function LiveBattlePanel({
   broadcastDuration = '00:00:00',
   onFinish,
 }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 360;
+  const panelHeight = Math.round(screenHeight * 0.18);
   const notifiedInviteIds = useRef(new Set());
   const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
@@ -248,25 +252,25 @@ export default function LiveBattlePanel({
   return (
     <>
     {isHost && (isPending || isLive) ? (
-      <View style={styles.actionFooter}>
+      <View style={[styles.actionFooter, { marginBottom: screenHeight * 0.008, marginRight: screenWidth * 0.01 }]}>
         <TouchableOpacity
           disabled={!!busyId}
-          style={[styles.headerAction, isLive && styles.endRoundButton]}
+          style={[styles.headerAction, { paddingHorizontal: screenWidth * 0.03, paddingVertical: screenHeight * 0.009, borderRadius: screenWidth * 0.025, minHeight: screenWidth * 0.12 }, isLive && styles.endRoundButton]}
           onPress={isPending ? cancelBattle : confirmEndBattle}
           activeOpacity={0.85}
         >
-          <Text style={styles.headerActionText}>
+          <Text style={[styles.headerActionText, { fontSize: compactScreen ? 13 : 16 }]}>
             {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
           </Text>
         </TouchableOpacity>
       </View>
     ) : null}
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, { height: panelHeight, minHeight: panelHeight, maxHeight: panelHeight, padding: screenWidth * 0.025, borderRadius: screenWidth * 0.035 }]}>
       <View style={styles.header}>
         <View style={styles.heading}>
           <Text style={styles.crown}>👑</Text>
           <View>
-            <Text style={styles.title}>تحدي الملوك PK</Text>
+            <Text style={[styles.title, { fontSize: compactScreen ? 13 : 16 }]}>تحدي الملوك PK</Text>
             <Text style={styles.subtitle}>YOYO LIVE · جولة بين مضيفين</Text>
           </View>
         </View>
@@ -360,7 +364,7 @@ export default function LiveBattlePanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, minHeight: 112, maxHeight: 170, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  wrap: { marginTop: 0, minHeight: 0, maxHeight: undefined, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
   header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
