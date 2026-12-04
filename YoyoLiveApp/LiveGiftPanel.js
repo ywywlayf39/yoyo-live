@@ -994,6 +994,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
               </View>
             ) : null}
+            </>
           </View>
         </View>
         {previewVisible && selectedGift ? (
