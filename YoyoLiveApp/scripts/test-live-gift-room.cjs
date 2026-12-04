@@ -22,6 +22,13 @@ assert.ok(panel.includes("status === 'SUBSCRIBED'"), 'Gift sending must wait for
 assert.ok(panel.includes('liveSoundToggle'), 'Hosts and viewers must have a live mute control');
 assert.ok(panel.includes("event: 'free_gift'"), 'Free visual gifts must be broadcast to everyone in the live room');
 assert.ok(panel.includes('const FREE_GIFTS = ['), 'The free gift tab must provide built-in visual effects');
+assert.ok(panel.includes('name: ' + "'فراشات سماوية'") && panel.includes('butterfly-flight'), 'Free gifts must use distinct butterfly effects');
+assert.ok(panel.includes('name: ' + "'أرنب لطيف'") && panel.includes('bunny-hop'), 'Free gifts must use distinct bunny effects');
+assert.ok(panel.includes('name: ' + "'قمر هادئ'") && panel.includes('moon-drift'), 'Free gifts must use distinct moon effects');
+assert.ok(panel.includes('name: ' + "'شهاب مضيء'") && panel.includes('meteor-trail'), 'Free gifts must use distinct meteor effects');
+assert.ok(panel.includes('name: ' + "'بالونات ملونة'") && panel.includes('balloon-rise'), 'Free gifts must use distinct balloon effects');
+assert.ok(panel.includes('name: ' + "'قطة مرحة'") && panel.includes('cute-cat-bounce'), 'Free gifts must use distinct cat effects');
+assert.ok(!panel.slice(panel.indexOf('const FREE_GIFTS = ['), panel.indexOf('const GIFT_ANIMATION_EFFECTS')).includes('heart-pulse'), 'Free gift set must not repeat the paid heart effect');
 assert.ok(panel.includes('coinCost: 0') && panel.includes('free: true'), 'Free gift effects must carry zero coin value');
 const freeGiftSender = panel.slice(panel.indexOf('const sendFreeGift = async () => {'), panel.indexOf('const sendGift = async () => {'));
 assert.ok(freeGiftSender.includes("type: 'broadcast'") && freeGiftSender.includes("event: 'free_gift'"), 'Free gifts must use realtime broadcast only');
