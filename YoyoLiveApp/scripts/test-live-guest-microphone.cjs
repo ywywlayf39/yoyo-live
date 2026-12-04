@@ -20,7 +20,7 @@ assert.match(token, /action === "pk_subscribe"/);
 assert.match(token, /canPublish: false,[\s\S]*canSubscribe: true,[\s\S]*canPublishData: false/);
 assert.match(token, /canPublish: isCall \|\| isHost \|\| liveSpeaker \|\|/);
 assert.match(token, /updateParticipant\(roomName, targetUserId/);
-assert.match(room, /<ScrollView[\\s\\S]*<LiveSpeakerPanel roomName=\\{roomName\\} userId=\\{userId\\} isHost=\\{isHost\\}/);
+assert.match(room, /<ScrollView[\s\S]*<LiveSpeakerPanel roomName=\{roomName\} userId=\{userId\} isHost=\{isHost\}/);
 assert.match(panel, /اطلب فتح المايك/);
 assert.match(panel, /موافقة/);
 assert.match(panel, /إغلاق المايك وإخراجه/);
