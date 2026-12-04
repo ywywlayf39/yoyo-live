@@ -44,12 +44,12 @@ const CATEGORIES = [
 ];
 
 const FREE_GIFTS = [
-  { id: 'free-heart', name: 'قلب', emoji: '💗', animationKey: 'heart-pulse' },
-  { id: 'free-rose', name: 'وردة', emoji: '🌹', animationKey: 'rose-bloom' },
-  { id: 'free-star', name: 'نجمة', emoji: '⭐', animationKey: 'star-sparkle' },
-  { id: 'free-clap', name: 'تصفيق', emoji: '👏', animationKey: 'clap-burst' },
-  { id: 'free-party', name: 'احتفال', emoji: '🎉', animationKey: 'clap-burst' },
-  { id: 'free-like', name: 'إعجاب', emoji: '👍', animationKey: 'star-sparkle' },
+  { id: 'free-butterfly', name: 'فراشات سماوية', emoji: '🦋', animationKey: 'butterfly-flight' },
+  { id: 'free-bunny', name: 'أرنب لطيف', emoji: '🐰', animationKey: 'bunny-hop' },
+  { id: 'free-moon', name: 'قمر هادئ', emoji: '🌙', animationKey: 'moon-drift' },
+  { id: 'free-meteor', name: 'شهاب مضيء', emoji: '☄️', animationKey: 'meteor-trail' },
+  { id: 'free-balloons', name: 'بالونات ملونة', emoji: '🎈', animationKey: 'balloon-rise' },
+  { id: 'free-kitty', name: 'قطة مرحة', emoji: '🐱', animationKey: 'cute-cat-bounce' },
 ];
 
 const GIFT_ANIMATION_EFFECTS = {
