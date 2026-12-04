@@ -10,7 +10,10 @@ const migration = fs.readFileSync(path.resolve(app, '../supabase/migrations/2026
 const grants = fs.readFileSync(path.resolve(app, '../supabase/migrations/20261204193000_secure_live_music_playlist_rpc_grants.sql'), 'utf8');
 
 assert.ok(library.includes("PLAYLIST_STORAGE_KEY = '@yoyo_live_music_playlist_v1'"), 'Playlist order must persist on device');
-assert.ok(library.includes('multipleFiles: true'), 'Import must support selecting multiple songs');
+assert.ok(library.includes("import * as DocumentPicker from 'expo-document-picker'"), 'Android music import must use Expo DocumentPicker');
+assert.ok(library.includes('copyToCacheDirectory: true'), 'Picked audio must be copied to app cache before file-system access');
+assert.ok(library.includes('multiple: true'), 'Import must support selecting multiple songs');
+assert.ok(!library.includes('File.pickFileAsync'), 'Avoid the built-in picker path that caused the Android return-to-home issue');
 assert.ok(library.includes('movePlaylistSong'), 'Host must be able to reorder songs');
 assert.ok(library.includes('sharePlaylistWithRoom'), 'Host must be able to start the saved playlist');
 assert.ok(library.includes("rpc('yoyo_live_music_queue_set'"), 'Playlist must be stored for the live room');
