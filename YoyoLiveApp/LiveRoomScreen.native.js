@@ -891,7 +891,7 @@ const styles = StyleSheet.create({
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
   hostControls: { position: 'relative', width: '100%', zIndex: 55, elevation: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', justifyContent: 'space-between', gap: 8, marginBottom: 8, padding: 8, backgroundColor: 'rgba(18,13,28,0.94)', borderRadius: 14, borderWidth: 1, borderColor: '#49345E' },
   standbyButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  micButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
   micIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
   micLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center' },
