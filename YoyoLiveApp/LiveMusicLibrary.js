@@ -7,6 +7,7 @@ import { useRoomContext } from '@livekit/react-native';
 import { supabase } from './supabase';
 
 const STORAGE_KEY = '@yoyo_live_music_library_v1';
+const PLAYLIST_STORAGE_KEY = '@yoyo_live_music_playlist_v1';
 const MUSIC_FOLDER = new Directory(Paths.document, 'yoyo-music-library');
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
@@ -17,6 +18,7 @@ function safeFileName(name) {
 export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مشاركة الأغنية مع جمهور البث' }) {
   const room = useRoomContext();
   const [songs, setSongs] = useState([]);
+  const [playlistIds, setPlaylistIds] = useState([]);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -52,6 +54,16 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     return () => { mounted = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(PLAYLIST_STORAGE_KEY).then((raw) => {
+      if (!active) return;
+      const saved = raw ? JSON.parse(raw) : [];
+      setPlaylistIds(Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []);
+    }).catch((error) => console.warn('YOYO music playlist load:', error?.message || error));
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => () => {
     try {
       playerRef.current?.pause();
@@ -61,6 +73,25 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     }
     playerRef.current = null;
   }, []);
+
+  const savePlaylist = useCallback(async (nextIds) => {
+    setPlaylistIds(nextIds);
+    await AsyncStorage.setItem(PLAYLIST_STORAGE_KEY, JSON.stringify(nextIds));
+  }, []);
+
+  const togglePlaylist = async (song) => {
+    const nextIds = playlistIds.includes(song.id) ? playlistIds.filter((id) => id !== song.id) : [...playlistIds, song.id];
+    await savePlaylist(nextIds);
+    setSelectedSongId(song.id);
+  };
+
+  const movePlaylistSong = async (songId, direction) => {
+    const index = playlistIds.indexOf(songId), target = index + direction;
+    if (index < 0 || target < 0 || target >= playlistIds.length) return;
+    const next = [...playlistIds];
+    [next[index], next[target]] = [next[target], next[index]];
+    await savePlaylist(next);
+  };
 
   const stopPlayback = async () => {
     try {
@@ -230,6 +261,45 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     }
   };
 
+  const playlistSongs = playlistIds.map((id) => songs.find((song) => song.id === id)).filter(Boolean);
+
+  const sharePlaylistWithRoom = async () => {
+    if (!roomName || !userId || sharingSongId || !playlistSongs.length) return;
+    setSharingSongId('playlist');
+    const uploadedPaths = [];
+    try {
+      const tracks = [];
+      for (let index = 0; index < playlistSongs.length; index += 1) {
+        const song = playlistSongs[index], file = new File(song.uri);
+        if (!file.exists) throw new Error('playlist_file_missing:' + song.name);
+        if (file.size > 20 * 1024 * 1024) throw new Error('playlist_file_too_large:' + song.name);
+        const extension = String(song.name || file.name || '').split('?')[0].split('.').pop().toLowerCase();
+        const declaredMime = String(song.mimeType || file.mimeType || file.type || '').toLowerCase().split(';')[0].trim();
+        const mimeByExtension = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus', flac: 'audio/flac' };
+        const contentType = Object.values(mimeByExtension).includes(declaredMime) ? declaredMime : mimeByExtension[extension];
+        if (!contentType) throw new Error('playlist_unsupported_format:' + song.name);
+        const storagePath = userId + '/' + Date.now() + '-' + index + '-' + safeFileName(song.name);
+        const { error: uploadError } = await supabase.storage.from('live-music').upload(storagePath, file, { contentType, cacheControl: '3600', upsert: false });
+        if (uploadError) throw uploadError;
+        uploadedPaths.push(storagePath);
+        tracks.push({ storage_path: storagePath, track_name: song.name.slice(0, 140) });
+      }
+      const { error: queueError } = await supabase.rpc('yoyo_live_music_queue_set', { p_room_name: roomName, p_tracks: tracks });
+      if (queueError) throw queueError;
+      const { data: currentMusic, error: stateError } = await supabase.from('live_room_music').select('room_name,host_id,storage_path,track_name,status,started_at,position_seconds,updated_at').eq('room_name', roomName).maybeSingle();
+      if (stateError || !currentMusic) throw stateError || new Error('playlist_state_missing');
+      const { data: signed } = await supabase.storage.from('live-music').createSignedUrl(currentMusic.storage_path, 7200);
+      if (room && room.localParticipant) {
+        await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: 'yoyo_music_state', roomName, music: { ...currentMusic, signed_url: signed && signed.signedUrl || null } })), { reliable: true, topic: 'yoyo-live-music' });
+      }
+      Alert.alert('قائمة التشغيل بدأت 🎵', 'تم تجهيز ' + tracks.length + ' أغنية. ستنتقل الموسيقى تلقائيًا للأغنية التالية عند انتهائها.');
+    } catch (error) {
+      if (uploadedPaths.length) await supabase.storage.from('live-music').remove(uploadedPaths);
+      console.warn('YOYO shared playlist:', error && (error.message || error));
+      Alert.alert('تعذر تشغيل قائمة الأغاني', 'تأكد من اتصال الإنترنت وأن كل ملف صوتي أقل من 20 ميجابايت وبصيغة مدعومة.');
+    } finally { setSharingSongId(null); }
+  };
+
   const filteredSongs = songs.filter((song) => song.name.toLowerCase().includes(searchText.trim().toLowerCase()));
 
   const removeSong = (song) => {
@@ -285,8 +355,8 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
                     <Text numberOfLines={1} style={styles.songName}>{song.name}</Text>
                     <Text style={styles.songSize}>{song.size ? `${(song.size / (1024 * 1024)).toFixed(1)} ميجابايت` : 'ملف صوتي'}</Text>
                   </View>
-                  <TouchableOpacity onPress={() => setSelectedSongId(song.id)} style={styles.chooseButton}>
-                    <Text style={styles.chooseText}>{selectedSongId === song.id ? 'تم الاختيار' : 'اختيار'}</Text>
+                  <TouchableOpacity onPress={() => { setSelectedSongId(song.id); togglePlaylist(song); }} style={[styles.chooseButton, playlistIds.includes(song.id) && styles.queuedButton]}>
+                    <Text style={styles.chooseText}>{playlistIds.includes(song.id) ? '✓ بالقائمة' : '+ للقائمة'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => togglePlayback(song)} style={styles.playButton}>
                     <Text style={styles.playText}>{playingSongId === song.id ? 'إيقاف مؤقت' : '▶ تشغيل'}</Text>
@@ -299,6 +369,22 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
               {selectedSongId ? (
                 <Text style={styles.selectedLabel}>الأغنية المحددة: {songs.find((song) => song.id === selectedSongId)?.name || ''}</Text>
               ) : null}
+              <View style={styles.playlistPanel}>
+                <Text style={styles.playlistTitle}>قائمة التشغيل المحفوظة ({playlistSongs.length})</Text>
+                {playlistSongs.length ? playlistSongs.map((song, index) => (
+                  <View key={song.id} style={styles.playlistRow}>
+                    <Text numberOfLines={1} style={styles.playlistSong}>{index + 1}. {song.name}</Text>
+                    <TouchableOpacity onPress={() => movePlaylistSong(song.id, -1)} style={styles.queueMove}><Text style={styles.queueMoveText}>↑</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => movePlaylistSong(song.id, 1)} style={styles.queueMove}><Text style={styles.queueMoveText}>↓</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => togglePlaylist(song)} style={styles.queueRemove}><Text style={styles.queueRemoveText}>حذف</Text></TouchableOpacity>
+                  </View>
+                )) : <Text style={styles.empty}>اضغط «+ للقائمة» بجوار الأغاني لإضافتها بالترتيب الذي تريده.</Text>}
+                {!!roomName && !!userId && playlistSongs.length ? (
+                  <TouchableOpacity onPress={sharePlaylistWithRoom} disabled={!!sharingSongId} style={[styles.playlistStartButton, !!sharingSongId && { opacity: 0.6 }]}>
+                    <Text style={styles.shareText}>{sharingSongId === 'playlist' ? 'جارٍ تجهيز القائمة...' : '▶ تشغيل القائمة مع الجمهور (' + playlistSongs.length + ')'}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
               {!!roomName && !!userId && selectedSongId && songs.some((song) => song.id === selectedSongId) ? (
                 <TouchableOpacity
                   onPress={() => shareSongWithRoom(songs.find((song) => song.id === selectedSongId))}
@@ -336,6 +422,16 @@ const styles = StyleSheet.create({
   addButtonText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
   searchInput: { minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: '#594565', color: '#FFFFFF', paddingHorizontal: 12, marginBottom: 8, textAlign: 'left', backgroundColor: '#241B2D' },
   selectedSongRow: { backgroundColor: '#30233A', borderRadius: 8, paddingHorizontal: 4 },
+  queuedButton: { backgroundColor: '#245A48' },
+  playlistPanel: { marginTop: 12, padding: 10, borderRadius: 11, backgroundColor: '#241B2D', borderWidth: 1, borderColor: '#594565' },
+  playlistTitle: { color: '#F5C451', fontSize: 13, fontWeight: 'bold', textAlign: 'left', marginBottom: 6 },
+  playlistRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: '#3A2B45', paddingVertical: 5, gap: 5 },
+  playlistSong: { flex: 1, color: '#FFFFFF', fontSize: 11, textAlign: 'left' },
+  queueMove: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#3E527B', alignItems: 'center', justifyContent: 'center' },
+  queueMoveText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  queueRemove: { paddingHorizontal: 7, paddingVertical: 6 },
+  queueRemoveText: { color: '#FF9EAD', fontSize: 10, fontWeight: 'bold' },
+  playlistStartButton: { minHeight: 44, borderRadius: 10, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', alignItems: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 8 },
   chooseButton: { paddingHorizontal: 9, paddingVertical: 7, backgroundColor: '#3F704E', borderRadius: 8 },
   chooseText: { color: '#FFFFFF', fontSize: 11, fontWeight: 'bold' },
   playButton: { paddingHorizontal: 9, paddingVertical: 7, backgroundColor: '#3E527B', borderRadius: 8, marginLeft: 6 },
