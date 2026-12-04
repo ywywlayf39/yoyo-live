@@ -143,7 +143,7 @@ assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && roo
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
 assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
-assert.ok(room.includes('bottom: 126, zIndex: 110'), 'Live tools/menu button must sit below the PK card');
+assert.ok(room.includes('left: 14, right: undefined, top: 104, bottom: undefined, zIndex: 110'), 'Live tools/menu button must remain at the left-side position below the room header');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');
