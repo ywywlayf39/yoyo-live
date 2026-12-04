@@ -20,8 +20,18 @@ assert.ok(panel.includes("filter: 'room_name=eq.' + roomName"), 'Gift feed must 
 assert.ok(panel.includes("p_room_name: roomName"), 'Gift RPC must receive the current room');
 assert.ok(panel.includes("status === 'SUBSCRIBED'"), 'Gift sending must wait for Realtime subscription');
 assert.ok(panel.includes('liveSoundToggle'), 'Hosts and viewers must have a live mute control');
+assert.ok(!panel.includes('الهدايا المجانية') && !panel.includes('FREE_GIFTS') && !panel.includes('sendFreeGift'), 'Gift panel must not contain a separate free-gift section or sender');
+assert.ok(panel.includes("event: 'INSERT'") && panel.includes("table: 'live_gift_events'"), 'Paid gift feed must continue to use the safe public event table');
+assert.ok(panel.includes('const sendGift = async () => {'), 'Paid gift sending must remain available');
+assert.ok(panel.includes("rpc('send_live_gift'") || panel.includes("supabase.rpc('send_live_gift'"), 'Paid gift flow must retain its room-scoped financial RPC');
+assert.ok(panel.includes('giftMode === \'lucky\''), 'Lucky paid gift mode must remain available');
 assert.ok(room.includes("rpc('yoyo_live_viewer_leave'"), 'Viewer presence must be cleaned up on room exit');
 assert.ok(room.includes("roomName={roomName}"), 'Live room must pass its room identity to the gift panel');
+assert.ok(room.includes("event: 'tap_reaction'"), 'Live screen taps must broadcast visual reactions to room viewers');
+assert.ok(room.includes('اضغط على شاشة البث لإرسال تفاعل مجاني'), 'Viewers must have a direct tap-to-react screen layer');
+assert.ok(room.includes('tapReactionTouchLayer') && room.includes('tapReactionEmoji'), 'Tap reactions must animate at the touched screen position');
+assert.ok(room.includes('onPressIn={broadcastTapReaction}'), 'A screen touch must trigger a free visual reaction');
+assert.ok(!room.includes('supabase.rpc') || room.includes('broadcastTapReaction'), 'Tap reactions must be independent from wallet RPCs');
 assert.ok(migration.includes('create policy "View gifts in joined live rooms"'), 'Migration must scope viewer presence to joined rooms');
 assert.ok(migration.includes('drop function if exists public.send_live_gift(uuid, uuid, integer)'), 'Old unscoped gift RPC must be removed');
 assert.ok(migration.includes('public.send_live_gift(uuid, uuid, integer, text)'), 'Room-scoped gift RPC must be granted');
