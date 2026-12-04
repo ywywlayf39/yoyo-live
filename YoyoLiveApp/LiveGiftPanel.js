@@ -103,10 +103,10 @@ function effectFor(gift) {
   return GIFT_ANIMATION_EFFECTS[gift.animation_key] || null;
 }
 
-export default function LiveGiftPanel({
+export default function LiveGiftPanel({ userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const compactScreen = screenWidth < 360;
-  const controlSize = screenWidth * 0.12; userId, receiverId, isHost = false, roomName, voiceRoomId, onOpenPackages, profileMode = false, openGiftSignal = 0 }) {
+  const controlSize = screenWidth * 0.12;
   const [visible, setVisible] = useState(false);
   const [voiceGiftRailOpen, setVoiceGiftRailOpen] = useState(false);
   const [gifts, setGifts] = useState([]);
