@@ -6,6 +6,7 @@ const root = __dirname + '/..';
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261204190000_add_live_music_playlist_queue.sql'), 'utf8');
 
 assert.ok(library.includes("upload(storagePath, file, {"), 'Expo File Blob must be uploaded directly without a full JS memory copy');
 assert.ok(!library.includes('await file.bytes()'), 'Live audio upload must not buffer the entire file in JS memory');
@@ -18,6 +19,10 @@ assert.ok(library.includes('multipleFiles: true'), 'Host must import multiple au
 assert.ok(library.includes('movePlaylistSong'), 'Host must be able to reorder playlist tracks');
 assert.ok(sync.includes("rpc('yoyo_live_music_queue_next'"), 'Host must automatically advance to the next shared track');
 assert.ok(room.includes("rpc('yoyo_live_music_queue_clear'"), 'Ending a live must clear uploaded playlist files');
+assert.ok(migration.includes('enable row level security'), 'Playlist queue storage must have RLS enabled');
+assert.ok(migration.includes('host_only_live_room_required'), 'Only the active host may create or advance a playlist');
+assert.ok(migration.includes('music_queue_size_out_of_range'), 'Server must enforce the playlist size limit');
+assert.ok(migration.includes('revoke all on function public.yoyo_live_music_queue_next(text) from public'), 'Playlist advancement RPC must not be executable by public/anon');
 assert.ok(sync.includes("createSignedUrl(sharedMusic.storage_path, 7200)"), 'Viewers must receive time-limited signed URLs');
 assert.ok(sync.includes('createAudioPlayer(signedUrl'), 'Viewers must play the shared audio source locally');
 assert.ok(sync.includes("RoomEvent.DataReceived"), 'Viewers must receive immediate music state over LiveKit');
