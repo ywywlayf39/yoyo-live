@@ -960,7 +960,7 @@ const styles = StyleSheet.create({
   tapReactionEmoji: { fontSize: 42, textShadowColor: '#FF70C8', textShadowRadius: 14, includeFontPadding: false },
   tapReactionSparkle: { position: 'absolute', right: 0, top: 0, fontSize: 17 },
 
-  roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roomHeader: { position: 'absolute', top: 18, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
   headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
   headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
