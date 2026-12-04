@@ -289,9 +289,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     <View style={styles.room}>
       {!cleanView ? <View style={styles.roomHeader}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="رجوع" style={styles.backButton} onPress={() => onLeave?.()} activeOpacity={0.85}>
-            <Text style={styles.backButtonText}>‹</Text>
-          </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
           {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
@@ -417,6 +414,15 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
       >
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="مغادرة البث"
+          style={styles.leaveButton}
+          onPress={() => onLeave?.()}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.leaveButtonText}>مغادرة البث</Text>
+        </TouchableOpacity>
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
         
 
@@ -475,7 +481,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
-      {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
+      {/* The leave action is inside the tools menu; keep the PK/tools toggle as the only side arrow. */}
 
 
       {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
@@ -872,8 +878,6 @@ const styles = StyleSheet.create({
   headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
   headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   headerViewerCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
   hostName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
   liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
