@@ -61,8 +61,8 @@ assert.ok(room.includes("yoyo_live_viewer_heartbeat") && room.includes("setViewe
   'Live header must show audience count returned by the shared viewer heartbeat');
 assert.ok(room.includes("live-room-likes-") && room.includes("accessibilityLabel=\"إعجاب بالبث\""),
   'Live viewers must be able to send visible realtime likes');
-assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
-  'Viewers must be able to hide live controls for a clean full-screen view');
+assert.ok(room.includes("menuHideButton") && room.includes("setCleanView(true)") && room.includes("if (cleanView) { setCleanView(false); setToolsVisible(true); return; }"),
+  'The arrow menu must hide the interface and the same arrow must restore it');
 assert.ok(room.includes("المذيع:") && room.includes("مدة البث"),
   'Live header must clearly label the host and center the broadcast duration');
 assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
@@ -79,8 +79,8 @@ assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButto
   'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
-assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 12'),
-  'The host microphone control must be larger with a centered icon and separated controls');
+assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 8') && room.includes("flexWrap: 'wrap'"),
+  'The host microphone control must be larger with a centered icon in the separated responsive menu grid');
 assert.ok(chat.includes("bottom: 26") && chat.includes("marginBottom: 14"),
   'Live chat composer must keep a 16px lower breathing margin above Android navigation');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
@@ -93,8 +93,8 @@ assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gi
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
 assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 88') && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
-assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
+assert.ok(battleStage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && battleStage.includes('objectFit="cover"'), 'PK split camera feeds must fill both responsive panes while normal live video preserves the full frame');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
-assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');
+assert.ok(room.includes("hostControls: { position: 'relative'") && room.includes("flexWrap: 'wrap'") && room.includes('hiddenToolsScroll') && room.includes('LiveSpeakerPanel') && room.includes('inMenu'), 'All live controls and mic requests must stay inside the collapsible scrollable arrow menu');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
-assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
+assert.ok(gift.includes('screenHeight * 0.347') && gift.includes('screenWidth * 0.025') && gift.includes('minHeight: 42'), 'Gift actions must use screen-relative placement with clear spacing');

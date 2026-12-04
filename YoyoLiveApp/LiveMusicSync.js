@@ -5,7 +5,7 @@ import { RoomEvent } from 'livekit-client';
 import { useRoomContext } from '@livekit/react-native';
 import { supabase } from './supabase';
 
-export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel = 'جمهور البث' }) {
+export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel = 'جمهور البث', visible = true }) {
   const room = useRoomContext();
   const [sharedMusic, setSharedMusic] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -209,8 +209,8 @@ export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel 
     }
   };
 
-  if (!sharedMusic || sharedMusic.status === 'stopped') {
-    return musicError && isHost ? <Text style={styles.error}>{musicError}</Text> : null;
+  if (!sharedMusic || sharedMusic.status === 'stopped' || !visible) {
+    return musicError && isHost && visible ? <Text style={styles.error}>{musicError}</Text> : null;
   }
 
   return (

@@ -5,6 +5,8 @@ const path = require('node:path');
 const root = __dirname + '/..';
 const panel = fs.readFileSync(path.join(root, 'LiveBattlePanel.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const gifts = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
+const speakers = fs.readFileSync(path.join(root, 'LiveSpeakerPanel.js'), 'utf8');
 const migration = fs.readFileSync(path.join(root, '../supabase/migrations/20261122100000_create_yoyo_battles_mvp.sql'), 'utf8');
 const hardening = fs.readFileSync(path.join(root, '../supabase/migrations/20261122101000_harden_yoyo_battle_state_transitions.sql'), 'utf8');
 const stage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
@@ -58,7 +60,7 @@ assert.ok(stage.includes('opponentVideo') && stage.includes('trackRef={opponentV
 assert.ok(stage.includes("table: 'yoyo_battles'") && stage.includes("supabase.channel('yoyo-pk-stage-' + roomName)"), 'PK stage must subscribe to yoyo_battles Realtime updates');
 assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; Realtime is the update source');
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
-assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
+assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'PK video feeds must fill both responsive split panes');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
 assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'Both PK split feeds must fill their panes without a large black letterbox');
 assert.ok(stage.includes('score_a,score_b') && stage.includes('scoreBadge') && stage.includes('scoreValue'), 'PK video panes must show both live scores from yoyo_battles');
@@ -114,11 +116,16 @@ assert.ok(stage.includes('onBattleActiveChange?.(isBattleActive)'), 'PK stage mu
 assert.ok(stage.includes("backgroundColor: 'transparent'") && stage.includes('elevation: 1'), 'Native video surface must be stacked above a transparent stage background');
 assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.includes('localParticipant.setMicrophoneEnabled(true)'), 'Starting PK must auto-unmute each host device without changing viewer microphones');
 assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
-assert.ok(stage.includes('objectFit="contain"'), 'Both PK video panes must preserve the full camera frame in the split layout');
+assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'PK split panes must fill their available area');
+
+assert.ok(panel.includes('useWindowDimensions') && panel.includes('Math.min(screenHeight * 0.26, 190)') && panel.includes('screenWidth < 360'), 'PK card must grow inside the responsive tools menu');
+assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.52') && room.includes('screenWidth * 0.12') && room.includes('hiddenToolsScroll'), 'The single arrow and hidden tools menu must scale to screen dimensions');
+assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
+assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
 
 console.log('YOYO BATTLE static checks passed.');
 
-assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
+assert.ok(!panel.includes('Date.now() - 45000') && panel.includes(".neq('host_id', userId)"), 'Opponent discovery must not rely on device-clock heartbeat calculations');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
@@ -130,8 +137,8 @@ assert.ok(scheduled.includes("set status = 'scheduled'"), 'Accepting PK must sch
 assert.ok(scheduled.includes("set status = 'active'") && scheduled.includes("b.starts_at <= now()"), 'Database refresh must activate PK only when server time reaches starts_at');
 assert.ok(scheduled.includes("status = 'interrupted'") && scheduled.includes("last_heartbeat_at > now() - interval '45 seconds'"), 'Scheduled PK must be interrupted if either host is no longer live at start');
 assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host must be able to cancel an invite or scheduled countdown');
-assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
-assert.ok(panel.includes('maxHeight: 170') && panel.includes('minHeight: 112'), 'PK card must stay within the 170px height limit');
+assert.ok(panel.includes("!battle && isHost ? (") && !panel.includes("broadcastSeconds >= 10"), 'PK invite action must be available to both hosts without waiting for the local timer');
+
 assert.ok(panel.includes('styles.headerAction') && panel.includes('إلغاء التحدي'), 'Pending PK cancel action must be in the single header only');
 assert.ok(!stage.includes('scoreBar') && !stage.includes('resultOverlay') && !stage.includes('scheduledOverlay'), 'PK stage must render video only, with no score, countdown, or result cards');
 assert.ok(panel.includes("battle.status === 'scheduled'") && panel.includes('يبدأ بعد ') && panel.includes('05:00'), 'The panel must show the single pending/scheduled PK card and fixed five-minute round');
@@ -142,8 +149,10 @@ assert.ok(room.includes("select('started_at,created_at')") && !room.includes('se
 assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
-assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
-assert.ok(room.includes('bottom: 126, zIndex: 110'), 'Live tools/menu button must sit below the PK card');
+assert.ok(room.includes("visible={pkPanelVisible && toolsVisible && !cleanView}") && !room.includes('pkPanelOverlay'), 'PK card must only appear inside the arrow menu, never as a floating overlay on comments');
+assert.ok(room.includes("overlayPanelsScroll: { position: 'absolute', top: 118") && room.includes('bottom: 150') && room.includes('hiddenToolsScroll'), 'The tools and PK card must stay in a scrollable area clear of the live chat');
+assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
+assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');
@@ -161,5 +170,9 @@ assert.ok(!/wallets|wallet_transactions|gift_transfers|purchased_coins/i.test(sc
 console.log('YOYO PK scheduled-start and black-screen regression checks passed.');
 
 assert.ok(synchronizedStartMigration.includes('add column if not exists started_at') && synchronizedStartMigration.includes('new.started_at := coalesce(new.started_at, now())') && synchronizedStartMigration.includes("new.ends_at := new.started_at + interval '5 minutes'"), 'PK start timestamp and five-minute end must be stamped by the database');
-assert.ok(panel.includes('actionFooter') && panel.indexOf('actionFooter') < panel.indexOf('<View style={styles.wrap}>'), 'End/cancel action must sit above the PK card without covering its title');
+
+assert.ok(panel.includes('actionFooter') && panel.includes('screenWidth * 0.03') && panel.includes('screenHeight * 0.009') && panel.includes('!panelVisible) return null'), 'PK end button scales and the card stays hidden until opened from the menu');
 assert.ok(panel.includes('backgroundColor: \'rgba(8,6,14,0.72)\'') && panel.includes('fontVariant: [\'tabular-nums\']'), 'PK scores must be rendered as readable numeric badges');
+
+assert.ok(panel.includes("!battle && isHost ? (") && !panel.includes('broadcastSeconds'), 'Every live host can send PK even before the local broadcast timer syncs');
+assert.ok(panel.includes(".neq('host_id', userId)") && !panel.includes('Date.now() - 45000'), 'Opponent discovery must not depend on the phone clock; the server validates heartbeat freshness');

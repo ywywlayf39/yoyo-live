@@ -1,12 +1,14 @@
 name: Build YOYO LIVE Android release APK
 # Rebuild the native app after live-room UI, video framing, control-layout, PK regression tests, result overlay, and scoreboard spacing changes.
 # Rebuild after the fixed/lucky live gift mode integration, single-card PK ownership, and receive-only opponent media changes.
+# Rebuild for the single-arrow mobile controls menu and bidirectional PK invite fixes.
 
 on:
   pull_request:
     branches:
       - feature/live-guest-microphone-dec-2026
       - feature/pk-media-subscription-fix-dec-2026
+      - fix/pk-black-screen-countdown-layout-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
@@ -34,6 +36,7 @@ on:
       - feature/live-guest-microphone-dec-2026
       - feature/pk-viewer-dual-room-split-dec-2026
       - fix/pk-black-screen-countdown-layout-dec-2026
+      - fix/pk-responsive-layout-small-phones-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"

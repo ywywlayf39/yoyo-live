@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
   AudioSession,
@@ -43,6 +44,9 @@ function formatBroadcastDuration(totalSeconds) {
 }
 
 function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 360;
+  const controlSize = screenWidth * 0.12;
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
@@ -343,60 +347,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {!cleanView && isHost && !isCall && toolsVisible ? (
-        <View style={styles.hostControls}>
-          <TouchableOpacity
-            style={[styles.standbyButton, showStandby && styles.standbyButtonActive]}
-            onPress={async () => {
-              const next = !showStandby;
-              const { error: standbyError } = await supabase.rpc('yoyo_set_live_standby', {
-                p_room_name: roomName, p_enabled: next,
-              });
-              if (standbyError) {
-                Alert.alert('تعذر تغيير وضع البث', standbyError.message || 'حاول مرة أخرى.');
-                return;
-              }
-              onStandbyChange?.(next);
-            }}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.standbyButtonText}>{showStandby ? '▶ الكاميرا' : '⏸ انتظار'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            disabled={micBusy}
-            style={[styles.micButton, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]}
-            onPress={async () => {
-              if (micBusy) return;
-              setMicBusy(true);
-              try {
-                await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled);
-              } catch (micError) {
-                Alert.alert('تعذر تغيير الميكروفون', micError?.message || 'تأكد من صلاحية الميكروفون ثم حاول مرة أخرى.');
-              } finally {
-                setMicBusy(false);
-              }
-            }}
-            activeOpacity={0.85}
-          >
-            <View style={styles.micButtonContent}><Text style={styles.micIcon}>{micBusy ? '…' : isMicrophoneEnabled ? '🎙️' : '🔇'}</Text><Text style={styles.micLabel}>{micBusy ? 'انتظر' : isMicrophoneEnabled ? 'الميكروفون مفتوح' : 'الميكروفون مكتوم'}</Text></View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.filterMenuButton}
-            onPress={() => { setToolsVisible(false); setFiltersVisible(true); }}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.standbyButtonText}>✨ الفلاتر</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.pkToolsButton}
-            onPress={() => { setToolsVisible(false); setFiltersVisible(false); setPkPanelVisible(true); }}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.standbyButtonText}>👑 PK</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-
       <LiveBattleStage
         roomName={roomName}
         userId={userId}
@@ -410,76 +360,98 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         onBattleActiveChange={setPkActive}
       />
 
-      {!cleanView && toolsVisible ? (
       <ScrollView
-        style={styles.overlayPanelsScroll}
+        style={[styles.overlayPanelsScroll, (!toolsVisible || cleanView) && styles.hiddenToolsScroll]}
         contentContainerStyle={styles.overlayPanelsContent}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
       >
+        {!cleanView && toolsVisible && isHost && !isCall ? (
+          <View style={styles.hostControls}>
+            <TouchableOpacity style={[styles.standbyButton, showStandby && styles.standbyButtonActive]} onPress={async () => {
+              const next = !showStandby;
+              const { error: standbyError } = await supabase.rpc('yoyo_set_live_standby', { p_room_name: roomName, p_enabled: next });
+              if (standbyError) { Alert.alert('تعذر تغيير وضع البث', standbyError.message || 'حاول مرة أخرى.'); return; }
+              onStandbyChange?.(next);
+            }} activeOpacity={0.85}>
+              <Text style={styles.standbyButtonText}>{showStandby ? '▶ الكاميرا' : '⏸ انتظار'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity disabled={micBusy} style={[styles.micButton, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]} onPress={async () => {
+              if (micBusy) return;
+              setMicBusy(true);
+              try { await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled); }
+              catch (micError) { Alert.alert('تعذر تغيير الميكروفون', micError?.message || 'تأكد من صلاحية الميكروفون ثم حاول مرة أخرى.'); }
+              finally { setMicBusy(false); }
+            }} activeOpacity={0.85}>
+              <View style={styles.micButtonContent}><Text style={styles.micIcon}>{micBusy ? '…' : isMicrophoneEnabled ? '🎙️' : '🔇'}</Text><Text style={styles.micLabel}>{micBusy ? 'انتظر' : isMicrophoneEnabled ? 'الميكروفون مفتوح' : 'الميكروفون مكتوم'}</Text></View>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.filterMenuButton} onPress={() => { setPkPanelVisible(false); setFiltersVisible(true); }} activeOpacity={0.85}>
+              <Text style={styles.standbyButtonText}>✨ الفلاتر</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.pkToolsButton} onPress={() => { setFiltersVisible(false); setPkPanelVisible(true); }} activeOpacity={0.85}>
+              <Text style={styles.standbyButtonText}>👑 PK</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuHideButton} onPress={() => { setCleanView(true); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+              <Text style={styles.standbyButtonText}>إخفاء الواجهة</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+        {!cleanView && toolsVisible && !isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} inMenu /> : null}
+        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible && toolsVisible && !cleanView} onFinish={() => setPkPanelVisible(false)} /> : null}
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
-        
-
+        {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} visible={toolsVisible && !cleanView} /> : null}
+        {!cleanView && isHost && !isCall && toolsVisible && filtersVisible ? (
+          <View style={styles.filterPanel}>
+            <View style={styles.filterPanelHeader}>
+              <Text style={styles.filterPanelTitle}>اختار فلتر البث</Text>
+              <TouchableOpacity onPress={() => setFiltersVisible(false)} style={styles.filterPanelClose}>
+                <Text style={styles.filterPanelCloseText}>إغلاق ✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChoices}>
+              {[
+                { id: 'none', label: 'بدون', emoji: '🚫' },
+                { id: 'warm', label: 'دافئ', emoji: '🌅' },
+                { id: 'cool', label: 'بارد', emoji: '❄️' },
+                { id: 'mono', label: 'أبيض وأسود', emoji: '⚫' },
+                { id: 'vintage', label: 'كلاسيك', emoji: '📷' },
+                { id: 'vivid', label: 'ألوان زاهية', emoji: '🌈' },
+                { id: 'bright', label: 'إضاءة', emoji: '☀️' },
+              ].map((item) => (
+                <TouchableOpacity key={item.id} style={[styles.filterChoice, selectedVideoFilter === item.id && styles.filterChoiceActive]} onPress={() => setSelectedVideoFilter(item.id)} activeOpacity={0.8}>
+                  <Text style={styles.filterChoiceEmoji}>{item.emoji}</Text>
+                  <Text style={styles.filterChoiceLabel}>{item.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            <Text style={styles.filterHint}>الفلاتر تُطبّق على فيديو البث الذي يشاهده الجمهور.</Text>
+          </View>
+        ) : null}
         {!isCall && !isHost && userId ? (
           <TouchableOpacity style={styles.reportButton} onPress={reportLiveRoom} activeOpacity={0.85}>
             <Text style={styles.reportButtonText}>🚩 إبلاغ عن البث</Text>
           </TouchableOpacity>
         ) : null}
       </ScrollView>
-      ) : null}
 
-
-      <View pointerEvents="auto" style={styles.pkPanelOverlay}>
-        {!isCall && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} onFinish={() => setPkPanelVisible(false)} /> : null}
-      </View>
-
-      {!cleanView && isHost && !isCall && filtersVisible ? (
-        <View style={styles.filterPanel}>
-          <View style={styles.filterPanelHeader}>
-            <Text style={styles.filterPanelTitle}>اختار فلتر البث</Text>
-            <TouchableOpacity onPress={() => setFiltersVisible(false)} style={styles.filterPanelClose}>
-              <Text style={styles.filterPanelCloseText}>إغلاق ✕</Text>
-            </TouchableOpacity>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChoices}>
-            {[
-              { id: 'none', label: 'بدون', emoji: '🚫' },
-              { id: 'warm', label: 'دافئ', emoji: '🌅' },
-              { id: 'cool', label: 'بارد', emoji: '❄️' },
-              { id: 'mono', label: 'أبيض وأسود', emoji: '⚫' },
-              { id: 'vintage', label: 'كلاسيك', emoji: '📷' },
-              { id: 'vivid', label: 'ألوان زاهية', emoji: '🌈' },
-              { id: 'bright', label: 'إضاءة', emoji: '☀️' },
-            ].map((item) => (
-              <TouchableOpacity key={item.id} style={[styles.filterChoice, selectedVideoFilter === item.id && styles.filterChoiceActive]} onPress={() => setSelectedVideoFilter(item.id)} activeOpacity={0.8}>
-                <Text style={styles.filterChoiceEmoji}>{item.emoji}</Text>
-                <Text style={styles.filterChoiceLabel}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <Text style={styles.filterHint}>الفلاتر تُطبّق على فيديو البث الذي يشاهده الجمهور.</Text>
-        </View>
-      ) : null}
-
-      {!cleanView ? <TouchableOpacity
+      <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
-        style={styles.toolsToggle}
-        onPress={() => { setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
+        accessibilityLabel={toolsVisible ? 'إخفاء قائمة أدوات البث' : 'إظهار قائمة أدوات البث'}
+        style={[styles.toolsToggle, { top: screenHeight * 0.52, width: controlSize, height: controlSize, borderRadius: controlSize * 0.32 }]}
+        onPress={() => {
+          if (cleanView) { setCleanView(false); setToolsVisible(true); return; }
+          setToolsVisible((visible) => !visible);
+          setFiltersVisible(false);
+        }}
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
-      </TouchableOpacity> : null}
-
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
-        <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
       {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
 
 
-      {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
-      {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
+      
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
 
@@ -900,8 +872,9 @@ const styles = StyleSheet.create({
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
-  overlayPanelsScroll: { position: 'absolute', top: 236, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
-  filterPanel: { position: 'absolute', top: 236, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
+  overlayPanelsScroll: { position: 'absolute', top: 118, left: 10, right: 10, bottom: 150, zIndex: 90, elevation: 35 },
+  hiddenToolsScroll: { display: 'none' },
+  filterPanel: { position: 'relative', top: undefined, left: undefined, right: undefined, zIndex: 118, elevation: 36, marginTop: 8, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
   filterPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
   filterPanelTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'right' },
   filterPanelClose: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#34263F' },
@@ -912,22 +885,19 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
-  cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
-  cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
+  toolsToggle: { position: 'absolute', left: 10, right: undefined, bottom: undefined, zIndex: 320, elevation: 90, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.98)', alignItems: 'center', justifyContent: 'center' },
+  pkToolsButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  menuHideButton: { flexBasis: '100%', minHeight: 40, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: 174, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 0 },
-  standbyButton: { flex: 1, minHeight: 38, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButton: { flex: 1, minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  hostControls: { position: 'relative', width: '100%', zIndex: 55, elevation: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', justifyContent: 'space-between', gap: 8, marginBottom: 8, padding: 8, backgroundColor: 'rgba(18,13,28,0.94)', borderRadius: 14, borderWidth: 1, borderColor: '#49345E' },
+  standbyButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  micButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
   micIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
   micLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center' },
   micButtonMuted: { backgroundColor: '#733347', borderColor: '#C45C78' },
-  filterMenuButton: { flex: 0.72, minHeight: 38, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  filterMenuButton: { flexBasis: '47%', flexGrow: 1, minWidth: '46%', minHeight: 44, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   standbyButtonActive: { backgroundColor: '#245A48', borderColor: '#3E9B78' },
   standbyButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: 'bold' },
   standbyView: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20 },
