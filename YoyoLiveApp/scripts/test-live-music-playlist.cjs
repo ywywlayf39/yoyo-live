@@ -28,6 +28,6 @@ assert.ok(migration.includes('music_queue_size_out_of_range'), 'Server must cap 
 assert.ok(migration.includes('host_only_live_room_required'), 'Only active room host may set or advance queue');
 assert.ok(grants.includes('from public, anon'), 'Anonymous role must not execute playlist RPCs');
 
-assert.ok(fseIsNotNeeded = true, 'Android picker regression coverage is enabled');
+assert.ok(library.includes("type: ['audio/*']"), 'Picker must filter for audio files only');
 
 console.log('YOYO LIVE persistent music playlist checks passed.');
