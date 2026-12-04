@@ -787,7 +787,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             {!profileMode && (roomName || voiceRoomId) ? (
               <>
               <View style={styles.giftModeRow}>
- setSelectedGift(null); }}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => { setGiftMode('fixed'); setSelectedGift(null); }}
                   style={[styles.giftModeButton, giftMode === 'fixed' && styles.giftModeButtonActive]}
                 >
                   <Text style={styles.giftModeText}>🎁 الهدايا الثابتة</Text>
