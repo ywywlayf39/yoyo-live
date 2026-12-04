@@ -60,7 +60,7 @@ assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; 
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
 assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
-assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'Both PK split feeds must fill their panes without a large black letterbox');
+assert.ok(stage.includes('objectFit="contain"') && (stage.match(/objectFit="contain"/g) || []).length >= 2, 'Both PK split feeds must preserve the full camera image without cropping');
 assert.ok(stage.includes('score_a,score_b') && stage.includes('scoreBadge') && stage.includes('scoreValue'), 'PK video panes must show both live scores from yoyo_battles');
 assert.ok(stage.includes('setConnectionError(error?.message') && stage.includes('retryKey'), 'PK opponent pane must expose connection errors and retry the receiver');
 assert.ok(panel.includes("rpc('yoyo_battle_end'"), 'Hosts must be able to end an active PK round');
