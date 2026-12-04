@@ -5,6 +5,7 @@ import {
   Alert,
   Modal,
   Image,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -60,6 +61,10 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const giftEventRealtimeRef = useRef(new Map());
   const giftEventFetchedRef = useRef(new Set());
   const [quickGiftSignal, setQuickGiftSignal] = useState(0);
+  const [tapReactions, setTapReactions] = useState([]);
+  const tapReactionIdRef = useRef(0);
+  const tapReactionChannelRef = useRef(null);
+  const tapStageSizeRef = useRef({ width: 1, height: 1 });
   const likeChannelRef = useRef(null);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
@@ -127,6 +132,51 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       supabase.removeChannel(channel);
       giftEventRealtimeRef.current = new Map();
       giftEventFetchedRef.current = new Set();
+    };
+  }, [roomName, isCall, userId]);
+
+  const showTapReaction = (x, y, remoteId) => {
+    const id = remoteId || ++tapReactionIdRef.current;
+    const progress = new Animated.Value(0);
+    const reaction = { id, x: Math.max(0.04, Math.min(0.96, x)), y: Math.max(0.06, Math.min(0.94, y)), progress };
+    setTapReactions((items) => [...items.slice(-11), reaction]);
+    Animated.timing(progress, { toValue: 1, duration: 1050, useNativeDriver: true }).start(({ finished }) => {
+      if (finished) setTapReactions((items) => items.filter((item) => item.id !== id));
+    });
+  };
+
+  const broadcastTapReaction = async (event) => {
+    if (isCall || isHost || !roomName) return;
+    const { locationX = 0, locationY = 0 } = event.nativeEvent || {};
+    const { width, height } = tapStageSizeRef.current;
+    const x = Math.max(0, Math.min(1, locationX / Math.max(1, width)));
+    const y = Math.max(0, Math.min(1, locationY / Math.max(1, height)));
+    showTapReaction(x, y);
+    try {
+      await tapReactionChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'tap_reaction',
+        payload: { x, y, at: Date.now(), sender: userId || null },
+      });
+    } catch (tapError) {
+      console.warn('YOYO LIVE tap reaction broadcast failed:', tapError?.message || tapError);
+    }
+  };
+
+  useEffect(() => {
+    if (!roomName || isCall) return undefined;
+    const channel = supabase.channel('live-room-tap-reactions-' + roomName, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'tap_reaction' }, ({ payload }) => {
+        if (!payload || payload.sender === userId) return;
+        showTapReaction(Number(payload.x) || 0.5, Number(payload.y) || 0.5, ++tapReactionIdRef.current);
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') tapReactionChannelRef.current = channel;
+      });
+    return () => {
+      tapReactionChannelRef.current = null;
+      supabase.removeChannel(channel);
+      setTapReactions([]);
     };
   }, [roomName, isCall, userId]);
 
@@ -406,6 +456,37 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         videoTracks={videoTracks}
         onBattleActiveChange={setPkActive}
       />
+      {!isCall && !isHost ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="اضغط على شاشة البث لإرسال تفاعل مجاني"
+          onPressIn={broadcastTapReaction}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            tapStageSizeRef.current = { width, height };
+          }}
+          style={styles.tapReactionTouchLayer}
+        >
+          {tapReactions.map((reaction) => (
+            <Animated.View
+              key={reaction.id}
+              pointerEvents="none"
+              style={[
+                styles.tapReaction,
+                { left: `${reaction.x * 100}%`, top: `${reaction.y * 100}%`,
+                  opacity: reaction.progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0, 1, 0] }),
+                  transform: [
+                    { translateY: reaction.progress.interpolate({ inputRange: [0, 1], outputRange: [0, -82] }) },
+                    { scale: reaction.progress.interpolate({ inputRange: [0, 0.18, 0.55, 1], outputRange: [0.35, 1.18, 1, 0.78] }) },
+                  ] },
+              ]}
+            >
+              <Text style={styles.tapReactionEmoji}>💖</Text>
+              <Text style={styles.tapReactionSparkle}>✨</Text>
+            </Animated.View>
+          ))}
+        </Pressable>
+      ) : null}
 
       {!cleanView && toolsVisible ? (
       <ScrollView
@@ -874,6 +955,11 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
+  tapReactionTouchLayer: { ...StyleSheet.absoluteFillObject, zIndex: 8, elevation: 8, backgroundColor: 'transparent' },
+  tapReaction: { position: 'absolute', width: 56, height: 66, marginLeft: -28, marginTop: -30, alignItems: 'center', justifyContent: 'center' },
+  tapReactionEmoji: { fontSize: 42, textShadowColor: '#FF70C8', textShadowRadius: 14, includeFontPadding: false },
+  tapReactionSparkle: { position: 'absolute', right: 0, top: 0, fontSize: 17 },
+
   roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
   headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
