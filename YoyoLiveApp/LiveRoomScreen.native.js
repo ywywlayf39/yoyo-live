@@ -713,15 +713,16 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
             .eq('room_name', roomName)
             .maybeSingle();
           if (lookupError) throw lookupError;
+          const { data: queuedMusic, error: queueError } = await supabase.rpc('yoyo_live_music_queue_clear', { p_room_name: roomName });
+          if (queueError) throw queueError;
           const { error: stopError } = await supabase.rpc('yoyo_live_music_control', {
             p_room_name: roomName,
             p_action: 'stop',
           });
           if (stopError) throw stopError;
-          if (sharedMusic?.storage_path) {
-            const { error: removeError } = await supabase.storage
-              .from('live-music')
-              .remove([sharedMusic.storage_path]);
+          const paths = [...new Set([sharedMusic?.storage_path, ...(queuedMusic?.storage_paths || [])].filter(Boolean))];
+          if (paths.length) {
+            const { error: removeError } = await supabase.storage.from('live-music').remove(paths);
             if (removeError) throw removeError;
           }
         })(),
