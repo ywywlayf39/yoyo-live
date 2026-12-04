@@ -137,7 +137,7 @@ assert.ok(scheduled.includes("set status = 'scheduled'"), 'Accepting PK must sch
 assert.ok(scheduled.includes("set status = 'active'") && scheduled.includes("b.starts_at <= now()"), 'Database refresh must activate PK only when server time reaches starts_at');
 assert.ok(scheduled.includes("status = 'interrupted'") && scheduled.includes("last_heartbeat_at > now() - interval '45 seconds'"), 'Scheduled PK must be interrupted if either host is no longer live at start');
 assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host must be able to cancel an invite or scheduled countdown');
-assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
+assert.ok(panel.includes("!battle && isHost ? (") && !panel.includes("broadcastSeconds >= 10"), 'PK invite action must be available to both hosts without waiting for the local timer');
 
 assert.ok(panel.includes('styles.headerAction') && panel.includes('إلغاء التحدي'), 'Pending PK cancel action must be in the single header only');
 assert.ok(!stage.includes('scoreBar') && !stage.includes('resultOverlay') && !stage.includes('scheduledOverlay'), 'PK stage must render video only, with no score, countdown, or result cards');
