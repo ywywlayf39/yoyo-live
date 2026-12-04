@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
+import * as DocumentPicker from 'expo-document-picker';
 import { createAudioPlayer } from 'expo-audio';
 import { useRoomContext } from '@livekit/react-native';
 import { supabase } from './supabase';
@@ -134,35 +135,49 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
     if (busy) return;
     setBusy(true);
     try {
-      const result = await File.pickFileAsync({
-        multipleFiles: true,
-        mimeTypes: ['audio/*'],
+      // Use Expo's dedicated document picker. The cache copy is important on Android
+      // because cloud/media providers may return content:// URIs that are not readable
+      // by the app's file system until the picker has copied them into app cache.
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['audio/*'],
+        multiple: true,
+        copyToCacheDirectory: true,
       });
       if (result.canceled) return;
 
-      const pickedFiles = Array.isArray(result.result) ? result.result : [result.result];
+      const pickedFiles = Array.isArray(result.assets) ? result.assets : [];
+      if (!pickedFiles.length) {
+        Alert.alert('لم يتم اختيار أغاني', 'اختار ملف صوتي واحد على الأقل ثم حاول مرة أخرى.');
+        return;
+      }
       if (!MUSIC_FOLDER.exists) MUSIC_FOLDER.create({ idempotent: true, intermediates: true });
 
       const nextSongs = [...songs];
       let skipped = 0;
       for (let index = 0; index < pickedFiles.length; index += 1) {
-        const source = pickedFiles[index];
-        const name = source.name || `music-${Date.now()}-${index}.mp3`;
-        const size = Number(source.size || 0);
-        if (size > MAX_FILE_SIZE) {
+        const asset = pickedFiles[index];
+        const source = new File(asset.uri);
+        const name = asset.name || source.name || `music-${Date.now()}-${index}.mp3`;
+        const size = Number(asset.size || source.size || 0);
+        if (!source.exists || (size > 0 && size > MAX_FILE_SIZE)) {
           skipped += 1;
           continue;
         }
         const id = `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`;
         const destination = new File(MUSIC_FOLDER, `${id}-${safeFileName(name)}`);
         await source.copy(destination);
-        nextSongs.push({ id, name, uri: destination.uri, size, mimeType: source.mimeType || source.type || null, addedAt: Date.now() });
+        if (!destination.exists) {
+          skipped += 1;
+          continue;
+        }
+        nextSongs.push({ id, name, uri: destination.uri, size: Number(destination.size || size || 0), mimeType: asset.mimeType || source.mimeType || source.type || null, addedAt: Date.now() });
       }
       await saveSongs(nextSongs);
-      Alert.alert('مكتبتي الموسيقية', `تم حفظ ${pickedFiles.length - skipped} أغنية في مكتبة التطبيق.${skipped ? ` تم تخطي ${skipped} ملف لأن حجمه أكبر من 50 ميجابايت.` : ''}`);
+      const addedCount = nextSongs.length - songs.length;
+      Alert.alert('مكتبتي الموسيقية', `تم حفظ ${addedCount} أغنية في مكتبة التطبيق.${skipped ? ` تم تخطي ${skipped} ملف غير متاح أو أكبر من 50 ميجابايت.` : ''}`);
     } catch (error) {
       console.warn('YOYO LIVE music import:', error);
-      Alert.alert('تعذر إضافة الأغاني', 'لم نتمكن من قراءة الملفات المختارة. جرّب اختيار ملفات صوت MP3 أو M4A أو WAV.');
+      Alert.alert('تعذر إضافة الأغاني', error?.message ? 'حصلت مشكلة أثناء نسخ الملف إلى مكتبة التطبيق. جرّب ملف MP3 أو M4A من ذاكرة الهاتف.' : 'لم نتمكن من قراءة الملفات المختارة. جرّب اختيار ملفات صوت MP3 أو M4A أو WAV.');
     } finally {
       setBusy(false);
     }
