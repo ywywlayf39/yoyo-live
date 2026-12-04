@@ -179,10 +179,10 @@ export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel 
   const control = async (action) => {
     if (!isHost || busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc('yoyo_live_music_control', {
-      p_room_name: roomName,
-      p_action: action,
-    });
+    const queueRpc = action === 'next' ? 'yoyo_live_music_queue_next' : action === 'previous' ? 'yoyo_live_music_queue_previous' : null;
+    const { error } = queueRpc
+      ? await supabase.rpc(queueRpc, { p_room_name: roomName })
+      : await supabase.rpc('yoyo_live_music_control', { p_room_name: roomName, p_action: action });
     setBusy(false);
     if (error) {
       Alert.alert('تعذر التحكم في الموسيقى', 'حاول مرة أخرى.');
@@ -232,6 +232,16 @@ export default function LiveMusicSync({ roomName, userId, isHost, audienceLabel 
           <Text style={styles.controlText}>{muted ? '🔊 تشغيل الصوت' : '🔇 كتم عندي'}</Text>
         </TouchableOpacity>
       </View>
+      {isHost ? (
+        <View style={styles.controls}>
+          <TouchableOpacity disabled={busy} onPress={() => control('previous')} style={styles.controlButton}>
+            <Text style={styles.controlText}>⏮ السابق</Text>
+          </TouchableOpacity>
+          <TouchableOpacity disabled={busy} onPress={() => control('next')} style={styles.controlButton}>
+            <Text style={styles.controlText}>⏭ التالي</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {isHost ? (
         <View style={styles.controls}>
           {sharedMusic.status === 'playing' ? (
