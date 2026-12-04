@@ -43,6 +43,15 @@ const CATEGORIES = [
   { id: 'new', label: 'الجديد' },
 ];
 
+const FREE_GIFTS = [
+  { id: 'free-heart', name: 'قلب', emoji: '💗', animationKey: 'heart-pulse' },
+  { id: 'free-rose', name: 'وردة', emoji: '🌹', animationKey: 'rose-bloom' },
+  { id: 'free-star', name: 'نجمة', emoji: '⭐', animationKey: 'star-sparkle' },
+  { id: 'free-clap', name: 'تصفيق', emoji: '👏', animationKey: 'clap-burst' },
+  { id: 'free-party', name: 'احتفال', emoji: '🎉', animationKey: 'clap-burst' },
+  { id: 'free-like', name: 'إعجاب', emoji: '👍', animationKey: 'star-sparkle' },
+];
+
 const GIFT_ANIMATION_EFFECTS = {
   'heart-pulse': { particles: ["💗","💕","✨"], tint: '#F34E9B', duration: 5200, shake: false },
   'rose-bloom': { particles: ["🌹","🌸","✨"], tint: '#F08BAA', duration: 5200, shake: false },
@@ -120,6 +129,8 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [giftMode, setGiftMode] = useState('fixed');
+  const [selectedFreeGift, setSelectedFreeGift] = useState(FREE_GIFTS[0]);
+  const giftChannelRef = useRef(null);
   const [giftPanelTab, setGiftPanelTab] = useState('gifts');
   const [luckyInventoryRows, setLuckyInventoryRows] = useState([]);
   const [luckyRewardCatalog, setLuckyRewardCatalog] = useState([]);
@@ -255,6 +266,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     if (!userId || !roomName || profileMode || voiceRoomId) return undefined;
     let active = true;
     const channel = supabase.channel('yoyo-room-gifts-' + roomName)
+      .on('broadcast', { event: 'free_gift' }, ({ payload }) => {
+        if (!active || !payload?.id) return;
+        setGiftQueue((current) => [...current, {
+          ...payload,
+          coinCost: 0,
+          quantity: 1,
+          free: true,
+          soundKey: payload.soundKey || 'soft-chime',
+        }].slice(-12));
+      })
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'live_gift_events',
         filter: 'room_name=eq.' + roomName,
@@ -320,9 +341,11 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
       .subscribe((status) => {
         if (active) setGiftFeedReady(status === 'SUBSCRIBED');
       });
+    giftChannelRef.current = channel;
     return () => {
       active = false;
       setGiftFeedReady(false);
+      giftChannelRef.current = null;
       supabase.removeChannel(channel);
     };
   }, [userId, roomName, profileMode, voiceRoomId]);
@@ -450,6 +473,48 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     if (selectedCategory === 'new') return [...list].sort((a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id)));
     return [...list].sort((a, b) => Number(a.coin_cost) - Number(b.coin_cost));
   }, [gifts, selectedCategory, popularGiftCounts]);
+
+  const sendFreeGift = async () => {
+    if (!selectedFreeGift || !userId || !roomName || !giftChannelRef.current || sending) return;
+    if (!giftConnectionReady) {
+      Alert.alert('جارٍ الاتصال', 'انتظر لحظة حتى يكتمل الاتصال بغرفة الهدايا.');
+      return;
+    }
+    setSending(true);
+    try {
+      const [{ data: sender }, { data: recipient }] = await Promise.all([
+        supabase.from('member_public_profiles').select('display_name').eq('id', userId).maybeSingle(),
+        receiverId
+          ? supabase.from('member_public_profiles').select('display_name').eq('id', receiverId).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      const freeGiftEvent = {
+        id: 'free-' + String(userId) + '-' + String(Date.now()),
+        emoji: selectedFreeGift.emoji,
+        name: selectedFreeGift.name,
+        animationKey: selectedFreeGift.animationKey,
+        soundKey: 'soft-chime',
+        sender: sender?.display_name || 'أحد أعضاء YOYO',
+        recipient: recipient?.display_name || 'صاحب البث',
+        free: true,
+      };
+      const result = await giftChannelRef.current.send({
+        type: 'broadcast',
+        event: 'free_gift',
+        payload: freeGiftEvent,
+      });
+      if (result !== 'ok') throw new Error('لم يتم تأكيد إرسال الهدية. حاول مرة أخرى.');
+      // Broadcast channels do not echo to the sender, so show the same effect locally.
+      setGiftQueue((current) => [...current, { ...freeGiftEvent, coinCost: 0, quantity: 1 }].slice(-12));
+      setVisible(false);
+      setSendNotice('تم إرسال ' + selectedFreeGift.name + ' مجانًا ✨');
+      setTimeout(() => setSendNotice(''), 2200);
+    } catch (error) {
+      Alert.alert('تعذر إرسال الهدية المجانية', error?.message || 'حاول مرة أخرى.');
+    } finally {
+      setSending(false);
+    }
+  };
 
   const sendGift = async () => {
     if (!selectedGift || !receiverId || (!profileMode && !roomName && !voiceRoomId) || sending) return;
@@ -787,6 +852,14 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
               <View style={styles.giftModeRow}>
                 <TouchableOpacity
                   accessibilityRole="button"
+                  onPress={() => { setGiftMode('free'); setSelectedFreeGift(FREE_GIFTS[0]); setSelectedGift(null); }}
+                  style={[styles.giftModeButton, giftMode === 'free' && styles.giftModeButtonActive]}
+                >
+                  <Text style={styles.giftModeText}>✨ الهدايا المجانية</Text>
+                  <Text style={styles.giftModeHint}>تأثيرات بدون نقاط</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => { setGiftMode('fixed'); setSelectedGift(null); }}
                   style={[styles.giftModeButton, giftMode === 'fixed' && styles.giftModeButtonActive]}
                 >
@@ -802,9 +875,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                   <Text style={styles.giftModeHint}>محاولة وجائزة محتملة</Text>
                 </TouchableOpacity>
               </View>
-              <Text style={[styles.giftModeSectionTitle, giftMode === 'lucky' && styles.giftModeLuckyTitle]}>
+              {giftMode !== 'free' ? <Text style={[styles.giftModeSectionTitle, giftMode === 'lucky' && styles.giftModeLuckyTitle]}>
                 {giftMode === 'lucky' ? '🍀 قسم الهدايا المحظوظة' : '🎁 قسم الهدايا الثابتة'}
-              </Text>
+              </Text> : <Text style={styles.giftModeSectionTitle}>✨ اختار تأثيرًا مجانيًا يظهر لكل الموجودين في البث</Text>}
               </>
             ) : null}
             {!profileMode && (roomName || voiceRoomId) && giftMode === 'lucky' ? (
@@ -833,6 +906,18 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 ) : null}
               </>
             ) : null}
+            {giftMode === 'free' ? (
+              <View style={styles.freeGiftGrid}>
+                {FREE_GIFTS.map((gift) => (
+                  <TouchableOpacity key={gift.id} style={[styles.gift, styles.freeGiftCard, selectedFreeGift.id === gift.id && styles.giftSelected]} onPress={() => setSelectedFreeGift(gift)}>
+                    <Text style={styles.giftEmoji}>{gift.emoji}</Text>
+                    <Text style={styles.giftName}>{gift.name}</Text>
+                    <Text style={styles.freeGiftPrice}>مجاني</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+            <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
               {CATEGORIES.map((item) => (
                 <TouchableOpacity key={item.id}
@@ -870,7 +955,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </View>
               </ScrollView>
             )}
-            {!!selectedGift && (
+            {!!selectedGift && giftMode !== 'free' && (
               <View style={styles.footer}>
                 <View style={styles.selectedGiftPreview}>
                   <View style={styles.previewWrap}>
@@ -899,8 +984,16 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
               </View>
             )}
-              </>
+            </>
             )}
+            {giftMode === 'free' ? (
+              <View style={styles.freeGiftFooter}>
+                <Text style={styles.freeGiftNote}>هدية بصرية فقط • لا تخصم نقاطًا ولا تضيف أرباحًا</Text>
+                <TouchableOpacity style={[styles.sendButton, (!giftConnectionReady || sending) && { opacity: 0.6 }]} onPress={sendFreeGift} disabled={!giftConnectionReady || sending}>
+                  {sending ? <ActivityIndicator color="#fff" /> : <Text style={styles.sendText}>إرسال {selectedFreeGift.emoji} مجانًا</Text>}
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </View>
         </View>
         {previewVisible && selectedGift ? (
@@ -963,7 +1056,12 @@ const styles = StyleSheet.create({
   balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold', fontSize: 14 },
   balanceValue: { color: COLORS.gold, writingDirection: 'ltr', textAlign: 'left', fontVariant: ['tabular-nums'] },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
-  giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 8 },
+  giftModeRow: { flexDirection: 'row', gap: 7, justifyContent: 'center', marginBottom: 8 },
+  freeGiftGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, paddingVertical: 10 },
+  freeGiftCard: { width: '31%', minHeight: 105, borderColor: '#5B4382' },
+  freeGiftPrice: { color: '#A9DDB2', fontSize: 11, fontWeight: '900', marginTop: 3 },
+  freeGiftFooter: { paddingTop: 8, gap: 8 },
+  freeGiftNote: { color: '#A9DDB2', fontSize: 11, fontWeight: '800', textAlign: 'center' },
   giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   giftSectionTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: COLORS.card2, alignItems: 'center', borderWidth: 1, borderColor: '#45375B' },
   giftSectionTabActive: { backgroundColor: '#49305E', borderColor: COLORS.pink },
