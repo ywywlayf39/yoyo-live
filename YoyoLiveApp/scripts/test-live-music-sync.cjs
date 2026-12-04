@@ -22,7 +22,7 @@ assert.ok(room.includes("rpc('yoyo_live_music_queue_clear'"), 'Ending a live mus
 assert.ok(migration.includes('enable row level security'), 'Playlist queue storage must have RLS enabled');
 assert.ok(migration.includes('host_only_live_room_required'), 'Only the active host may create or advance a playlist');
 assert.ok(migration.includes('music_queue_size_out_of_range'), 'Server must enforce the playlist size limit');
-assert.ok(migration.includes('revoke all on function public.yoyo_live_music_queue_next(text) from public'), 'Playlist advancement RPC must not be executable by public/anon');
+assert.ok(migration.includes('revoke all on function public.yoyo_live_music_queue_next(text) from public, anon'), 'Playlist advancement RPC must not be executable by anon');
 assert.ok(sync.includes("createSignedUrl(sharedMusic.storage_path, 7200)"), 'Viewers must receive time-limited signed URLs');
 assert.ok(sync.includes('createAudioPlayer(signedUrl'), 'Viewers must play the shared audio source locally');
 assert.ok(sync.includes("RoomEvent.DataReceived"), 'Viewers must receive immediate music state over LiveKit');
