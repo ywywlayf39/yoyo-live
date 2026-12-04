@@ -171,7 +171,7 @@ export default function LiveSpeakerPanel({ roomName, userId, isHost, localPartic
 
   if (myStatus === 'approved') {
     return (
-      <View style={styles.viewerWrap}>
+      <View style={[styles.viewerWrap, { top: screenHeight * 0.31, left: screenWidth * 0.04, padding: screenWidth * 0.02, gap: screenWidth * 0.018 }]}>
         <Text style={styles.viewerStatus}>🎙️ أنت على المايك</Text>
         <TouchableOpacity disabled={!!busyUser} style={styles.viewerButton} onPress={toggleMic}>
           <Text style={styles.buttonText}>{busyUser ? '...' : micOn ? '🔇 كتم صوتي' : '🎙️ تشغيل صوتي'}</Text>
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   requestButton: { position: 'absolute', top: 0, bottom: undefined, left: 0, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 10 },
   pendingButton: { backgroundColor: '#554B32', borderColor: '#F5C451' },
   hostButton: { position: 'absolute', top: 0, right: 0, zIndex: 280, elevation: 80, backgroundColor: '#5936A0', borderWidth: 1, borderColor: '#B99AFF', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 9 },
-  viewerWrap: { position: 'absolute', top: 198, bottom: undefined, left: 14, zIndex: 280, elevation: 80, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,14,30,0.96)', borderRadius: 18, borderWidth: 1, borderColor: '#B99AFF', padding: 7 },
+  viewerWrap: { position: 'absolute', top: 0, bottom: undefined, left: 0, zIndex: 280, elevation: 80, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,14,30,0.96)', borderRadius: 18, borderWidth: 1, borderColor: '#B99AFF', padding: 7 },
   viewerStatus: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   viewerButton: { backgroundColor: '#245A48', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   leaveSeatButton: { backgroundColor: '#733347', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
