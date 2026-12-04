@@ -915,7 +915,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             </View>
           </View>
         ) : null}
-      </View> : null}
+      </View></View></View> : null}
     </>
   );
 }
