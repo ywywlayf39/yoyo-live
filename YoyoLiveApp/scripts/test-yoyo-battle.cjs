@@ -149,8 +149,8 @@ assert.ok(room.includes("select('started_at,created_at')") && !room.includes('se
 assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
-assert.ok(room.includes('188 - screenHeight * 0.02') && room.includes('zIndex: 45'), 'PK card offset must scale to 2 percent of screen height');
-assert.ok(room.includes('useWindowDimensions') && room.includes('screenHeight * 0.02') && room.includes('screenWidth * 0.12'), 'PK offset and room controls must scale to screen dimensions');
+assert.ok(room.includes("visible={pkPanelVisible && toolsVisible && !cleanView}") && !room.includes('pkPanelOverlay'), 'PK card must only appear inside the arrow menu, never as a floating overlay on comments');
+assert.ok(room.includes("overlayPanelsScroll: { position: 'absolute', top: 118") && room.includes('bottom: 150') && room.includes('hiddenToolsScroll'), 'The tools and PK card must stay in a scrollable area clear of the live chat');
 assert.ok(gifts.includes('screenHeight * 0.43') && gifts.includes('screenHeight * 0.347') && gifts.includes('screenWidth * 0.12'), 'Gift and audio controls must scale to screen dimensions');
 assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenWidth * 0.04'), 'Speaker controls must scale to screen dimensions');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
