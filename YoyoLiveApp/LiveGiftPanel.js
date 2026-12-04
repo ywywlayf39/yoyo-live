@@ -454,6 +454,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
   }, [gifts, selectedCategory, popularGiftCounts]);
 
 
+  const sendGift = async () => {
     if (!selectedGift || !receiverId || (!profileMode && !roomName && !voiceRoomId) || sending) return;
     if (!profileMode && !giftConnectionReady) {
       Alert.alert('جارٍ الاتصال', 'انتظر لحظة حتى يكتمل الاتصال بغرفة الهدايا.');
