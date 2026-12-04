@@ -85,12 +85,12 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <Text style={styles.title}>💬 تعليقات البث</Text>
         {canManageComments ? (
           <TouchableOpacity onPress={toggle} style={[styles.toggle, enabled ? styles.open : styles.closed]}>
             <Text style={styles.toggleText}>{enabled ? 'إغلاق التعليقات' : 'فتح التعليقات'}</Text>
           </TouchableOpacity>
         ) : <Text style={styles.state}>{enabled ? 'التعليقات مفتوحة' : 'التعليقات مغلقة'}</Text>}
+        <Text style={styles.title}>💬 تعليقات البث</Text>
       </View>
       <ScrollView ref={listRef} style={styles.list} nestedScrollEnabled showsVerticalScrollIndicator={false}>
         {messages.length ? messages.slice(-12).map((item) => (
@@ -118,10 +118,10 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, bottom: 26, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', marginBottom: 10, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 },
+  header: { alignSelf: 'flex-end', flexDirection: 'column', alignItems: 'flex-end', gap: 10, justifyContent: 'flex-start', marginBottom: 10, marginRight: 46, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
-  toggle: { paddingHorizontal: 11, paddingVertical: 6, borderRadius: 9, minWidth: 66, alignItems: 'center' },
+  toggle: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 9, minWidth: 112, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   open: { backgroundColor: '#8655F5' },
   closed: { backgroundColor: '#493078' },
   toggleText: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
