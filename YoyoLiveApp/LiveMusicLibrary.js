@@ -287,9 +287,13 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
         uploadedPaths.push(storagePath);
         tracks.push({ storage_path: storagePath, track_name: song.name.slice(0, 140) });
       }
-      const { error: queueError } = await supabase.rpc('yoyo_live_music_queue_set', { p_room_name: roomName, p_tracks: tracks });
+      const { data: queueData, error: queueError } = await supabase.rpc('yoyo_live_music_queue_set', { p_room_name: roomName, p_tracks: tracks });
       if (queueError) throw queueError;
       queuePublished = true;
+      if (queueData?.previous_storage_paths?.length) {
+        const { error: cleanupError } = await supabase.storage.from('live-music').remove(queueData.previous_storage_paths);
+        if (cleanupError) console.warn('YOYO old playlist cleanup:', cleanupError.message || cleanupError);
+      }
       const { data: currentMusic, error: stateError } = await supabase.from('live_room_music').select('room_name,host_id,storage_path,track_name,status,started_at,position_seconds,updated_at').eq('room_name', roomName).maybeSingle();
       if (stateError || !currentMusic) throw stateError || new Error('playlist_state_missing');
       const { data: signed } = await supabase.storage.from('live-music').createSignedUrl(currentMusic.storage_path, 7200);
