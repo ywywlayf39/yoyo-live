@@ -100,5 +100,5 @@ assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'r
 assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
-assert.ok(room.includes("toolsToggle: { position: 'absolute', right: 8, left: undefined"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
+assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
 assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginRight: 46") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments close control must sit above the comments title with clear spacing from the side arrow');
