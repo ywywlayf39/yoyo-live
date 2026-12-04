@@ -42,8 +42,9 @@ begin
     end if;
   end loop;
 
-  select coalesce(jsonb_agg(track->>'storage_path'),'[]'::jsonb) into v_previous_paths
-    from public.live_room_music_queues q, jsonb_array_elements(q.tracks) as track
+  select coalesce(jsonb_agg(item.value->>'storage_path'),'[]'::jsonb) into v_previous_paths
+    from public.live_room_music_queues q
+    cross join lateral jsonb_array_elements(q.tracks) as item(value)
     where q.room_name=p_room_name and q.host_id=v_uid;
 
   v_first := p_tracks -> 0;
