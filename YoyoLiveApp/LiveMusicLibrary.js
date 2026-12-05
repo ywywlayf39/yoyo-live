@@ -10,7 +10,7 @@ import { supabase } from './supabase';
 const STORAGE_KEY = '@yoyo_live_music_library_v1';
 const PLAYLIST_STORAGE_KEY = '@yoyo_live_music_playlist_v1';
 const MUSIC_FOLDER = new Directory(Paths.document, 'yoyo-music-library');
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 function safeFileName(name) {
   return String(name || 'music.mp3').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100) || 'music.mp3';
@@ -174,7 +174,7 @@ export default function LiveMusicLibrary({ roomName, userId, shareLabel = 'مش�
       }
       await saveSongs(nextSongs);
       const addedCount = nextSongs.length - songs.length;
-      Alert.alert('مكتبتي الموسيقية', `تم حفظ ${addedCount} أغنية في مكتبة التطبيق.${skipped ? ` تم تخطي ${skipped} ملف غير متاح أو أكبر من 50 ميجابايت.` : ''}`);
+      Alert.alert('مكتبتي الموسيقية', `تم حفظ ${addedCount} أغنية في مكتبة التطبيق.${skipped ? ` تم تخطي ${skipped} ملف غير متاح أو أكبر من 20 ميجابايت.` : ''}`);
     } catch (error) {
       console.warn('YOYO LIVE music import:', error);
       Alert.alert('تعذر إضافة الأغاني', error?.message ? 'حصلت مشكلة أثناء نسخ الملف إلى مكتبة التطبيق. جرّب ملف MP3 أو M4A من ذاكرة الهاتف.' : 'لم نتمكن من قراءة الملفات المختارة. جرّب اختيار ملفات صوت MP3 أو M4A أو WAV.');
