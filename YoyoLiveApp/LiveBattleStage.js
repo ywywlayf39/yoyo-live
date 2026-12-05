@@ -194,7 +194,7 @@ export default function LiveBattleStage({
     <VideoTrack
       key={track.publication.trackSid || 'primary-' + track.participant.identity + '-' + index}
       trackRef={track}
-      objectFit={isBattleActive ? 'contain' : 'contain'}
+      objectFit="contain"
       style={styles.video}
     />
   )) : (
