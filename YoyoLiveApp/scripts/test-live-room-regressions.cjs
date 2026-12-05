@@ -56,13 +56,13 @@ assert.ok(room.includes('markRoomDisconnected();'),
 
 
 assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 50") && chat.includes("flexGrow: 40"),
-  'PK mode must use a purple stacked header and a 10/56/34 vertical layout across header, video, and chat components');
+  'PK mode must use a purple stacked header and a 10/50/40 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
 assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 50") && battleStage.includes("flexBasis: 0"),
-  'PK video must occupy its adjusted 56% flex column instead of an absolute full-screen overlay');
+  'PK video must occupy its adjusted 50% flex column instead of an absolute full-screen overlay');
 assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 40"),
-  'PK chat must fill the lower 34% in the required dark purple panel');
+  'PK chat must fill the lower 40% in the required dark purple panel');
 assert.ok(chat.includes("أهلاً بيك في البث") && chat.includes("layoutMode && styles.pkList") && chat.includes("height: 58"),
   'Empty PK chat must show a welcome state and keep a fixed-height visible composer strip');
 assert.ok(chat.includes("onToggleMenu") && chat.includes("قائمة أدوات البث") && chat.includes("menuButton"),
