@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { VideoTrack } from '@livekit/react-native';
 import { Track } from 'livekit-client';
 import PkOpponentRoom from './PkOpponentRoom';
@@ -19,7 +19,9 @@ export default function LiveBattleStage({
   videoTracks = [],
   onBattleActiveChange,
 }) {
+  const { height: screenHeight } = useWindowDimensions();
   const [battle, setBattle] = useState(null);
+  const [clockNow, setClockNow] = useState(Date.now());
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [opponentVideo, setOpponentVideo] = useState(null);
   const [opponentAvatar, setOpponentAvatar] = useState(null);
@@ -32,7 +34,7 @@ export default function LiveBattleStage({
   const refresh = useCallback(async () => {
     if (!roomName || !userId || isCall) return;
     const { data, error } = await supabase.from('yoyo_battles')
-      .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,score_a,score_b')
+      .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,score_a,score_b,started_at,ends_at,duration_minutes')
       .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
       .in('status', ['pending', 'scheduled', 'active', 'completed', 'interrupted'])
       .order('created_at', { ascending: false })
@@ -64,6 +66,28 @@ export default function LiveBattleStage({
   const opponentId = battle ? (isSideA ? battle.host_b_id : battle.host_a_id) : null;
   const opponentName = battle ? (isSideA ? battle.host_b_name : battle.host_a_name) : 'المنافس';
   const isBattleActive = battle?.status === 'active' && !!opponentRoomName;
+
+  useEffect(() => {
+    if (!isBattleActive) return undefined;
+    const timer = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isBattleActive]);
+
+  const battleEndTime = battle?.ends_at
+    ? new Date(battle.ends_at).getTime()
+    : battle?.started_at
+      ? new Date(battle.started_at).getTime() + Number(battle.duration_minutes || 5) * 60000
+      : null;
+  const secondsRemaining = battleEndTime
+    ? Math.max(0, Math.ceil((battleEndTime - clockNow) / 1000))
+    : null;
+  const battleTimer = secondsRemaining === null
+    ? '--:--'
+    : String(Math.floor(secondsRemaining / 60)).padStart(2, '0') + ':' + String(secondsRemaining % 60).padStart(2, '0');
+  const pointsA = Number(battle?.score_a || 0);
+  const pointsB = Number(battle?.score_b || 0);
+  const scoreTotal = Math.max(1, pointsA + pointsB);
+  const progressA = Math.max(0, Math.min(100, (pointsA / scoreTotal) * 100));
 
   useEffect(() => {
     onBattleActiveChange?.(isBattleActive);
@@ -185,7 +209,7 @@ export default function LiveBattleStage({
   // Keep the original host VideoTrack mounted in the same React position.
   // PK only changes its frame; it never replaces or unmounts the publishing feed.
   return (
-    <View pointerEvents="none" style={styles.stage}>
+    <View pointerEvents="none" style={[styles.stage, isBattleActive && { height: Math.max(220, Math.min(screenHeight * 0.44, 360)), bottom: undefined }]}>
       <View style={[styles.primaryFeed, isBattleActive && styles.primaryFeedSplit]}>
         {primaryVideo}
         {isBattleActive ? (
@@ -257,6 +281,14 @@ export default function LiveBattleStage({
               <Text style={styles.scoreValue}>⭐ {Number(isSideA ? battle.score_b || 0 : battle.score_a || 0).toLocaleString('en-US')}</Text>
             </View>
           </View>
+          <View pointerEvents="none" style={styles.battleTimerPill}>
+            <Text style={styles.battleLiveLabel}>PK LIVE</Text>
+            <Text style={styles.battleTimerText}>{battleTimer}</Text>
+          </View>
+          <View pointerEvents="none" style={styles.battleProgressTrack}>
+            <View style={[styles.battleProgressA, { width: progressA + '%' }]} />
+            <View style={[styles.battleProgressB, { width: (100 - progressA) + '%' }]} />
+          </View>
         </>
       ) : null}
     </View>
@@ -269,9 +301,15 @@ const styles = StyleSheet.create({
   primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 1 },
   primaryFeedSplit: { left: '50%', width: '50%' },
   opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#191424', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
-  scoreBadge: { position: 'absolute', top: 10, zIndex: 8, elevation: 8, minWidth: 74, maxWidth: '88%', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(8,6,14,0.82)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
+  scoreBadge: { position: 'absolute', top: 48, zIndex: 8, elevation: 8, minWidth: 74, maxWidth: '88%', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(8,6,14,0.82)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
   primaryScoreBadge: { right: 8 },
   opponentScoreBadge: { left: 8 },
+  battleTimerPill: { position: 'absolute', top: 8, alignSelf: 'center', minWidth: 82, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(8,6,14,0.9)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center', zIndex: 12, elevation: 12 },
+  battleLiveLabel: { color: '#FF668C', fontSize: 8, fontWeight: '900', letterSpacing: 1 },
+  battleTimerText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  battleProgressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, flexDirection: 'row', zIndex: 15, elevation: 15, backgroundColor: '#2A2235' },
+  battleProgressA: { height: 5, backgroundColor: '#8655F5' },
+  battleProgressB: { height: 5, backgroundColor: '#F34E9B' },
   scoreName: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', textAlign: 'center' },
   scoreValue: { color: '#F5C451', fontSize: 15, fontWeight: '900', marginTop: 2, fontVariant: ['tabular-nums'] },
   // Explicitly stack the native video surface above each pane's fallback background.
