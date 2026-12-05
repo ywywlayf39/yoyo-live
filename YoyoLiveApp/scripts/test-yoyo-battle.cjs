@@ -126,6 +126,9 @@ assert.ok(speakers.includes('screenHeight * 0.31') && speakers.includes('screenW
 console.log('YOYO BATTLE static checks passed.');
 
 assert.ok(!panel.includes('Date.now() - 45000') && panel.includes(".neq('host_id', userId)"), 'Opponent discovery must not rely on device-clock heartbeat calculations');
+const staleRoomCleanup = panel.indexOf("await supabase.rpc('yoyo_expire_stale_live_rooms')");
+const opponentQuery = panel.indexOf("supabase.from('live_rooms')", staleRoomCleanup);
+assert.ok(staleRoomCleanup >= 0 && opponentQuery > staleRoomCleanup, 'PK opponent discovery must expire stale rooms with the database clock before listing active rooms');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
