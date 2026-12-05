@@ -299,7 +299,7 @@ export default function LiveBattleStage({
 const styles = StyleSheet.create({
   // Keep the stage transparent so its fallback panes never paint over the LiveKit video surface.
   stage: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 0 },
-  pkLayoutStage: { position: 'relative', top: undefined, right: undefined, bottom: undefined, left: undefined, width: '100%', flexGrow: 56, flexShrink: 1, flexBasis: 0, minHeight: 0 },
+  pkLayoutStage: { position: 'relative', top: undefined, right: undefined, bottom: undefined, left: undefined, width: '100%', flexGrow: 50, flexShrink: 1, flexBasis: 0, minHeight: 0 },
   primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: '#24183B', overflow: 'hidden', zIndex: 1 },
   primaryFeedSplit: { left: '50%', width: '50%' },
   opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#24183B', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
