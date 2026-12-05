@@ -12,6 +12,7 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode
   const [canManageComments, setCanManageComments] = useState(false);
   const [sending, setSending] = useState(false);
   const listRef = useRef(null);
+  const chatRoomNamesRef = useRef([roomName]);
 
   const decorateMessages = useCallback(async (rows) => {
     const ids = [...new Set((rows || []).map((row) => row.user_id).filter(Boolean))];
@@ -24,10 +25,20 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode
 
   const load = useCallback(async () => {
     if (!roomName || !userId) return;
-    const [roomResult, messageResult] = await Promise.all([
+    const [roomResult, battleResult] = await Promise.all([
       supabase.from('live_rooms').select('comments_enabled,host_id').eq('room_name', roomName).eq('status', 'live').maybeSingle(),
-      supabase.from('live_room_comments').select('id,user_id,display_name,body,created_at').eq('room_name', roomName).order('created_at', { ascending: false }).limit(30),
+      supabase.from('yoyo_battles').select('room_a,room_b,status').or('room_a.eq.' + roomName + ',room_b.eq.' + roomName).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
     ]);
+    const activeBattle = battleResult.data?.status === 'active';
+    const chatRoomNames = activeBattle
+      ? [...new Set([battleResult.data.room_a, battleResult.data.room_b].filter(Boolean))]
+      : [roomName];
+    chatRoomNamesRef.current = chatRoomNames;
+    const { data: commentRows, error: commentError } = await supabase.from('live_room_comments')
+      .select('id,user_id,display_name,body,created_at,room_name')
+      .in('room_name', chatRoomNames)
+      .order('created_at', { ascending: false })
+      .limit(30);
     if (!roomResult.error && roomResult.data) {
       setEnabled(roomResult.data.comments_enabled !== false);
       // The database room owner is the source of truth; never trust a stale UI isHost prop.
@@ -35,23 +46,43 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode
     } else {
       setCanManageComments(false);
     }
-    if (!messageResult.error) setMessages(await decorateMessages((messageResult.data || []).reverse()));
+    if (!commentError) setMessages(await decorateMessages((commentRows || []).reverse()));
   }, [roomName, userId, decorateMessages]);
 
   useEffect(() => {
-    load();
-    const channel = supabase.channel('live-comments-' + roomName)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_room_comments', filter: 'room_name=eq.' + roomName }, async (payload) => {
-        const [decorated] = await decorateMessages([payload.new]);
-        setMessages((current) => [...current.filter((item) => item.id !== decorated.id), decorated].slice(-30));
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName }, (payload) => {
+    let active = true;
+    let channel = null;
+    const connect = async () => {
+      // In PK, both rooms share one visible chat stream so each competitor sees both sides.
+      await load();
+      if (!active) return;
+      channel = supabase.channel('live-comments-' + roomName + '-' + (layoutMode ? 'pk' : 'live'));
+      chatRoomNamesRef.current.forEach((commentRoomName) => {
+        channel = channel.on('postgres_changes', {
+          event: 'INSERT', schema: 'public', table: 'live_room_comments',
+          filter: 'room_name=eq.' + commentRoomName,
+        }, async (payload) => {
+          if (!active) return;
+          const [decorated] = await decorateMessages([payload.new]);
+          setMessages((current) => [...current.filter((item) => item.id !== decorated.id), decorated].slice(-30));
+        });
+      });
+      channel = channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName }, (payload) => {
         setEnabled(payload.new?.comments_enabled !== false);
         setCanManageComments(payload.new?.host_id === userId);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [roomName, load, decorateMessages]);
+      });
+      channel = channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'yoyo_battles' }, (payload) => {
+        const next = payload.new || {};
+        if (next.room_a === roomName || next.room_b === roomName) load();
+      });
+      channel.subscribe();
+    };
+    connect();
+    return () => {
+      active = false;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [roomName, load, decorateMessages, layoutMode, userId]);
 
   useEffect(() => {
     if (messages.length) listRef.current?.scrollToEnd({ animated: true });
@@ -124,10 +155,10 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, bottom: 26, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  pkWrap: { position: 'relative', left: undefined, right: undefined, bottom: undefined, width: '100%', flexGrow: 26, flexShrink: 1, flexBasis: 0, minHeight: 0, zIndex: 70, elevation: 22, backgroundColor: '#2A1A4A', borderRadius: 0, borderTopWidth: 1, borderTopColor: '#60428A', paddingHorizontal: 8, paddingTop: 5, paddingBottom: 8, maxWidth: '100%' },
+  pkWrap: { position: 'relative', left: undefined, right: undefined, bottom: undefined, width: '100%', flexGrow: 34, flexShrink: 1, flexBasis: 0, minHeight: 0, zIndex: 70, elevation: 22, backgroundColor: '#2A1A4A', borderRadius: 0, borderTopWidth: 1, borderTopColor: '#60428A', paddingHorizontal: 8, paddingTop: 5, paddingBottom: 14, maxWidth: '100%' },
   pkHeader: { marginBottom: 2, backgroundColor: 'transparent', paddingHorizontal: 4, paddingVertical: 2, alignSelf: 'stretch' },
-  pkList: { flex: 1, minHeight: 0, maxHeight: undefined, maxWidth: '100%', paddingHorizontal: 2 },
-  pkComposer: { height: '29%', minHeight: 54, maxHeight: 72, marginTop: 0, marginBottom: 0, padding: 5, gap: 6, borderRadius: 12, backgroundColor: '#352258', borderColor: '#7855A6' },
+  pkList: { flex: 1, minHeight: 80, maxHeight: undefined, width: '100%', maxWidth: '100%', paddingHorizontal: 2 },
+  pkComposer: { height: 58, minHeight: 58, maxHeight: 58, flexShrink: 0, marginTop: 4, marginBottom: 0, padding: 5, gap: 6, borderRadius: 12, backgroundColor: '#352258', borderColor: '#7855A6' },
   emptyState: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, gap: 5 },
   emptyTitle: { color: '#F4E9FF', fontSize: 14, fontWeight: '900', textAlign: 'center' },
   emptyHint: { color: '#CBB9E6', fontSize: 11, textAlign: 'center' },
