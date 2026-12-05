@@ -31,12 +31,16 @@ assert.ok(gifts.includes("weight,active") && gifts.includes('luckyRewardCatalog.
   'Lucky gift odds must be based on active weighted rewards from the database');
 assert.match(gifts, /giftMode === 'lucky' \? \(\s*<>[\s\S]*?فرص الجوائز قبل الإرسال/,
   'Lucky mode safety note and weighted odds must be wrapped in valid JSX fragment markup');
-assert.match(gifts, /openButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
-  'The gift/inventory action must render above the live chat layer');
-assert.match(gifts, /luckyGameButton:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
-  'The lucky game action must render above the live chat layer');
-assert.match(chat, /wrap:\s*\{[^}]*right:\s*168[^}]*maxWidth:\s*'52%'/,
-  'Live chat must leave a dedicated action rail clear on the right side');
+assert.match(gifts, /giftActionRow:\s*\{[^}]*zIndex:\s*110[^}]*elevation:\s*42/,
+  'The gift and lucky actions must render together above the live chat layer');
+assert.match(gifts, /openButton:\s*\{[^}]*flex:\s*1/,
+  'The gift/inventory action must share an evenly spaced action row');
+assert.match(gifts, /luckyGameButton:\s*\{[^}]*flex:\s*1/,
+  'The lucky gift action must share an evenly spaced action row');
+assert.match(chat, /wrap:\s*\{[^}]*right:\s*10[^}]*maxWidth:\s*'100%'/,
+  'Live chat must use the full-width lower overlay while keeping messages readable');
+assert.ok(chat.includes('styles.quickGift') && chat.includes('onQuickGift'),
+  'Live chat must expose a quick-gift action beside the comment composer');
 
 assert.ok(room.includes('const showEntry = (entry) =>'),
   'Live entry events must be rendered through one deduplicated handler');

@@ -103,7 +103,7 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
       ]);
       if(result.error) throw result.error;
       if(!result.data?.success || !result.data?.reward) throw new Error(result.data?.message || 'لم تكتمل المحاولة.');
-      setLastReward(result.data.reward);
+      setLastReward({ ...result.data.reward, guaranteed: Boolean(result.data.guaranteed) });
       setPortalOpening(false);
       await revealReward();
       await load();
@@ -135,6 +135,12 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
         <PortalVisual opening={portalOpening}/>
         <Text style={s.portalHint}>{portalOpening?'البوابة بتفتح… استعد لمفاجأتك':'كل مرة… حكاية ومفاجأة جديدة'}</Text>
         <View style={s.balance}><Text style={s.balanceText}>رصيدك</Text><Text style={s.balanceValue}>🪙 {fmt(status?.coins_balance)} كوينز</Text></View>
+        <View style={s.guaranteeBox}>
+          <Text style={s.guaranteeText}>👑 لو جربت 20 مرة مدفوعة ومجتش الجائزة الكبرى، المحاولة رقم 21 مضمونة</Text>
+          <Text style={s.guaranteeSub}>متبقي {fmt(status?.paid_attempts_until_guarantee ?? 21)} محاولة مدفوعة لضمانها</Text>
+          <Text style={s.guaranteeScope}>العداد مشترك بين البوابة والهدايا المحظوظة في البث والغرف الصوتية</Text>
+          <View style={s.guaranteeTrack}><View style={[s.guaranteeFill,{width:`${Math.min(100,Math.max(0,(21-Number(status?.paid_attempts_until_guarantee ?? 21))/21*100))}%`}]}/></View>
+        </View>
         <View style={s.actions}>
           <TouchableOpacity disabled={loading||spinning||Number(status?.free_attempts_remaining||0)<1} onPress={()=>spin(false)} style={[s.freeButton,(loading||spinning||Number(status?.free_attempts_remaining||0)<1)&&s.disabled]}>
             <Text style={s.buttonText}>{spinning?'البوابة بتفتح…':'افتحها مجانًا'}</Text>
@@ -152,6 +158,7 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
         <View style={s.winHalo}><Text style={s.winEmoji}>{lastReward.emoji||'🎁'}</Text></View>
         <Text style={s.winName}>{lastReward.name}</Text>
         <Text style={s.winRarity}>{lastReward.rarity_label||lastReward.rarity||'جائزة مميزة'}</Text>
+        {lastReward.guaranteed ? <Text style={s.guaranteedWin}>👑 دي الجائزة الكبرى المضمونة!</Text> : null}
         <Text style={s.winNote}>اتضافت تلقائيًا إلى حقيبة مقتنياتك</Text>
       </Animated.View>}
       <Text style={s.sectionTitle}>اكتشف مجموعات YOYO</Text>
@@ -162,12 +169,13 @@ export default function LuckyFortuneScreen({ userId, onBack, onOpenPackages }) {
       </View>
       <Text style={s.sectionTitle}>المفاجآت واحتمالاتها</Text>
       <View style={s.card}>
-        {rewards.map((item,index)=><View key={item.id} style={s.rewardRow}>
+        <Text style={{color:C.muted,fontSize:11,lineHeight:18,textAlign:'right',marginBottom:8}}>الفرصة بتتغير كل مرة، ومش معناها إنك هتاخد كل الجوائز دي.</Text>
+        {[...rewards].sort((a,b)=>odds(b)-odds(a)).map((item,index)=><View key={item.id} style={s.rewardRow}>
           <View style={s.rewardIcon}><Text style={{fontSize:22}}>{item.emoji||'🎁'}</Text></View>
           <View style={{flex:1}}><Text style={s.rewardName}>{item.name}</Text><Text style={s.rewardMeta}>{item.rarity_label||item.rarity} • {item.reward_type==='profile_frame'?'إطار صورة':item.reward_type==='title'?'لقب':'عنصر تجميلي'}</Text></View>
           <Text style={s.odds}>{odds(item).toFixed(odds(item)%1?2:0)}%</Text>
         </View>)}
-        <Text style={s.disclaimer}>الاحتمالات محسوبة من أوزان الجوائز النشطة على الخادم. المحاولة الإضافية تكلف 20 كوينز. الجوائز تجميلية فقط ولا تمنح كوينز أو نقاط سحب نقدي.</Text>
+        <Text style={s.disclaimer}>الاحتمالات محسوبة من أوزان الجوائز النشطة. المحاولة المدفوعة تكلف 20 كوينز، والجائزة الكبرى مضمونة في المحاولة رقم 21 بعد 20 محاولة مدفوعة بدون فوز. المحاولات المجانية لا تدخل في عداد الضمان. الجوائز تجميلية فقط ولا تمنح كوينز أو نقاط سحب نقدي.</Text>
       </View>
       <Text style={s.sectionTitle}>آخر المفاجآت</Text>
       {history.length?history.map((item,index)=><View key={String(item.id||index)} style={s.historyRow}><Text style={s.historyDate}>{item.created_at?new Date(item.created_at).toLocaleDateString('ar-EG'):''}</Text><Text style={s.historyName}>{item.emoji||'🎁'} {item.name||'جائزة'}</Text></View>):<Text style={s.empty}>لسه مفيش مفاجآت. افتح البوابة واكتشف أول واحدة!</Text>}
@@ -202,8 +210,11 @@ const s=StyleSheet.create({
  tabs:{flexDirection:'row',paddingHorizontal:14,paddingTop:12,gap:8},tab:{flex:1,padding:11,borderRadius:12,backgroundColor:C.card,alignItems:'center'},tabActive:{backgroundColor:'#39234F',borderWidth:1,borderColor:C.purple},tabText:{color:C.white,fontWeight:'900',fontSize:12},
  content:{padding:15,paddingBottom:36,gap:12},hero:{backgroundColor:'#21152F',borderRadius:22,borderWidth:1,borderColor:'#8050A8',padding:17,alignItems:'center',overflow:'hidden'},eyebrow:{color:C.gold,fontSize:9,fontWeight:'900',letterSpacing:1.5},heroTitle:{color:C.white,fontSize:21,fontWeight:'900',textAlign:'center',marginTop:10},heroText:{color:'#D5C9E4',fontSize:12,lineHeight:20,textAlign:'center',marginTop:6},
  portalHint:{color:C.cyan,fontSize:12,fontWeight:'900',marginTop:0,marginBottom:10},balance:{width:'100%',backgroundColor:'#171020',borderWidth:1,borderColor:'#4A3860',borderRadius:13,padding:10,alignItems:'center',gap:3},balanceText:{color:C.muted,fontSize:10},balanceValue:{color:C.gold,fontWeight:'900',fontSize:15},
+ guaranteeBox:{width:'100%',backgroundColor:'#171020',borderWidth:1,borderColor:'#A77AFF',borderRadius:13,padding:11,marginTop:10,gap:6},guaranteeText:{color:C.gold,fontWeight:'900',fontSize:12,textAlign:'center'},guaranteeSub:{color:C.white,fontSize:11,fontWeight:'800',textAlign:'center'},guaranteeScope:{color:C.muted,fontSize:10,textAlign:'center',lineHeight:15},
+ guaranteeTrack:{height:7,backgroundColor:'#3B304B',borderRadius:8,overflow:'hidden'},guaranteeFill:{height:7,backgroundColor:C.pink,borderRadius:8},
  actions:{width:'100%',gap:9,marginTop:13},freeButton:{backgroundColor:C.purple,borderRadius:14,padding:14,alignItems:'center',borderWidth:1,borderColor:'#B99AFF'},paidButton:{backgroundColor:C.pink,borderRadius:14,padding:14,alignItems:'center'},disabled:{opacity:.45},buttonText:{color:C.white,fontWeight:'900',fontSize:14},buttonSub:{color:'#F6EFFF',fontSize:11,marginTop:4,fontWeight:'700'},recharge:{padding:9},rechargeText:{color:C.gold,fontWeight:'900'},
  sectionTitle:{color:C.white,fontSize:17,fontWeight:'900',textAlign:'right',marginTop:10},card:{backgroundColor:C.card,borderRadius:16,padding:13,borderWidth:1,borderColor:C.border,gap:8},rewardRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:7,borderBottomWidth:1,borderBottomColor:'#30263D'},rewardIcon:{width:42,height:42,borderRadius:13,alignItems:'center',justifyContent:'center',backgroundColor:C.card2},rewardName:{color:C.white,fontWeight:'900',textAlign:'right'},rewardMeta:{color:C.muted,fontSize:10,textAlign:'right',marginTop:3},odds:{color:C.gold,fontWeight:'900',fontSize:14,minWidth:54,textAlign:'left'},disclaimer:{color:C.muted,fontSize:10,lineHeight:18,textAlign:'right',marginTop:5},
+ guaranteedWin:{color:C.gold,fontSize:14,fontWeight:'900',marginTop:8,textAlign:'center'},
  winCard:{backgroundColor:'#30203E',borderRadius:20,borderWidth:1,borderColor:C.gold,padding:20,alignItems:'center',shadowColor:C.pink,shadowOpacity:.45,shadowRadius:16,elevation:12},winEyebrow:{color:C.cyan,fontSize:9,fontWeight:'900',letterSpacing:2},winTitle:{color:C.gold,fontWeight:'900',fontSize:20,marginTop:6},winHalo:{width:88,height:88,borderRadius:44,backgroundColor:'#21152F',borderWidth:2,borderColor:C.gold,alignItems:'center',justifyContent:'center',marginTop:12},winEmoji:{fontSize:48},winName:{color:C.white,fontSize:21,fontWeight:'900',marginTop:10},winRarity:{color:C.gold,marginTop:4,fontWeight:'800'},winNote:{color:C.muted,fontSize:10,marginTop:8},
  collectionGrid:{flexDirection:'row',gap:8},collectionCard:{flex:1,backgroundColor:C.card,borderRadius:14,borderWidth:1,borderColor:C.border,padding:10,alignItems:'center'},collectionEmoji:{fontSize:25},collectionTitle:{color:C.white,fontWeight:'900',fontSize:12,marginTop:5},collectionDesc:{color:C.muted,fontSize:9,textAlign:'center',marginTop:4},
  historyRow:{backgroundColor:C.card,borderRadius:12,padding:12,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},historyName:{color:C.white,textAlign:'right',fontWeight:'900'},historyDate:{color:C.muted,fontSize:10},empty:{color:C.muted,textAlign:'center',backgroundColor:C.card,padding:17,borderRadius:13},

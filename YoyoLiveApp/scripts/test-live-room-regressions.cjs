@@ -5,8 +5,11 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
+const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
+const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
+const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
 
 const liveRoute = app.indexOf('if (selectedLive)');
 const packagesRoute = app.indexOf('if (showPackages)');
@@ -48,3 +51,28 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 console.log('YOYO LIVE room navigation, music memory, playback, and exit regression checks passed.');
+
+
+assert.ok(room.includes("yoyo_live_viewer_heartbeat") && room.includes("setViewerCount(Math.max(0, Number(audience || 0)))"),
+  'Live header must show audience count returned by the shared viewer heartbeat');
+assert.ok(room.includes("live-room-likes-") && room.includes("accessibilityLabel=\"إعجاب بالبث\""),
+  'Live viewers must be able to send visible realtime likes');
+assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
+  'Viewers must be able to hide live controls for a clean full-screen view');
+assert.ok(room.includes("المذيع:") && room.includes("مدة البث"),
+  'Live header must clearly label the host and center the broadcast duration');
+assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
+  'End-live action must be compact instead of occupying the bottom screen');
+assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && chat.includes("gap: 10"),
+  'Chat composer must include a separated quick-gift button');
+assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
+  'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
+
+assert.ok(room.includes("headerLeaveButton") && room.includes("headerDuration"),
+  'Live leave action and duration must stay inside the header, away from room overlays');
+assert.ok(chat.includes("bottom: 24") && chat.includes("marginBottom: 8"),
+  'Live chat composer must be raised above Android navigation controls');
+assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
+  'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
+assert.ok(voice.includes("bottom:16"),
+  'Voice room controls must sit above the Android system navigation area');

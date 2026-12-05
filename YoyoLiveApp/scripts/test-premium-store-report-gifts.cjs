@@ -25,6 +25,6 @@ check(app.includes('function MemberReportModal') && app.includes('إلغاء و�
 check(app.includes('setReportingMember(member)'), 'Report action must open the custom report dialog');
 check(!app.includes("Alert.alert('إبلاغ عن العضو', 'اختار سبب الإبلاغ:'"), 'Old Android report alert with four buttons must be removed');
 check(!gifts.includes("Alert.alert('وصلت هديتك 🎁'"), 'Sending a gift must not open a blocking success alert');
-check(gifts.includes('effectLayer: { position: \'absolute\', left: 12, right: 12, top: undefined, bottom: 178'), 'Gift animation must be a compact non-fullscreen overlay');
+check(gifts.includes('effectLayer: { position: \'absolute\', left: 12, right: 12, top: \'38%\', bottom: undefined') && gifts.includes('justifyContent: \'center\''), 'Gift animation must appear in a fixed centered position on the live screen');
 check(gifts.includes('displayDuration') && gifts.includes('sendNotice'), 'Gift send flow must use compact feedback and controlled animation duration');
 console.log('YOYO LIVE premium store, purchasable titles, report cancel, and live gift UI checks passed.');

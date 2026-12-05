@@ -41,7 +41,7 @@ function formatBroadcastDuration(totalSeconds) {
   return [hours, minutes, remainder].map((value) => String(value).padStart(2, '0')).join(':');
 }
 
-function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady }) {
+function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
   const tracks = useTracks([Track.Source.Camera]);
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
@@ -51,6 +51,10 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [hostTitle, setHostTitle] = useState(null);
   const [toolsVisible, setToolsVisible] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
+  const [cleanView, setCleanView] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+  const [quickGiftSignal, setQuickGiftSignal] = useState(0);
+  const likeChannelRef = useRef(null);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
   const [entryAnnouncement, setEntryAnnouncement] = useState(null);
@@ -58,6 +62,24 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const entryPulse = useRef(new Animated.Value(0)).current;
   const vipEntryScale = entryPulse.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] });
   const showStandby = isHost ? isStandby : roomStandby;
+
+  useEffect(() => {
+    if (!roomName || isCall) return undefined;
+    const channel = supabase.channel('live-room-likes-' + roomName, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'like' }, () => setLikesCount((count) => count + 1))
+      .subscribe();
+    likeChannelRef.current = channel;
+    return () => { likeChannelRef.current = null; supabase.removeChannel(channel); };
+  }, [roomName, isCall]);
+
+  const sendLike = async () => {
+    setLikesCount((count) => count + 1);
+    try {
+      await likeChannelRef.current?.send({ type: 'broadcast', event: 'like', payload: { at: Date.now() } });
+    } catch (likeError) {
+      console.warn('YOYO LIVE like broadcast failed:', likeError?.message || likeError);
+    }
+  };
 
   useEffect(() => {
     if (isCall || !roomName) return undefined;
@@ -197,19 +219,28 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
   return (
     <View style={styles.room}>
-      <View style={styles.roomHeader}>
+      {!cleanView ? <View style={styles.roomHeader}>
         <View style={styles.headerLeft}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="رجوع" style={styles.backButton} onPress={() => onLeave?.()} activeOpacity={0.85}>
             <Text style={styles.backButtonText}>‹</Text>
           </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
+          {!cleanView ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isHost ? 'إنهاء البث' : 'مغادرة البث'} style={styles.headerLeaveButton} onPress={() => Alert.alert(isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث', isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟', [{ text: 'استمرار', style: 'cancel' }, { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() }])} activeOpacity={0.85}><Text style={styles.headerLeaveButtonText}>×</Text></TouchableOpacity> : null}
         </View>
         <View style={styles.headerInfo}>
-          <Text numberOfLines={1} style={styles.hostName}>{hostName || 'بث YOYO LIVE'}</Text>
+          <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
           <TitleBadge compact code={hostTitle} />
-          <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'أنت تشاهد البث المباشر'}</Text>
+          <View style={styles.liveStatsRow}>
+            <Text style={styles.liveStatsText}>👁 {Number(viewerCount || 0).toLocaleString('en-US')}</Text>
+            <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
+              <Text style={styles.likeButtonText}>♥</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
+          {!isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
         </View>
-      </View>
+      </View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -242,16 +273,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </Animated.View>
       ) : null}
 
-      {!isCall ? (
-        <View style={styles.durationBadge}>
-          <Text style={styles.durationLabel}>مدة البث</Text>
-          <Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text>
-        </View>
-      ) : null}
-
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
-      {isHost && !isCall && toolsVisible ? (
+      {!cleanView && isHost && !isCall && toolsVisible ? (
         <View style={styles.hostControls}>
           <TouchableOpacity
             style={[styles.standbyButton, showStandby && styles.standbyButtonActive]}
@@ -324,7 +348,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         )}
       </View>
 
-      {toolsVisible ? (
+      {!cleanView && toolsVisible ? (
       <ScrollView
         style={styles.overlayPanelsScroll}
         contentContainerStyle={styles.overlayPanelsContent}
@@ -344,7 +368,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       ) : null}
 
 
-      {isHost && !isCall && filtersVisible ? (
+      {!cleanView && isHost && !isCall && filtersVisible ? (
         <View style={styles.filterPanel}>
           <View style={styles.filterPanelHeader}>
             <Text style={styles.filterPanelTitle}>اختار فلتر البث</Text>
@@ -372,7 +396,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </View>
       ) : null}
 
-      <TouchableOpacity
+      {!cleanView ? <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
         style={styles.toolsToggle}
@@ -380,22 +404,18 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
+      </TouchableOpacity> : null}
+
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+        <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.leaveButton} onPress={() => Alert.alert(
-        isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث المباشر' : 'مغادرة البث',
-        isCall ? 'هل أنت متأكد أنك تريد إنهاء المكالمة؟' : isHost ? 'هل تريد إنهاء البث المباشر وفصل جميع المشاهدين؟' : 'هل تريد مغادرة البث؟',
-        [
-          { text: 'استمرار', style: 'cancel' },
-          { text: isHost ? 'إنهاء البث' : isCall ? 'إنهاء المكالمة' : 'مغادرة', style: 'destructive', onPress: () => onLeave?.() },
-        ],
-      )} activeOpacity={0.85}>
-        <Text style={styles.leaveButtonText}>{isCall ? 'إنهاء المكالمة' : isHost ? 'إنهاء البث' : 'مغادرة البث'}</Text>
-      </TouchableOpacity>
+      {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
+
 
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
-      {!isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} /> : null}
-      {!isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} /> : null}
+      {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
+      {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
 
       <Modal visible={reportDialogVisible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setReportDialogVisible(false)}>
         <View style={styles.reportModalOverlay}>
@@ -427,6 +447,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   const [clockNow, setClockNow] = useState(Date.now());
   const [isStandby, setIsStandby] = useState(false);
   const [viewerPresenceReady, setViewerPresenceReady] = useState(false);
+  const [viewerCount, setViewerCount] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
   const roomDisconnectedRef = useRef(false);
   const roomDisconnectWaitersRef = useRef([]);
@@ -495,15 +516,11 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
       setViewerPresenceReady(true);
       return undefined;
     }
-    // The broadcaster is not a viewer and must never inflate the audience count.
-    if (isHost) {
-      setViewerPresenceReady(true);
-      return undefined;
-    }
-    setViewerPresenceReady(false);
+    // The same heartbeat returns the current audience count to hosts and viewers.
+    setViewerPresenceReady(true);
     let active = true;
     const sendViewerHeartbeat = async () => {
-      const { error: heartbeatError } = await supabase.rpc('yoyo_live_viewer_heartbeat', {
+      const { data: audience, error: heartbeatError } = await supabase.rpc('yoyo_live_viewer_heartbeat', {
         p_room_name: roomName,
       });
       if (!active) return;
@@ -512,6 +529,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
         setViewerPresenceReady(false);
         return;
       }
+      setViewerCount(Math.max(0, Number(audience || 0)));
       setViewerPresenceReady(true);
     };
     sendViewerHeartbeat();
@@ -737,6 +755,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
             onStandbyChange={setIsStandby}
             onOpenPackages={onOpenPackages}
             viewerPresenceReady={viewerPresenceReady}
+            viewerCount={viewerCount}
           />
         </LiveKitRoom>
       )}
@@ -753,12 +772,18 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
-  roomHeader: { position: 'absolute', top: 20, left: 14, right: 14, zIndex: 60, elevation: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roomHeader: { position: 'absolute', top: 18, left: 12, right: 12, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  backButton: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(20,14,30,0.88)', alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 28, fontWeight: '600', marginTop: -3 },
-  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '62%' },
-  hostName: { color: '#FFFFFF', fontSize: 17, fontWeight: 'bold', textAlign: 'right', lineHeight: 22 },
+  headerLeaveButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
+  headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
+  backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  backButtonText: { color: '#FFFFFF', fontSize: 34, lineHeight: 38, fontWeight: '900', marginTop: -4 },
+  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 10, paddingRight: 2, maxWidth: '58%' },
+  hostName: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
+  liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
+  liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
+  likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
+  likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   roomStatus: { color: '#D4CADD', fontSize: 11, marginTop: 2, textAlign: 'right' },
   entryBanner: { position: 'absolute', top: 76, left: 62, right: 62, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
@@ -770,9 +795,9 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  durationBadge: { position: 'absolute', top: 132, left: 62, zIndex: 125, elevation: 40, minWidth: 92, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.97)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 11 },
-  durationLabel: { color: '#F2DDFB', fontSize: 10, fontWeight: '700', marginBottom: 2 },
-  durationText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
+  headerDuration: { alignSelf: 'flex-end', minWidth: 112, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.82)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 11, marginTop: 5 },
+  durationLabel: { color: '#F2DDFB', fontSize: 11, fontWeight: '800', marginBottom: 2 },
+  durationText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.6 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, backgroundColor: '#05040A', zIndex: 0, elevation: 0 },
@@ -789,7 +814,9 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, top: 132, zIndex: 110, elevation: 30, width: 38, height: 38, borderRadius: 12, borderWidth: 1, borderColor: '#8655F5', backgroundColor: 'rgba(25,20,36,0.94)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 14, top: 82, zIndex: 110, elevation: 30, width: 42, height: 42, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  cleanViewToggle: { position: 'absolute', left: 14, top: 132, zIndex: 320, elevation: 70, width: 42, height: 42, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
+  cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
   hostControls: { position: 'absolute', top: 184, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
@@ -823,6 +850,6 @@ const styles = StyleSheet.create({
   reportReasonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', textAlign: 'right' },
   reportCancelButton: { backgroundColor: '#382536', borderWidth: 1, borderColor: '#B85A82', borderRadius: 12, paddingVertical: 13, paddingHorizontal: 12, marginTop: 14, alignItems: 'center' },
   reportCancelText: { color: '#FFD6E5', fontSize: 14, fontWeight: '900' },
-  leaveButton: { position: 'absolute', top: 132, right: 14, minWidth: 142, minHeight: 46, zIndex: 300, elevation: 50, backgroundColor: '#D91F4B', borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 14, paddingVertical: 11, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
-  leaveButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900', textAlign: 'center' },
+  leaveButton: { minWidth: 92, minHeight: 36, backgroundColor: '#9D4158', borderWidth: 1, borderColor: '#D98A9E', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  leaveButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', textAlign: 'center' },
 });
