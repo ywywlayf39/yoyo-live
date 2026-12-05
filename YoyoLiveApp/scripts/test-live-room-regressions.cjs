@@ -60,7 +60,7 @@ assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
 assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 40") && battleStage.includes("flexBasis: 0"),
-  'PK video must occupy its adjusted 50% flex column instead of an absolute full-screen overlay');
+  'PK video must occupy its adjusted 40% flex column instead of an absolute full-screen overlay');
 assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 50"),
   'PK chat must fill the lower 50% in the required dark purple panel');
 assert.ok(chat.includes("أهلاً بيك في البث") && chat.includes("layoutMode && styles.pkList") && chat.includes("height: 58"),
