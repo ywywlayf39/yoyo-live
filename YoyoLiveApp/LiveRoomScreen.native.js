@@ -290,8 +290,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   };
 
   return (
-    <View style={styles.room}>
-      {!cleanView ? <View style={styles.roomHeader}>
+    <View style={[styles.room, pkActive && styles.pkRoom]}>
+      {!cleanView ? <View style={[styles.roomHeader, pkActive && styles.pkRoomHeader]}>
         <View style={styles.headerLeft}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="رجوع" style={styles.backButton} onPress={() => onLeave?.()} activeOpacity={0.85}>
             <Text style={styles.backButtonText}>‹</Text>
@@ -311,8 +311,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
+        {pkActive && !isCall ? <View style={styles.pkHeaderDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
+      {!cleanView && !isCall && !pkActive ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -358,6 +359,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         hostTitle={hostTitle}
         videoTracks={videoTracks}
         onBattleActiveChange={setPkActive}
+        layoutMode={pkActive}
       />
 
       <ScrollView
@@ -452,7 +454,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
 
       
-      {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
+      {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} layoutMode={pkActive} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} onToggleMenu={() => setToolsVisible((visible) => !visible)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
 
       <Modal visible={reportDialogVisible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setReportDialogVisible(false)}>
@@ -840,6 +842,9 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
+  pkRoom: { flexDirection: 'column', backgroundColor: '#2A1A4A' },
+  pkRoomHeader: { position: 'relative', top: undefined, left: undefined, right: undefined, width: '100%', flexGrow: 10, flexShrink: 1, flexBasis: 0, minHeight: 0, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4, backgroundColor: '#2A1A4A', justifyContent: 'space-between', zIndex: 160, elevation: 60 },
+  pkHeaderDuration: { width: 66, minWidth: 58, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3A2860', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 4, paddingVertical: 4, borderRadius: 8 },
   roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
   headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
