@@ -55,11 +55,11 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 
-assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 60") && chat.includes("flexGrow: 30"),
-  'PK mode must use a purple stacked header and a 10/60/30 vertical layout across header, video, and chat components');
+assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 64") && chat.includes("flexGrow: 26"),
+  'PK mode must use a purple stacked header and a 10/64/26 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
-assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 60") && battleStage.includes("flexBasis: 0"),
+assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 64") && battleStage.includes("flexBasis: 0"),
   'PK video must occupy its own expanded 60% flex column instead of an absolute full-screen overlay');
 assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 30"),
   'PK chat must fill the lower 30% in the required dark purple panel');
@@ -108,6 +108,7 @@ assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'
 assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 88') && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok((battleStage.match(/objectFit="contain"/g) || []).length >= 2 && !battleStage.includes('objectFit="cover"'), 'Both PK split camera feeds must preserve the full frame and avoid cropping faces');
+assert.ok(battleStage.includes("scoreBadge: { position: 'absolute', top: 10, bottom: undefined") && battleStage.includes("backgroundColor: '#24183B'"), 'PK score badges must stay above the video panes and use YOYO purple backdrops');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
 assert.ok(room.includes("hostControls: { position: 'relative'") && room.includes("flexWrap: 'wrap'") && room.includes('hiddenToolsScroll') && room.includes('LiveSpeakerPanel') && room.includes('inMenu'), 'All live controls and mic requests must stay inside the collapsible scrollable arrow menu');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
