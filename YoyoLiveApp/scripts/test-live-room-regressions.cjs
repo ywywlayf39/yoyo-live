@@ -55,14 +55,14 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 
-assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 55") && chat.includes("flexGrow: 35"),
-  'PK mode must use a purple stacked header and a 10/55/35 vertical layout across header, video, and chat components');
+assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 60") && chat.includes("flexGrow: 30"),
+  'PK mode must use a purple stacked header and a 10/60/30 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
-assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 55") && battleStage.includes("flexBasis: 0"),
-  'PK video must occupy its own 55% flex column instead of an absolute full-screen overlay');
-assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 35"),
-  'PK chat must fill the lower 35% in the required dark purple panel');
+assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 60") && battleStage.includes("flexBasis: 0"),
+  'PK video must occupy its own expanded 60% flex column instead of an absolute full-screen overlay');
+assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 30"),
+  'PK chat must fill the lower 30% in the required dark purple panel');
 assert.ok(chat.includes("أهلاً بيك في البث") && chat.includes("layoutMode && styles.pkList") && chat.includes("height: '29%'"),
   'Empty PK chat must show a welcome state and reserve the lower composer strip');
 assert.ok(chat.includes("onToggleMenu") && chat.includes("قائمة أدوات البث") && chat.includes("menuButton"),
