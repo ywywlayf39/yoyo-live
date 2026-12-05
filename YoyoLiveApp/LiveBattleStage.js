@@ -87,7 +87,7 @@ export default function LiveBattleStage({
   const pointsA = Number(battle?.score_a || 0);
   const pointsB = Number(battle?.score_b || 0);
   const scoreTotal = Math.max(1, pointsA + pointsB);
-  const progressA = Math.max(0, Math.min(100, (pointsA / scoreTotal) * 100));
+  const progressA = pointsA + pointsB === 0 ? 50 : Math.max(0, Math.min(100, (pointsA / scoreTotal) * 100));
 
   useEffect(() => {
     onBattleActiveChange?.(isBattleActive);
@@ -301,10 +301,10 @@ const styles = StyleSheet.create({
   primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 1 },
   primaryFeedSplit: { left: '50%', width: '50%' },
   opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#191424', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
-  scoreBadge: { position: 'absolute', top: 48, zIndex: 8, elevation: 8, minWidth: 74, maxWidth: '88%', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(8,6,14,0.82)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
+  scoreBadge: { position: 'absolute', top: 154, zIndex: 8, elevation: 8, minWidth: 74, maxWidth: '88%', paddingHorizontal: 8, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(8,6,14,0.82)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center' },
   primaryScoreBadge: { right: 8 },
   opponentScoreBadge: { left: 8 },
-  battleTimerPill: { position: 'absolute', top: 8, alignSelf: 'center', minWidth: 82, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(8,6,14,0.9)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center', zIndex: 12, elevation: 12 },
+  battleTimerPill: { position: 'absolute', top: 108, alignSelf: 'center', minWidth: 82, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: 'rgba(8,6,14,0.9)', borderWidth: 1, borderColor: '#F5C451', alignItems: 'center', zIndex: 12, elevation: 12 },
   battleLiveLabel: { color: '#FF668C', fontSize: 8, fontWeight: '900', letterSpacing: 1 },
   battleTimerText: { color: '#FFFFFF', fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   battleProgressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, flexDirection: 'row', zIndex: 15, elevation: 15, backgroundColor: '#2A2235' },
