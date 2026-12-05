@@ -11,17 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { supabase } from './supabase';
-
-const C = {
-  bg: '#0B0912',
-  card: '#191424',
-  card2: '#241B35',
-  pink: '#F34E9B',
-  gold: '#F5C451',
-  white: '#FFFFFF',
-  muted: '#AAA1B8',
-  green: '#63D7A6',
-};
+import { YOYO_THEME as C, BattleCard } from './DesignSystem';
 
 function timeLabel(milliseconds) {
   const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
@@ -288,21 +278,14 @@ export default function LiveBattlePanel({
       ) : null}
 
       {isLive ? (
-        <View style={styles.liveBody}>
-          <View style={styles.playerScore}>
-            <Text numberOfLines={1} style={styles.playerName}>{battle.host_a_name || 'آسية'}</Text>
-            <Text style={styles.score}>{scoreA.toLocaleString('ar-EG')}</Text>
-          </View>
-          <View style={styles.timer}>
-            <Text style={styles.vs}>VS</Text>
-            <Text style={styles.timerValue}>{timeRemaining}</Text>
-            <Text style={styles.roundLabel}>05:00 · الجولة الحالية</Text>
-          </View>
-          <View style={styles.playerScore}>
-            <Text numberOfLines={1} style={styles.playerName}>{battle.host_b_name || 'أدهم'}</Text>
-            <Text style={styles.score}>{scoreB.toLocaleString('ar-EG')}</Text>
-          </View>
-        </View>
+        <BattleCard
+          hostA={battle.host_a_name || 'المذيع الأول'}
+          hostB={battle.host_b_name || 'المذيع الثاني'}
+          scoreA={scoreA}
+          scoreB={scoreB}
+          timer={timeRemaining}
+          roundLabel="الجولة الحالية"
+        />
       ) : null}
 
       {isEnded ? (
@@ -356,13 +339,13 @@ export default function LiveBattlePanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, minHeight: 140, maxHeight: undefined, alignSelf: 'stretch', backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  wrap: { marginTop: 0, minHeight: 140, maxHeight: undefined, alignSelf: 'stretch', backgroundColor: C.card, borderColor: 'rgba(123,47,247,0.55)', borderWidth: 1, borderRadius: 12, padding: 9, shadowColor: '#000000', shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
-  title: { color: C.gold, fontSize: 14, fontWeight: 'bold' },
+  title: { color: C.white, fontSize: 14, fontWeight: 'bold' },
   subtitle: { color: C.muted, fontSize: 9, marginTop: 1 },
-  inviteButton: { backgroundColor: C.pink, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
+  inviteButton: { backgroundColor: C.primary, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
   actionFooter: { alignItems: 'flex-end', marginBottom: 7, marginRight: 4 },
   headerAction: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-end' },
   endRoundButton: { backgroundColor: '#713348' },
