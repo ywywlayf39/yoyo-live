@@ -107,7 +107,7 @@ assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gi
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
 assert.ok(room.includes('top: 78, left: 14, right: undefined, width: 88') && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
-assert.ok(battleStage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && battleStage.includes('objectFit="cover"'), 'PK split camera feeds must fill both responsive panes while normal live video preserves the full frame');
+assert.ok((battleStage.match(/objectFit="contain"/g) || []).length >= 2 && !battleStage.includes('objectFit="cover"'), 'Both PK split camera feeds must preserve the full frame and avoid cropping faces');
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveButton: { width: 38'), 'Top live controls must have clear spacing and touch targets');
 assert.ok(room.includes("hostControls: { position: 'relative'") && room.includes("flexWrap: 'wrap'") && room.includes('hiddenToolsScroll') && room.includes('LiveSpeakerPanel') && room.includes('inMenu'), 'All live controls and mic requests must stay inside the collapsible scrollable arrow menu');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
