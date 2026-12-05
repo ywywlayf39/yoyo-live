@@ -55,8 +55,8 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 
-assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && room.includes("flexGrow: 55"),
-  'PK mode must use a purple stacked header and a 10/55/35 vertical layout');
+assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 55") && chat.includes("flexGrow: 35"),
+  'PK mode must use a purple stacked header and a 10/55/35 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
 assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 55") && battleStage.includes("flexBasis: 0"),
