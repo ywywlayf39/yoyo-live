@@ -58,7 +58,9 @@ assert.ok(opponentRoom.includes('autoSubscribe: true'), 'Opponent Room must auto
 assert.ok(!opponentRoom.includes('createLocal') && !opponentRoom.includes('publishTrack'), 'Opponent Room must never create or publish local camera/microphone tracks');
 assert.ok(stage.includes('opponentVideo') && stage.includes('trackRef={opponentVideo}'), 'PK stage must render the opponent track received from opponentRoom');
 assert.ok(stage.includes("table: 'yoyo_battles'") && stage.includes("supabase.channel('yoyo-pk-stage-' + roomName)"), 'PK stage must subscribe to yoyo_battles Realtime updates');
-assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; Realtime is the update source');
+assert.ok(stage.includes("supabase.channel('yoyo-pk-stage-' + roomName)") && stage.includes('setInterval(() => setClockNow(Date.now()), 1000)'), 'PK stage must use Realtime for battle rows and a local one-second display clock only');
+assert.ok(stage.includes('height: Math.max(220, Math.min(screenHeight * 0.44, 360))') && stage.includes('battleTimerPill') && stage.includes('battleProgressTrack'), 'Active PK must use a compact upper split-screen with visible timer and score progress');
+assert.ok(stage.includes(".select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,score_a,score_b,started_at,ends_at,duration_minutes')"), 'PK stage must use server timestamps and duration for its visible countdown');
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
 assert.ok(stage.includes("objectFit={isBattleActive ? 'cover' : 'contain'}") && stage.includes('objectFit="cover"'), 'PK video feeds must fill both responsive split panes');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
