@@ -5,7 +5,7 @@ import ProfileFrame from './ProfileFrame';
 
 const COLORS = { panel: '#191424', panel2: '#241B35', pink: '#F34E9B', gold: '#F5C451', white: '#FFFFFF', muted: '#AAA1B8' };
 
-export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
+export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode = false, onToggleMenu }) {
   const [messages, setMessages] = useState([]);
   const [body, setBody] = useState('');
   const [enabled, setEnabled] = useState(true);
@@ -83,8 +83,8 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 
   if (!roomName || !userId) return null;
   return (
-    <View style={styles.wrap}>
-      <View style={styles.header}>
+    <View style={[styles.wrap, layoutMode && styles.pkWrap]}>
+      <View style={[styles.header, layoutMode && styles.pkHeader]}>
         <Text style={styles.title}>💬 تعليقات البث</Text>
         {canManageComments ? (
           <TouchableOpacity onPress={toggle} style={[styles.toggle, enabled ? styles.open : styles.closed]}>
@@ -92,7 +92,7 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
           </TouchableOpacity>
         ) : <Text style={styles.state}>{enabled ? 'التعليقات مفتوحة' : 'التعليقات مغلقة'}</Text>}
       </View>
-      <ScrollView ref={listRef} style={styles.list} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+      <ScrollView ref={listRef} style={[styles.list, layoutMode && styles.pkList]} nestedScrollEnabled showsVerticalScrollIndicator={false}>
         {messages.length ? messages.slice(-12).map((item) => (
           <View key={item.id} style={styles.message}>
             <ProfileFrame frameCode={item.selected_frame_code} size={36}>
@@ -103,13 +103,19 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
               <Text style={styles.body}>{item.body}</Text>
             </View>
           </View>
-        ) ) : null}
+        ) ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>أهلاً بيك في البث 💜</Text>
+            <Text style={styles.emptyHint}>ابدأ الترحيب بالمذيع وباقي الأعضاء</Text>
+          </View>
+        )}
       </ScrollView>
       {enabled ? (
-        <View style={styles.composer}>
+        <View style={[styles.composer, layoutMode && styles.pkComposer]}>
           <TextInput value={body} onChangeText={setBody} placeholder="اكتب تعليقك..." placeholderTextColor={COLORS.muted} maxLength={240} style={styles.input} editable={!sending} returnKeyType="send" onSubmitEditing={send} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="إرسال هدية سريعة" onPress={onQuickGift} style={styles.quickGift}><Text style={styles.quickGiftText}>🎁</Text></TouchableOpacity>
           <TouchableOpacity onPress={send} disabled={!body.trim() || sending} style={styles.send}><Text style={styles.sendText}>{sending ? '...' : 'إرسال'}</Text></TouchableOpacity>
+          {layoutMode ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="قائمة أدوات البث" onPress={onToggleMenu} style={styles.menuButton}><Text style={styles.menuButtonText}>☰</Text></TouchableOpacity> : null}
         </View>
       ) : <Text style={styles.closedHint}>صاحب البث أغلق التعليقات مؤقتًا.</Text>}
     </View>
@@ -118,6 +124,15 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, bottom: 26, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
+  pkWrap: { position: 'relative', left: undefined, right: undefined, bottom: undefined, width: '100%', flexGrow: 35, flexShrink: 1, flexBasis: 0, minHeight: 0, zIndex: 70, elevation: 22, backgroundColor: '#2A1A4A', borderRadius: 0, borderTopWidth: 1, borderTopColor: '#60428A', paddingHorizontal: 8, paddingTop: 5, paddingBottom: 0, maxWidth: '100%' },
+  pkHeader: { marginBottom: 2, backgroundColor: 'transparent', paddingHorizontal: 4, paddingVertical: 2, alignSelf: 'stretch' },
+  pkList: { flex: 1, minHeight: 0, maxHeight: undefined, maxWidth: '100%', paddingHorizontal: 2 },
+  pkComposer: { height: '29%', minHeight: 54, maxHeight: 76, marginTop: 0, marginBottom: 0, padding: 5, gap: 6, borderRadius: 12, backgroundColor: '#352258', borderColor: '#7855A6' },
+  emptyState: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, gap: 5 },
+  emptyTitle: { color: '#F4E9FF', fontSize: 14, fontWeight: '900', textAlign: 'center' },
+  emptyHint: { color: '#CBB9E6', fontSize: 11, textAlign: 'center' },
+  menuButton: { width: 38, height: 42, borderRadius: 11, backgroundColor: '#493078', borderWidth: 1, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center' },
+  menuButtonText: { color: '#FFFFFF', fontSize: 19, fontWeight: '900' },
   header: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, justifyContent: 'flex-start', marginBottom: 10, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 6 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
