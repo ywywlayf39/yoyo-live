@@ -217,9 +217,9 @@ export default function App() {
               if (!room || new Date(gift.created_at).getTime() < new Date(room.started_at || room.created_at).getTime()) return;
               giftTotals.set(gift.room_name, (giftTotals.get(gift.room_name) || 0) + Number(gift.quantity || 1));
             });
-            const rankedRooms = [...visibleRooms].sort((a, b) =>
-              (giftTotals.get(b.room_name) || 0) - (giftTotals.get(a.room_name) || 0)
-            );
+            const rankedRooms = [...visibleRooms]
+              .filter((room) => (giftTotals.get(room.room_name) || 0) > 0)
+              .sort((a, b) => (giftTotals.get(b.room_name) || 0) - (giftTotals.get(a.room_name) || 0));
             const rankByRoom = new Map(rankedRooms.slice(0, 3).map((room, index) => [room.room_name, index + 1]));
             setLiveRooms(visibleRooms.map((room) => {
               const profile = profilesById.get(room.host_id) || {};
