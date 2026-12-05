@@ -155,7 +155,7 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift, layoutMode
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, bottom: 26, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  pkWrap: { position: 'relative', left: undefined, right: undefined, bottom: undefined, width: '100%', flexGrow: 34, flexShrink: 1, flexBasis: 0, minHeight: 0, zIndex: 70, elevation: 22, backgroundColor: '#2A1A4A', borderRadius: 0, borderTopWidth: 1, borderTopColor: '#60428A', paddingHorizontal: 8, paddingTop: 5, paddingBottom: 14, maxWidth: '100%' },
+  pkWrap: { position: 'relative', left: undefined, right: undefined, bottom: undefined, width: '100%', flexGrow: 40, flexShrink: 1, flexBasis: 0, minHeight: 0, zIndex: 70, elevation: 22, backgroundColor: '#2A1A4A', borderRadius: 0, borderTopWidth: 1, borderTopColor: '#60428A', paddingHorizontal: 8, paddingTop: 5, paddingBottom: 48, maxWidth: '100%' },
   pkHeader: { marginBottom: 2, backgroundColor: 'transparent', paddingHorizontal: 4, paddingVertical: 2, alignSelf: 'stretch' },
   pkList: { flex: 1, minHeight: 80, maxHeight: undefined, width: '100%', maxWidth: '100%', paddingHorizontal: 2 },
   pkComposer: { height: 58, minHeight: 58, maxHeight: 58, flexShrink: 0, marginTop: 4, marginBottom: 0, padding: 5, gap: 6, borderRadius: 12, backgroundColor: '#352258', borderColor: '#7855A6' },
