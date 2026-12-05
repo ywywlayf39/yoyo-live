@@ -29,5 +29,7 @@ assert.ok(migration.includes('host_only_live_room_required'), 'Only active room 
 assert.ok(grants.includes('from public, anon'), 'Anonymous role must not execute playlist RPCs');
 
 assert.ok(library.includes("type: ['audio/*']"), 'Picker must filter for audio files only');
+assert.ok(library.includes('const MAX_FILE_SIZE = 20 * 1024 * 1024;'), 'Imported songs must respect the same 20 MB share limit');
+assert.ok(library.includes('أكبر من 20 ميجابايت'), 'Import feedback must state the actual 20 MB limit');
 
 console.log('YOYO LIVE persistent music playlist checks passed.');
