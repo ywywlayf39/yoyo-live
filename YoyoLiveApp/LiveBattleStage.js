@@ -18,6 +18,7 @@ export default function LiveBattleStage({
   hostTitle,
   videoTracks = [],
   onBattleActiveChange,
+  layoutMode = false,
 }) {
   const { height: screenHeight } = useWindowDimensions();
   const [battle, setBattle] = useState(null);
@@ -209,7 +210,7 @@ export default function LiveBattleStage({
   // Keep the original host VideoTrack mounted in the same React position.
   // PK only changes its frame; it never replaces or unmounts the publishing feed.
   return (
-    <View pointerEvents="none" style={[styles.stage, isBattleActive && { height: Math.max(220, Math.min(screenHeight * 0.44, 360)), bottom: undefined }]}>
+    <View pointerEvents="none" style={[styles.stage, layoutMode && styles.pkLayoutStage, isBattleActive && !layoutMode && { height: Math.max(220, Math.min(screenHeight * 0.44, 360)), bottom: undefined }]}>
       <View style={[styles.primaryFeed, isBattleActive && styles.primaryFeedSplit]}>
         {primaryVideo}
         {isBattleActive ? (
@@ -298,6 +299,7 @@ export default function LiveBattleStage({
 const styles = StyleSheet.create({
   // Keep the stage transparent so its fallback panes never paint over the LiveKit video surface.
   stage: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 0 },
+  pkLayoutStage: { position: 'relative', top: undefined, right: undefined, bottom: undefined, left: undefined, width: '100%', flexGrow: 55, flexShrink: 1, flexBasis: 0, minHeight: 0 },
   primaryFeed: { ...StyleSheet.absoluteFillObject, backgroundColor: 'transparent', overflow: 'hidden', zIndex: 1 },
   primaryFeedSplit: { left: '50%', width: '50%' },
   opponentPane: { position: 'absolute', left: 0, top: 0, width: '50%', height: '100%', overflow: 'hidden', backgroundColor: '#191424', borderRightWidth: 1, borderRightColor: '#F34E9B', zIndex: 2, elevation: 2 },
