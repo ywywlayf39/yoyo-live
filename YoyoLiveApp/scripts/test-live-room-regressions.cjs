@@ -55,21 +55,21 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 
-assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 50") && chat.includes("flexGrow: 40"),
-  'PK mode must use a purple stacked header and a 10/50/40 vertical layout across header, video, and chat components');
+assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 40") && chat.includes("flexGrow: 50"),
+  'PK mode must use a purple stacked header and a 10/40/50 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
   'PK mode must move broadcast duration into its safe-area header and switch stage/chat to the stacked layout');
 assert.ok(battleStage.includes("layoutMode && styles.pkLayoutStage") && battleStage.includes("flexGrow: 50") && battleStage.includes("flexBasis: 0"),
   'PK video must occupy its adjusted 50% flex column instead of an absolute full-screen overlay');
-assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 40"),
-  'PK chat must fill the lower 40% in the required dark purple panel');
+assert.ok(chat.includes("layoutMode && styles.pkWrap") && chat.includes("backgroundColor: '#2A1A4A'") && chat.includes("flexGrow: 50"),
+  'PK chat must fill the lower 50% in the required dark purple panel');
 assert.ok(chat.includes("أهلاً بيك في البث") && chat.includes("layoutMode && styles.pkList") && chat.includes("height: 58"),
   'Empty PK chat must show a welcome state and keep a fixed-height visible composer strip');
 assert.ok(chat.includes("onToggleMenu") && chat.includes("قائمة أدوات البث") && chat.includes("menuButton"),
   'PK composer must retain comment, gift, send, and tools-menu controls');
 
 assert.ok(chat.includes("chatRoomNamesRef") && chat.includes(".in('room_name', chatRoomNames)") && chat.includes("yoyo_battles") && chat.includes("chatRoomNamesRef.current.forEach"), 'PK comments must load and subscribe to both competitors rooms');
-assert.ok(chat.includes("height: 58") && chat.includes("flexShrink: 0") && chat.includes("paddingBottom: 48"), 'PK composer must stay fully visible above the phone bottom inset with a larger raised bottom safe area');
+assert.ok(chat.includes("height: 58") && chat.includes("flexShrink: 0") && chat.includes("paddingBottom: 64"), 'PK composer must stay fully visible above the phone bottom inset with a larger raised bottom safe area');
 console.log('YOYO LIVE room navigation, music memory, playback, and exit regression checks passed.');
 
 
