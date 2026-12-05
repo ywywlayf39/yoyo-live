@@ -4,6 +4,8 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimension
 export const YOYO_THEME = Object.freeze({
   primary: '#7B2FF7',
   secondary: '#FF7A00',
+  pink: '#7B2FF7',
+  gold: '#FF7A00',
   bg: '#0E0E1A',
   card: '#1C1C2E',
   card2: '#25253A',
