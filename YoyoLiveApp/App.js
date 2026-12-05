@@ -21,6 +21,7 @@ import ReelsScreen from './ReelsScreen';
 import ReferralScreen from './ReferralScreen';
 import LiveRoomScreen from './LiveRoomScreen';
 import LiveSwipeFeed from './LiveSwipeFeed';
+import LiveRoomCard from './LiveRoomCard';
 import VoiceRoomsScreen from './VoiceRoomsScreen';
 import { supabase } from './supabase';
 import {
@@ -166,7 +167,7 @@ export default function App() {
         }
         const { data, error } = await supabase
           .from('live_rooms')
-          .select('id, room_name, host_id, host_name, title, created_at')
+          .select('id, room_name, host_id, host_name, title, created_at, started_at')
           .eq('status', 'live')
           .gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())
           .order('created_at', { ascending: false });
@@ -175,14 +176,63 @@ export default function App() {
             .from('user_blocks')
             .select('blocker_id, blocked_id')
             .or(`blocker_id.eq.${session.user.id},blocked_id.eq.${session.user.id}`);
-          if (blockError) {
-            console.error('YOYO LIVE block list failed:', blockError);
-            setLiveRooms(data || []);
+          const hiddenIds = new Set((blockRows || []).map((row) =>
+            row.blocker_id === session.user.id ? row.blocked_id : row.blocker_id
+          ));
+          const visibleRooms = (data || []).filter((room) => !hiddenIds.has(room.host_id));
+          const roomNames = visibleRooms.map((room) => room.room_name);
+          const hostIds = [...new Set(visibleRooms.map((room) => room.host_id))];
+          if (!visibleRooms.length) {
+            setLiveRooms([]);
           } else {
-            const hiddenIds = new Set((blockRows || []).map((row) =>
-              row.blocker_id === session.user.id ? row.blocked_id : row.blocker_id
-            ));
-            setLiveRooms((data || []).filter((room) => !hiddenIds.has(room.host_id)));
+            const activeSince = new Date(Date.now() - 45000).toISOString();
+            const [profileResult, viewerResult, giftResult] = await Promise.all([
+              supabase.from('member_public_profiles')
+                .select('id, display_name, avatar_url, country')
+                .in('id', hostIds),
+              supabase.from('live_room_viewers')
+                .select('room_name, user_id, last_seen_at')
+                .in('room_name', roomNames)
+                .gte('last_seen_at', activeSince),
+              supabase.from('live_gift_events')
+                .select('room_name, quantity, created_at')
+                .in('room_name', roomNames),
+            ]);
+            if (!active) return;
+            if (blockError) console.warn('YOYO LIVE block list failed:', blockError.message);
+            if (profileResult.error) console.warn('YOYO LIVE host cards profiles:', profileResult.error.message);
+            if (viewerResult.error) console.warn('YOYO LIVE viewer counts:', viewerResult.error.message);
+            if (giftResult.error) console.warn('YOYO LIVE gift ranking:', giftResult.error.message);
+            const profilesById = new Map((profileResult.data || []).map((profile) => [profile.id, profile]));
+            const viewerCounts = new Map();
+            (viewerResult.data || []).forEach((viewer) => {
+              const room = visibleRooms.find((item) => item.room_name === viewer.room_name);
+              if (!room || viewer.user_id === room.host_id) return;
+              if (!viewerCounts.has(viewer.room_name)) viewerCounts.set(viewer.room_name, new Set());
+              viewerCounts.get(viewer.room_name).add(viewer.user_id);
+            });
+            const giftTotals = new Map();
+            (giftResult.data || []).forEach((gift) => {
+              const room = visibleRooms.find((item) => item.room_name === gift.room_name);
+              if (!room || new Date(gift.created_at).getTime() < new Date(room.started_at || room.created_at).getTime()) return;
+              giftTotals.set(gift.room_name, (giftTotals.get(gift.room_name) || 0) + Number(gift.quantity || 1));
+            });
+            const rankedRooms = [...visibleRooms].sort((a, b) =>
+              (giftTotals.get(b.room_name) || 0) - (giftTotals.get(a.room_name) || 0)
+            );
+            const rankByRoom = new Map(rankedRooms.slice(0, 3).map((room, index) => [room.room_name, index + 1]));
+            setLiveRooms(visibleRooms.map((room) => {
+              const profile = profilesById.get(room.host_id) || {};
+              return {
+                ...room,
+                host_name: room.host_name || profile.display_name || 'مذيع YOYO LIVE',
+                cover_image: profile.avatar_url || null,
+                country: profile.country || '',
+                viewer_count: viewerCounts.get(room.room_name)?.size || 0,
+                rank: rankByRoom.get(room.room_name) || null,
+                is_live: room.status === 'live',
+              };
+            }));
           }
         }
         if (error) console.error('YOYO LIVE live rooms failed:', error);
@@ -1304,25 +1354,22 @@ export default function App() {
   {liveRooms.length === 0 ? (
     <Text style={styles.memberStatus}>لا توجد بثوث مباشرة الآن. ابدأ أول بث في YOYO LIVE.</Text>
   ) : (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      {liveRooms.map((room) => (
-        <TouchableOpacity
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+      {liveRooms.filter((room) => room.is_live).map((room) => (
+        <LiveRoomCard
           key={room.id}
+          room={room}
           onPress={() => setSelectedLive({
             roomName: room.room_name,
             isHost: room.host_id === session?.user?.id,
             hostId: room.host_id,
             name: room.host_name,
+            isSwipeFeed: true,
+            roomId: room.id,
           })}
-          style={{ backgroundColor: C.card, borderWidth: 1, borderColor: '#E53965', borderRadius: 15, padding: 14, marginRight: 10, minWidth: 145 }}
-          activeOpacity={0.85}
-        >
-          <Text style={{ color: '#FF718B', fontWeight: 'bold', marginBottom: 6 }}>● LIVE</Text>
-          <Text style={{ color: C.white, fontWeight: 'bold' }} numberOfLines={1}>{room.host_name}</Text>
-          <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} numberOfLines={1}>{room.title}</Text>
-        </TouchableOpacity>
+        />
       ))}
-    </ScrollView>
+    </View>
   )}
 </View>
 
