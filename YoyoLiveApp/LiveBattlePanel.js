@@ -105,6 +105,14 @@ export default function LiveBattlePanel({
 
   const loadRooms = async () => {
     setLoading(true);
+    // Expire stale rooms with the database clock before discovering PK opponents.
+    // This avoids trusting a potentially incorrect device clock on either host.
+    const { error: cleanupError } = await supabase.rpc('yoyo_expire_stale_live_rooms');
+    if (cleanupError) {
+      setLoading(false);
+      Alert.alert('التحديات', 'تعذر تحديث حالة البثوث النشطة. حاول مرة أخرى.');
+      return;
+    }
     const { data, error } = await supabase.from('live_rooms')
       .select('room_name,host_id,host_name,title')
       .eq('status', 'live')
