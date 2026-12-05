@@ -144,7 +144,7 @@ assert.ok(!stage.includes('scoreBar') && !stage.includes('resultOverlay') && !st
 assert.ok(panel.includes("battle.status === 'scheduled'") && panel.includes('يبدأ بعد ') && panel.includes('05:00'), 'The panel must show the single pending/scheduled PK card and fixed five-minute round');
 assert.ok((panel.match(/إلغاء التحدي/g) || []).length === 1, 'PK panel must expose only one cancel action in the header');
 assert.ok(!panel.includes('waitingCard') && !panel.includes('resultCard'), 'PK panel must not render extra waiting or result cards');
-assert.ok(panel.includes('styles.liveBody') && panel.includes('styles.resultBody'), 'PK panel must own the active score/timer and final result');
+assert.ok(panel.includes('<BattleCard') && panel.includes('scoreA={scoreA}') && panel.includes('scoreB={scoreB}') && panel.includes('timer={timeRemaining}') && panel.includes('styles.resultBody'), 'PK panel must render the active scores/timer through BattleCard and own the final result');
 assert.ok(room.includes("select('started_at,created_at')") && !room.includes('setBroadcastStartedAt(Date.now())'), 'Broadcast duration must use server started_at, never a device-local fallback');
 assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
