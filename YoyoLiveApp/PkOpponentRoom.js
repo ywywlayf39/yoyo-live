@@ -11,6 +11,7 @@ export default function PkOpponentRoom({
   hostId,
   onVideoTrack,
   onConnected,
+  onVideoUnavailable,
   onDisconnected,
   onError,
   onOpponentLeft,
@@ -20,6 +21,7 @@ export default function PkOpponentRoom({
   callbacksRef.current = {
     onVideoTrack,
     onConnected,
+    onVideoUnavailable,
     onDisconnected,
     onError,
     onOpponentLeft,
@@ -62,12 +64,22 @@ export default function PkOpponentRoom({
     };
 
     const handleTrackUnsubscribed = (_track, publication, participant) => {
-      if (publication?.kind === Track.Kind.Video &&
-        (!hostId || participant?.identity === hostId)) clearVideo();
+      if (publication?.kind !== Track.Kind.Video ||
+        (hostId && participant?.identity !== hostId)) return;
+      clearVideo();
+      // A transient unsubscribe can leave the PK tile stuck on its avatar.
+      // Ask LiveKit to subscribe again, then let the owner refresh its token
+      // if the video track still does not return.
+      subscribePublication(publication);
+      callbacksRef.current.onVideoUnavailable?.();
     };
 
     const handleTrackMuted = (_publication, participant) => {
       if (!hostId || participant?.identity === hostId) clearVideo();
+    };
+
+    const handleTrackUnmuted = (publication, participant) => {
+      if (!hostId || participant?.identity === hostId) subscribePublication(publication);
     };
 
     const handleParticipantDisconnected = (participant) => {
@@ -75,6 +87,7 @@ export default function PkOpponentRoom({
         participant?.identity === opponentIdentity) {
         clearVideo();
         callbacksRef.current.onOpponentLeft?.();
+        callbacksRef.current.onVideoUnavailable?.();
       }
     };
 
@@ -98,6 +111,7 @@ export default function PkOpponentRoom({
         opponentRoom.on(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
         opponentRoom.on(RoomEvent.TrackPublished, subscribePublication);
         opponentRoom.on(RoomEvent.TrackMuted, handleTrackMuted);
+        opponentRoom.on(RoomEvent.TrackUnmuted, handleTrackUnmuted);
         opponentRoom.on(RoomEvent.ParticipantConnected, subscribeParticipant);
         opponentRoom.on(RoomEvent.ParticipantDisconnected, handleParticipantDisconnected);
         opponentRoom.on(RoomEvent.Connected, handleConnected);
