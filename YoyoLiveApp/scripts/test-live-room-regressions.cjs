@@ -12,6 +12,8 @@ const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
+const notifications = fs.readFileSync(path.join(root, 'NotificationsScreen.js'), 'utf8');
+const notificationMigration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261206120000_add_in_app_live_and_pk_notifications.sql'), 'utf8');
 
 assert.ok(app.includes("memberListCard: { width: '100%'") && app.includes("memberListName: { color: C.white") && app.includes("flexDirection: 'row'") && app.includes("justifyContent: 'space-between'"),
   'Home member cards must retain their original card layout and readable member-name styles');
@@ -120,3 +122,16 @@ assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('headerLeaveB
 assert.ok(room.includes("hostControls: { position: 'relative'") && room.includes("flexWrap: 'wrap'") && room.includes('hiddenToolsScroll') && room.includes('LiveSpeakerPanel') && room.includes('inMenu'), 'All live controls and mic requests must stay inside the collapsible scrollable arrow menu');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
 assert.ok(gift.includes('screenHeight * 0.347') && gift.includes('screenWidth * 0.025') && gift.includes('minHeight: 42'), 'Gift actions must use screen-relative placement with clear spacing');
+
+assert.ok(app.includes("from('yoyo_battles')") && app.includes("eq('status', 'active')") && app.includes("activeBattles.map") && app.includes("شاهد المنافسة الآن"),
+  'Home YOYO ARENA must render active PK competitions with a watch action');
+assert.ok(app.includes("setInterval(refreshActiveBattles, 8000)") && app.includes("table: 'yoyo_battles'"),
+  'Active PK cards must refresh from Realtime and a polling fallback');
+assert.ok(notifications.includes("select('id,actor_id,title,body,notification_type,data,created_at,read_at')") &&
+  notifications.includes("onOpenLive?.(item.data || {})") &&
+  notifications.includes("type === 'live_started'") && notifications.includes("type === 'pk_started'"),
+  'In-app live and PK notifications must be listed and open their target live room');
+assert.ok(notificationMigration.includes("'live_started'") && notificationMigration.includes("'pk_started'") &&
+  notificationMigration.includes("yoyo_notify_followers_live_started") && notificationMigration.includes("yoyo_notify_followers_pk_started") &&
+  notificationMigration.includes("Authenticated users can view active YOYO battles"),
+  'Database triggers must notify followers of new live rooms and active PK battles while exposing only active battles');

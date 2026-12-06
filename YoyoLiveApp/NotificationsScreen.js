@@ -18,13 +18,15 @@ const notificationPresentation = item => {
   const type = item.notification_type;
   if (type === 'gift_received') return { icon: '🎁', label: 'هدية جديدة', color: COLORS.gold };
   if (type === 'new_follower') return { icon: '💗', label: 'متابع جديد', color: COLORS.pink };
+  if (type === 'live_started') return { icon: '🔴', label: 'بث مباشر', color: COLORS.pink };
+  if (type === 'pk_started') return { icon: '🏆', label: 'منافسة PK', color: COLORS.gold };
   if (type === 'new_message' || type === 'message_received') return { icon: '💬', label: 'رسالة جديدة', color: '#73C8FF' };
   if (type === 'reward' || type === 'points_reward') return { icon: '🏆', label: 'مكافأة', color: COLORS.gold };
   if (type === 'admin' || type === 'announcement') return { icon: '📢', label: 'إشعار من الإدارة', color: COLORS.purple };
   return { icon: '🔔', label: 'إشعار', color: COLORS.purple };
 };
 
-export default function NotificationsScreen({ userId, onBack, onUnreadCountChange }) {
+export default function NotificationsScreen({ userId, onBack, onUnreadCountChange, onOpenLive }) {
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -37,7 +39,7 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
     setError('');
     const [notificationsResult, messagesResult, dismissalsResult] = await Promise.all([
       supabase.from('user_notifications')
-        .select('id,actor_id,title,body,notification_type,created_at,read_at')
+        .select('id,actor_id,title,body,notification_type,data,created_at,read_at')
         .eq('recipient_id', userId)
         .order('created_at', { ascending: false })
         .limit(100),
@@ -225,7 +227,12 @@ export default function NotificationsScreen({ userId, onBack, onUnreadCountChang
             const body = cleanText(item.body);
             const date = item.created_at ? new Date(item.created_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : '';
             return (
-              <TouchableOpacity key={item.id} activeOpacity={0.85} onPress={() => markRead(item)}
+              <TouchableOpacity key={item.id} activeOpacity={0.85} onPress={() => {
+                markRead(item);
+                if (['live_started', 'pk_started'].includes(item.notification_type)) {
+                  onOpenLive?.(item.data || {});
+                }
+              }}
                 style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', padding: 14, marginBottom: 10, borderRadius: 16, backgroundColor: item.read_at ? COLORS.card : '#251B35', borderWidth: 1, borderColor: item.read_at ? '#30243F' : '#7650A8' }}>
                 <View style={{ width: 43, height: 43, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#35264A', marginLeft: 11 }}>
                   <Text style={{ fontSize: 22 }}>{presentation.icon}</Text>
