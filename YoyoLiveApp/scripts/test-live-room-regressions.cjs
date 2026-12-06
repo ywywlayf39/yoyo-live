@@ -6,6 +6,7 @@ const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'App.js'), 'utf8');
 const room = fs.readFileSync(path.join(root, 'LiveRoomScreen.native.js'), 'utf8');
 const battleStage = fs.readFileSync(path.join(root, 'LiveBattleStage.js'), 'utf8');
+const opponentRoom = fs.readFileSync(path.join(root, 'PkOpponentRoom.js'), 'utf8');
 const chat = fs.readFileSync(path.join(root, 'LiveRoomChat.js'), 'utf8');
 const gift = fs.readFileSync(path.join(root, 'LiveGiftPanel.js'), 'utf8');
 const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
@@ -55,6 +56,10 @@ assert.ok(room.includes('markRoomDisconnected();'),
   'LiveKit disconnect callback must release the host shutdown wait');
 
 
+assert.ok(battleStage.includes('serverClockOffset') && battleStage.includes('data.serverNow') && battleStage.includes('clockNow + serverClockOffset'),
+  'Both PK countdowns must be calculated against the server clock rather than each phone clock');
+assert.ok(opponentRoom.includes('RoomEvent.TrackUnsubscribed') && opponentRoom.includes('onVideoUnavailable') && opponentRoom.includes('RoomEvent.TrackUnmuted') && opponentRoom.includes('subscribePublication(publication)'),
+  'PK opponent video must resubscribe and trigger recovery when its remote track disappears');
 assert.ok(room.includes("pkRoomHeader") && room.includes("backgroundColor: '#2A1A4A'") && room.includes("flexGrow: 10") && battleStage.includes("flexGrow: 40") && chat.includes("flexGrow: 50"),
   'PK mode must use a purple stacked header and a 10/40/50 vertical layout across header, video, and chat components');
 assert.ok(room.includes("layoutMode={pkActive}") && room.includes("layoutMode={pkActive} onQuickGift") && room.includes("pkHeaderDuration"),
