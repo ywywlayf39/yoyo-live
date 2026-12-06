@@ -135,6 +135,7 @@ export default function App() {
   const [followBusy, setFollowBusy] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [liveRooms, setLiveRooms] = useState([]);
+  const [activeBattles, setActiveBattles] = useState([]);
   const [showDiscover, setShowDiscover] = useState(false);
   const [startingLive, setStartingLive] = useState(false);
   const [showVoiceRooms, setShowVoiceRooms] = useState(false);
@@ -311,6 +312,62 @@ export default function App() {
       .subscribe();
 
     return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setActiveBattles([]);
+      return;
+    }
+    let active = true;
+    let loadingBattles = false;
+    const refreshActiveBattles = async () => {
+      if (loadingBattles) return;
+      loadingBattles = true;
+      try {
+        const { data, error } = await supabase
+          .from('yoyo_battles')
+          .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,score_a,score_b,ends_at')
+          .eq('status', 'active')
+          .gt('ends_at', new Date().toISOString())
+          .order('starts_at', { ascending: false })
+          .limit(12);
+        if (error) throw error;
+        const rows = data || [];
+        const hostIds = [...new Set(rows.flatMap((battle) => [battle.host_a_id, battle.host_b_id]))];
+        let profilesById = new Map();
+        if (hostIds.length) {
+          const { data: profiles, error: profileError } = await supabase
+            .from('member_public_profiles')
+            .select('id,display_name,avatar_url')
+            .in('id', hostIds);
+          if (!profileError) profilesById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+        }
+        if (active) {
+          setActiveBattles(rows.map((battle) => ({
+            ...battle,
+            host_a_name: battle.host_a_name || profilesById.get(battle.host_a_id)?.display_name || 'المتسابق الأول',
+            host_b_name: battle.host_b_name || profilesById.get(battle.host_b_id)?.display_name || 'المتسابق الثاني',
+            host_a_avatar: profilesById.get(battle.host_a_id)?.avatar_url || null,
+            host_b_avatar: profilesById.get(battle.host_b_id)?.avatar_url || null,
+          })));
+        }
+      } catch (error) {
+        console.warn('YOYO LIVE active PK feed:', error?.message || error);
+      } finally {
+        loadingBattles = false;
+      }
+    };
+    refreshActiveBattles();
+    const poll = setInterval(refreshActiveBattles, 8000);
+    const channel = supabase.channel('yoyo-active-battles-' + session.user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'yoyo_battles' }, refreshActiveBattles)
+      .subscribe();
+    return () => {
+      active = false;
+      clearInterval(poll);
       supabase.removeChannel(channel);
     };
   }, [session?.user?.id]);
@@ -690,6 +747,24 @@ export default function App() {
     setShowNotificationsScreen(true);
   };
 
+  const openLiveFromNotification = (payload = {}) => {
+    const roomName = payload.roomName || payload.roomA;
+    if (!roomName) {
+      Alert.alert('البث غير متاح', 'انتهى البث أو لم يعد متاحًا.');
+      setShowNotificationsScreen(false);
+      return;
+    }
+    setShowNotificationsScreen(false);
+    setShowNotificationModal(false);
+    setSelectedLive({
+      roomName,
+      isHost: false,
+      hostId: payload.hostId || payload.hostAId || null,
+      name: payload.hostName || payload.hostAName || 'بث مباشر',
+      isSwipeFeed: true,
+    });
+  };
+
   const reportMember = (member) => {
     if (!member?.id || member.id === session?.user?.id) return;
     setReportingMember(member);
@@ -1059,6 +1134,7 @@ export default function App() {
       userId={session.user.id}
       onBack={() => setShowNotificationsScreen(false)}
       onUnreadCountChange={setUnreadNotificationCount}
+      onOpenLive={openLiveFromNotification}
     />;
   }
 
@@ -1331,14 +1407,48 @@ export default function App() {
             )}
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
-<TouchableOpacity style={styles.arena} onPress={() => Alert.alert('YOYO ARENA', 'قسم التحديات قيد التجهيز، وسيظهر هنا فور تفعيل المنافسات.')}>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <Text style={styles.arenaEmoji}>🏆</Text>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          <Text style={styles.arenaTitle}>YOYO ARENA</Text>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <Text style={styles.arenaDesc}>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                التحدي بدأ.. مين نجم الساحة النهارده؟
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </Text>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    <Text style={styles.arenaLink}>ادخل التحدي ←</Text>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </TouchableOpacity>
+<View style={{ marginHorizontal: 18, marginTop: 18, marginBottom: 4 }}>
+  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+    <Text style={{ color: C.white, fontSize: 19, fontWeight: '900' }}>🏆 YOYO ARENA • المنافسات المباشرة</Text>
+    <Text style={{ color: C.pink, fontSize: 12, fontWeight: '800' }}>{activeBattles.length} مباشر</Text>
+  </View>
+  {activeBattles.length === 0 ? (
+    <View style={{ backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: '#3C2A53', padding: 15 }}>
+      <Text style={{ color: C.muted, textAlign: 'center', lineHeight: 22 }}>لا توجد منافسات PK الآن. أول ما يبدأ تحدٍ جديد هيظهر هنا تلقائيًا.</Text>
+    </View>
+  ) : activeBattles.map((battle) => (
+    <TouchableOpacity
+      key={battle.id}
+      activeOpacity={0.88}
+      onPress={() => setSelectedLive({
+        roomName: battle.room_a,
+        isHost: false,
+        hostId: battle.host_a_id,
+        name: battle.host_a_name,
+        isSwipeFeed: true,
+      })}
+      style={{ backgroundColor: '#211632', borderRadius: 18, borderWidth: 1, borderColor: '#8655F5', padding: 13, marginBottom: 11 }}
+    >
+      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          {battle.host_a_avatar ? <Image source={{ uri: battle.host_a_avatar }} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2 }} /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>👤</Text></View>}
+          <Text numberOfLines={1} style={{ color: C.white, fontWeight: '900', marginTop: 6, maxWidth: 110 }}>{battle.host_a_name}</Text>
+          <Text style={{ color: C.gold, fontWeight: '900', marginTop: 3 }}>{Number(battle.score_a || 0).toLocaleString('ar-EG')} نقطة</Text>
+        </View>
+        <View style={{ alignItems: 'center', paddingHorizontal: 10 }}>
+          <Text style={{ color: C.pink, fontWeight: '900', fontSize: 22 }}>VS</Text>
+          <Text style={{ color: '#FF7DAB', fontSize: 10, fontWeight: '900', marginTop: 4 }}>● LIVE</Text>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          {battle.host_b_avatar ? <Image source={{ uri: battle.host_b_avatar }} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2 }} /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 22 }}>👤</Text></View>}
+          <Text numberOfLines={1} style={{ color: C.white, fontWeight: '900', marginTop: 6, maxWidth: 110 }}>{battle.host_b_name}</Text>
+          <Text style={{ color: C.gold, fontWeight: '900', marginTop: 3 }}>{Number(battle.score_b || 0).toLocaleString('ar-EG')} نقطة</Text>
+        </View>
+      </View>
+      <Text style={{ color: '#DCCDF0', textAlign: 'center', marginTop: 12, fontWeight: '800' }}>شاهد المنافسة الآن ←</Text>
+    </TouchableOpacity>
+  ))}
+</View>
 
 <View style={{ marginTop: 22, marginHorizontal: 18 }}>
   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
