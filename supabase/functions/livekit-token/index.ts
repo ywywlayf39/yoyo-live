@@ -390,6 +390,7 @@ Deno.serve(async (req: Request) => {
         isHost: false,
         isPkObserver: true,
         expiresIn: 3600,
+        serverNow: Date.now(),
       });
     }
 
