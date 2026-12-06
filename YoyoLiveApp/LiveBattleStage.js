@@ -23,6 +23,7 @@ export default function LiveBattleStage({
   const { height: screenHeight } = useWindowDimensions();
   const [battle, setBattle] = useState(null);
   const [clockNow, setClockNow] = useState(Date.now());
+  const [serverClockOffset, setServerClockOffset] = useState(0);
   const [opponentConnection, setOpponentConnection] = useState(null);
   const [opponentVideo, setOpponentVideo] = useState(null);
   const [opponentAvatar, setOpponentAvatar] = useState(null);
@@ -80,7 +81,7 @@ export default function LiveBattleStage({
       ? new Date(battle.started_at).getTime() + Number(battle.duration_minutes || 5) * 60000
       : null;
   const secondsRemaining = battleEndTime
-    ? Math.max(0, Math.ceil((battleEndTime - clockNow) / 1000))
+    ? Math.max(0, Math.ceil((battleEndTime - (clockNow + serverClockOffset)) / 1000))
     : null;
   const battleTimer = secondsRemaining === null
     ? '--:--'
@@ -152,6 +153,9 @@ export default function LiveBattleStage({
           throw new Error(data?.error || 'لم يصل تصريح مشاهدة المنافس.');
         }
         if (active) {
+          if (Number.isFinite(Number(data.serverNow))) {
+            setServerClockOffset(Number(data.serverNow) - Date.now());
+          }
           setConnectionError('');
           setOpponentConnection({
             token: data.token,
@@ -206,6 +210,14 @@ export default function LiveBattleStage({
   );
 
   const handleOpponentVideo = (trackRef) => setOpponentVideo(trackRef);
+  const scheduleOpponentReconnect = () => {
+    setOpponentVideo(null);
+    if (retryTimer.current) return;
+    retryTimer.current = setTimeout(() => {
+      retryTimer.current = null;
+      setRetryKey((value) => value + 1);
+    }, 2200);
+  };
 
   // Keep the original host VideoTrack mounted in the same React position.
   // PK only changes its frame; it never replaces or unmounts the publishing feed.
@@ -230,25 +242,24 @@ export default function LiveBattleStage({
               roomName={opponentConnection.roomName}
               hostId={opponentId}
               onVideoTrack={handleOpponentVideo}
-              onConnected={() => setConnectionError('')}
+              onConnected={() => {
+                connectionAttemptsRef.current = 0;
+                setRetryExhausted(false);
+                setConnectionError('');
+              }}
+              onVideoUnavailable={scheduleOpponentReconnect}
               onOpponentLeft={async () => {
                 setOpponentVideo(null);
                 await supabase.rpc('yoyo_battle_refresh');
                 refresh();
               }}
               onDisconnected={() => {
-                setOpponentVideo(null);
                 if (connectionAttemptsRef.current >= 5) {
                   setRetryExhausted(true);
                   setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
                   return;
                 }
-                if (!retryTimer.current) {
-                  retryTimer.current = setTimeout(() => {
-                    retryTimer.current = null;
-                    setRetryKey((value) => value + 1);
-                  }, 2500);
-                }
+                scheduleOpponentReconnect();
               }}
               onError={(error) => {
                 setConnectionError(error?.message || 'تعذر عرض فيديو المنافس.');
@@ -257,12 +268,7 @@ export default function LiveBattleStage({
                   setConnectionError('تعذر توصيل فيديو المنافس بعد 5 محاولات.');
                   return;
                 }
-                if (!retryTimer.current) {
-                  retryTimer.current = setTimeout(() => {
-                    retryTimer.current = null;
-                    setRetryKey((value) => value + 1);
-                  }, 2500);
-                }
+                scheduleOpponentReconnect();
               }}
             />
           ) : null}
