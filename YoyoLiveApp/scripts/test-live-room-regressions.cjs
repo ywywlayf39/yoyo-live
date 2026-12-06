@@ -13,7 +13,7 @@ const library = fs.readFileSync(path.join(root, 'LiveMusicLibrary.js'), 'utf8');
 const sync = fs.readFileSync(path.join(root, 'LiveMusicSync.js'), 'utf8');
 const voice = fs.readFileSync(path.join(root, 'VoiceRoomsScreen.js'), 'utf8');
 const notifications = fs.readFileSync(path.join(root, 'NotificationsScreen.js'), 'utf8');
-const notificationMigration = fs.readFileSync(path.join(root, '..', '..', 'supabase', 'migrations', '20261206120000_add_in_app_live_and_pk_notifications.sql'), 'utf8');
+const notificationMigration = fs.readFileSync(path.join(root, '..', 'supabase', 'migrations', '20261206120000_add_in_app_live_and_pk_notifications.sql'), 'utf8');
 
 assert.ok(app.includes("memberListCard: { width: '100%'") && app.includes("memberListName: { color: C.white") && app.includes("flexDirection: 'row'") && app.includes("justifyContent: 'space-between'"),
   'Home member cards must retain their original card layout and readable member-name styles');
