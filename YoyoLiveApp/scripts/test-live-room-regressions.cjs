@@ -81,7 +81,7 @@ assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0,
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes('gap: 12'),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 26") && chat.includes("marginBottom: 14"),
+assert.ok(chat.includes("bottom: '2%'") && chat.includes("marginBottom: 14"),
   'Live chat composer must keep a 16px lower breathing margin above Android navigation');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
@@ -97,7 +97,7 @@ assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera frami
 assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
 assert.ok(room.includes('top: 174, left: 14, right: 14'), 'Host controls must sit in their own row below the timer and header');
 assert.ok(chat.includes('maxHeight: 60') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 12'), 'Chat composer and messages must have compact spacing and centered RTL input');
-assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
+assert.ok(gift.includes("bottom: '18%'") && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
