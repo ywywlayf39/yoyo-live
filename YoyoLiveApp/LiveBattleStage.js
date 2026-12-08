@@ -180,7 +180,15 @@ export default function LiveBattleStage({
     </View>
   );
 
-  const handleOpponentVideo = (trackRef) => setOpponentVideo(trackRef);
+  const handleOpponentVideo = (trackRef) => {
+    setOpponentVideo(trackRef);
+    if (trackRef) {
+      // A recovered video feed is a successful connection; allow future retries.
+      connectionAttemptsRef.current = 0;
+      setRetryExhausted(false);
+      setConnectionError('');
+    }
+  };
 
   // Keep the original host VideoTrack mounted in the same React position.
   // PK only changes its frame; it never replaces or unmounts the publishing feed.
