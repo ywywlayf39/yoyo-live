@@ -31,8 +31,28 @@ export default function PkOpponentRoom({
     let mounted = true;
     let opponentRoom = null;
     let opponentIdentity = null;
+    let videoTrackTimeout = null;
+    let hasOpponentVideo = false;
+
+    const clearVideoTimeout = () => {
+      if (videoTrackTimeout) clearTimeout(videoTrackTimeout);
+      videoTrackTimeout = null;
+    };
+
+    const watchForVideo = () => {
+      clearVideoTimeout();
+      if (hasOpponentVideo) return;
+      videoTrackTimeout = setTimeout(() => {
+        videoTrackTimeout = null;
+        if (mounted && !hasOpponentVideo) {
+          callbacksRef.current.onError?.(new Error('اتصلنا بغرفة المنافس لكن الفيديو لم يصل؛ جارٍ إعادة المحاولة.'));
+        }
+      }, 10000);
+    };
 
     const clearVideo = () => {
+      hasOpponentVideo = false;
+      clearVideoTimeout();
       if (mounted) callbacksRef.current.onVideoTrack?.(null);
     };
 
@@ -54,6 +74,8 @@ export default function PkOpponentRoom({
       if (!mounted || publication?.kind !== Track.Kind.Video) return;
       if (hostId && participant?.identity !== hostId) return;
       opponentIdentity = participant?.identity || opponentIdentity;
+      hasOpponentVideo = true;
+      clearVideoTimeout();
       callbacksRef.current.onVideoTrack?.({
         participant,
         publication,
@@ -70,6 +92,14 @@ export default function PkOpponentRoom({
       if (!hostId || participant?.identity === hostId) clearVideo();
     };
 
+    // A muted camera can resume without firing TrackSubscribed again.
+    const handleTrackUnmuted = (publication, participant) => {
+      if (!mounted || publication?.kind !== Track.Kind.Video) return;
+      if (hostId && participant?.identity !== hostId) return;
+      if (publication.track) handleTrackSubscribed(publication.track, publication, participant);
+      else subscribePublication(publication);
+    };
+
     const handleParticipantDisconnected = (participant) => {
       if (!hostId || participant?.identity === hostId ||
         participant?.identity === opponentIdentity) {
@@ -80,7 +110,15 @@ export default function PkOpponentRoom({
 
     const handleConnected = () => {
       if (!mounted || !opponentRoom) return;
-      opponentRoom.remoteParticipants?.forEach(subscribeParticipant);
+      opponentRoom.remoteParticipants?.forEach((participant) => {
+        subscribeParticipant(participant);
+        participant.trackPublications?.forEach((publication) => {
+          if (publication.kind === Track.Kind.Video && publication.isSubscribed && publication.track) {
+            handleTrackSubscribed(publication.track, publication, participant);
+          }
+        });
+      });
+      watchForVideo();
       callbacksRef.current.onConnected?.();
     };
 
@@ -98,6 +136,7 @@ export default function PkOpponentRoom({
         opponentRoom.on(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed);
         opponentRoom.on(RoomEvent.TrackPublished, subscribePublication);
         opponentRoom.on(RoomEvent.TrackMuted, handleTrackMuted);
+        opponentRoom.on(RoomEvent.TrackUnmuted, handleTrackUnmuted);
         opponentRoom.on(RoomEvent.ParticipantConnected, subscribeParticipant);
         opponentRoom.on(RoomEvent.ParticipantDisconnected, handleParticipantDisconnected);
         opponentRoom.on(RoomEvent.Connected, handleConnected);
@@ -108,7 +147,15 @@ export default function PkOpponentRoom({
 
         await opponentRoom.connect(serverUrl, token, { autoSubscribe: true });
         if (mounted) {
-          opponentRoom.remoteParticipants?.forEach(subscribeParticipant);
+          opponentRoom.remoteParticipants?.forEach((participant) => {
+            subscribeParticipant(participant);
+            participant.trackPublications?.forEach((publication) => {
+              if (publication.kind === Track.Kind.Video && publication.isSubscribed && publication.track) {
+                handleTrackSubscribed(publication.track, publication, participant);
+              }
+            });
+          });
+          watchForVideo();
           callbacksRef.current.onConnected?.();
         } else {
           await opponentRoom.disconnect();
@@ -125,6 +172,7 @@ export default function PkOpponentRoom({
 
     return () => {
       mounted = false;
+      clearVideoTimeout();
       clearVideo();
       const ownedOpponentRoom = opponentRoom;
       if (roomRef.current === ownedOpponentRoom) roomRef.current = null;
