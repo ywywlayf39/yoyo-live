@@ -46,7 +46,7 @@ function formatBroadcastDuration(totalSeconds) {
 
 function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const compactScreen = screenWidth < 390 || screenHeight < 720;
+  const compactScreen = screenWidth < 430 || screenHeight < 760;
   const narrowScreen = screenWidth < 350 || screenHeight < 650;
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
@@ -398,7 +398,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {!cleanView && isHost && !isCall && toolsVisible ? (
         <View style={[styles.hostControls, { top: Math.max(126, screenHeight * 0.145), left: 8, right: 8, gap: narrowScreen ? 6 : 9, flexWrap: 'wrap' }]}>
           <TouchableOpacity
-            style={[styles.standbyButton, compactScreen && { flex: 0, width: '48%', minHeight: narrowScreen ? 38 : 42 }, showStandby && styles.standbyButtonActive]}
+            style={[styles.standbyButton, compactScreen && { flex: 0, width: '47%', minHeight: narrowScreen ? 38 : 42 }, showStandby && styles.standbyButtonActive]}
             onPress={async () => {
               const next = !showStandby;
               const { error: standbyError } = await supabase.rpc('yoyo_set_live_standby', {
@@ -416,7 +416,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </TouchableOpacity>
           <TouchableOpacity
             disabled={micBusy}
-            style={[styles.micButton, compactScreen && { flex: 0, width: '48%', minHeight: narrowScreen ? 44 : 48 }, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]}
+            style={[styles.micButton, compactScreen && { flex: 0, width: '47%', minHeight: narrowScreen ? 44 : 48 }, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]}
             onPress={async () => {
               if (micBusy) return;
               setMicBusy(true);
