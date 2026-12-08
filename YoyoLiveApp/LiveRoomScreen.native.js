@@ -5,6 +5,7 @@ import {
   Alert,
   Modal,
   Image,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -29,7 +30,6 @@ import LiveBattlePanel from './LiveBattlePanel';
 import LiveMusicLibrary from './LiveMusicLibrary';
 import LiveMusicSync from './LiveMusicSync';
 import LiveRoomChat from './LiveRoomChat';
-import LiveBattleVote from './LiveBattleVote';
 import LiveBattleStage from './LiveBattleStage';
 import ProfileFrame from './ProfileFrame';
 import TitleBadge from './TitleBadge';
@@ -47,6 +47,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
+  const [pkActive, setPkActive] = useState(false);
   const [roomStandby, setRoomStandby] = useState(false);
   const [hostAvatar, setHostAvatar] = useState(null);
   const [hostFrameCode, setHostFrameCode] = useState(null);
@@ -60,6 +61,10 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const giftEventRealtimeRef = useRef(new Map());
   const giftEventFetchedRef = useRef(new Set());
   const [quickGiftSignal, setQuickGiftSignal] = useState(0);
+  const [tapReactions, setTapReactions] = useState([]);
+  const tapReactionIdRef = useRef(0);
+  const tapReactionChannelRef = useRef(null);
+  const tapStageSizeRef = useRef({ width: 1, height: 1 });
   const likeChannelRef = useRef(null);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
@@ -127,6 +132,51 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       supabase.removeChannel(channel);
       giftEventRealtimeRef.current = new Map();
       giftEventFetchedRef.current = new Set();
+    };
+  }, [roomName, isCall, userId]);
+
+  const showTapReaction = (x, y, remoteId) => {
+    const id = remoteId || ++tapReactionIdRef.current;
+    const progress = new Animated.Value(0);
+    const reaction = { id, x: Math.max(0.04, Math.min(0.96, x)), y: Math.max(0.06, Math.min(0.94, y)), progress };
+    setTapReactions((items) => [...items.slice(-11), reaction]);
+    Animated.timing(progress, { toValue: 1, duration: 1050, useNativeDriver: true }).start(({ finished }) => {
+      if (finished) setTapReactions((items) => items.filter((item) => item.id !== id));
+    });
+  };
+
+  const broadcastTapReaction = async (event) => {
+    if (isCall || !roomName) return;
+    const { locationX = 0, locationY = 0 } = event.nativeEvent || {};
+    const { width, height } = tapStageSizeRef.current;
+    const x = Math.max(0, Math.min(1, locationX / Math.max(1, width)));
+    const y = Math.max(0, Math.min(1, locationY / Math.max(1, height)));
+    showTapReaction(x, y);
+    try {
+      await tapReactionChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'tap_reaction',
+        payload: { x, y, at: Date.now(), sender: userId || null },
+      });
+    } catch (tapError) {
+      console.warn('YOYO LIVE tap reaction broadcast failed:', tapError?.message || tapError);
+    }
+  };
+
+  useEffect(() => {
+    if (!roomName || isCall) return undefined;
+    const channel = supabase.channel('live-room-tap-reactions-' + roomName, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'tap_reaction' }, ({ payload }) => {
+        if (!payload || payload.sender === userId) return;
+        showTapReaction(Number(payload.x) || 0.5, Number(payload.y) || 0.5, ++tapReactionIdRef.current);
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') tapReactionChannelRef.current = channel;
+      });
+    return () => {
+      tapReactionChannelRef.current = null;
+      supabase.removeChannel(channel);
+      setTapReactions([]);
     };
   }, [roomName, isCall, userId]);
 
@@ -227,6 +277,18 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, isHost, onStandbyChange]);
   const videoTracks = tracks.filter(isTrackReference);
 
+  // Starting PK must not leave the host's microphone muted or tools covering the stage.
+  useEffect(() => {
+    if (!pkActive || !isHost || isCall) return;
+    setToolsVisible(false);
+    setFiltersVisible(false);
+    if (!isMicrophoneEnabled && localParticipant) {
+      localParticipant.setMicrophoneEnabled(true).catch((micError) => {
+        console.warn('YOYO LIVE could not auto-unmute host for PK:', micError?.message || micError);
+      });
+    }
+  }, [pkActive, isHost, isCall, isMicrophoneEnabled, localParticipant]);
+
   useEffect(() => {
     if (!isHost || isCall) return;
     const publication = localParticipant?.getTrackPublication?.(Track.Source.Camera);
@@ -277,9 +339,6 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
     <View style={styles.room}>
       {!cleanView ? <View style={styles.roomHeader}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="رجوع" style={styles.backButton} onPress={() => onLeave?.()} activeOpacity={0.85}>
-            <Text style={styles.backButtonText}>‹</Text>
-          </TouchableOpacity>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
           {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
@@ -296,7 +355,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '00:00:00'}</Text></View> : null}
+      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -395,7 +454,39 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         hostFrameCode={hostFrameCode}
         hostTitle={hostTitle}
         videoTracks={videoTracks}
+        onBattleActiveChange={setPkActive}
       />
+      {!isCall ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="اضغط على شاشة البث لإرسال تفاعل مجاني"
+          onPressIn={broadcastTapReaction}
+          onLayout={(event) => {
+            const { width, height } = event.nativeEvent.layout;
+            tapStageSizeRef.current = { width, height };
+          }}
+          style={styles.tapReactionTouchLayer}
+        >
+          {tapReactions.map((reaction) => (
+            <Animated.View
+              key={reaction.id}
+              pointerEvents="none"
+              style={[
+                styles.tapReaction,
+                { left: `${reaction.x * 100}%`, top: `${reaction.y * 100}%`,
+                  opacity: reaction.progress.interpolate({ inputRange: [0, 0.18, 1], outputRange: [0, 1, 0] }),
+                  transform: [
+                    { translateY: reaction.progress.interpolate({ inputRange: [0, 1], outputRange: [0, -82] }) },
+                    { scale: reaction.progress.interpolate({ inputRange: [0, 0.18, 0.55, 1], outputRange: [0.35, 1.18, 1, 0.78] }) },
+                  ] },
+              ]}
+            >
+              <Text style={styles.tapReactionEmoji}>💖</Text>
+              <Text style={styles.tapReactionSparkle}>✨</Text>
+            </Animated.View>
+          ))}
+        </Pressable>
+      ) : null}
 
       {!cleanView && toolsVisible ? (
       <ScrollView
@@ -404,10 +495,19 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
       >
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="مغادرة البث"
+          style={styles.leaveButton}
+          onPress={() => onLeave?.()}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.leaveButtonText}>مغادرة البث</Text>
+        </TouchableOpacity>
         {!isCall && isHost && userId ? <LiveMusicLibrary roomName={roomName} userId={userId} /> : null}
+        {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
         
 
-        {!isCall && userId ? <LiveBattleVote roomName={roomName} userId={userId} /> : null}
         {!isCall && !isHost && userId ? (
           <TouchableOpacity style={styles.reportButton} onPress={reportLiveRoom} activeOpacity={0.85}>
             <Text style={styles.reportButtonText}>🚩 إبلاغ عن البث</Text>
@@ -417,8 +517,8 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       ) : null}
 
 
-      <View pointerEvents={pkPanelVisible ? 'auto' : 'none'} style={styles.pkPanelOverlay}>
-        {!isCall && isHost && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} /> : null}
+      <View pointerEvents="auto" style={styles.pkPanelOverlay}>
+        {!isCall && userId ? <LiveBattlePanel userId={userId} roomName={roomName} isHost={isHost} visible={pkPanelVisible} broadcastDuration={broadcastDuration} onFinish={() => setPkPanelVisible(false)} /> : null}
       </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
@@ -463,10 +563,10 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
-      {/* Leave action now lives in the header beside LIVE so it cannot cover gift tabs or room counters. */}
+      {/* The leave action is inside the tools menu; keep the PK/tools toggle as the only side arrow. */}
 
 
-      {!isCall && userId ? <LiveSpeakerPanel roomName={roomName} userId={userId} isHost={isHost} localParticipant={localParticipant} /> : null}
+      
       {!isCall && userId && (isHost || viewerPresenceReady) ? <LiveMusicSync roomName={roomName} userId={userId} isHost={isHost} /> : null}
       {!cleanView && !isCall && userId ? <LiveRoomChat roomName={roomName} userId={userId} isHost={isHost} onQuickGift={() => setQuickGiftSignal((value) => value + 1)} /> : null}
       {!cleanView && !isCall && userId ? <LiveGiftPanel userId={userId} receiverId={receiverId} isHost={isHost} roomName={roomName} onOpenPackages={onOpenPackages} openGiftSignal={quickGiftSignal} /> : null}
@@ -497,7 +597,7 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useKeepAwake();
   const [connection, setConnection] = useState(null);
   const [error, setError] = useState('');
-  const [broadcastStartedAt, setBroadcastStartedAt] = useState(Date.now());
+  const [broadcastStartedAt, setBroadcastStartedAt] = useState(null);
   const [clockNow, setClockNow] = useState(Date.now());
   const [isStandby, setIsStandby] = useState(false);
   const [viewerPresenceReady, setViewerPresenceReady] = useState(false);
@@ -601,34 +701,63 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
   useEffect(() => {
     if (isCall || !roomName) return undefined;
     let active = true;
+    let lookupInFlight = false;
+    let attempts = 0;
+    const retryTimers = [];
+    const applyServerStart = (row) => {
+      if (!active || !row) return false;
+      const rawStart = row.started_at || row.created_at;
+      if (!rawStart) return false;
+      const parsedStart = new Date(rawStart).getTime();
+      if (!Number.isFinite(parsedStart)) return false;
+      setBroadcastStartedAt(parsedStart);
+      return true;
+    };
     const loadBroadcastStart = async () => {
-      const { data, error: startError } = await supabase
-        .from('live_rooms')
-        .select('created_at')
-        .eq('room_name', roomName)
-        .eq('status', 'live')
-        .maybeSingle();
-      if (!active) return;
-      if (!startError && data?.created_at) {
-        setBroadcastStartedAt(new Date(data.created_at).getTime());
-      } else {
-        // Fallback for older live-room rows without a readable start timestamp.
-        setBroadcastStartedAt(Date.now());
+      if (!active || lookupInFlight || Number.isFinite(broadcastStartedAt) || attempts >= 3) return;
+      lookupInFlight = true;
+      attempts += 1;
+      try {
+        const { data, error: startError } = await supabase
+          .from('live_rooms')
+          .select('started_at,created_at')
+          .eq('room_name', roomName)
+          .eq('status', 'live')
+          .maybeSingle();
+        if (!active) return;
+        if (startError) {
+          console.warn('YOYO LIVE server broadcast start lookup failed:', startError.message);
+        } else if (applyServerStart(data)) {
+          return;
+        }
+      } catch (reason) {
+        if (active) console.warn('YOYO LIVE server broadcast start lookup failed:', reason?.message || reason);
+      } finally {
+        lookupInFlight = false;
+      }
+      if (active && attempts < 3 && !Number.isFinite(broadcastStartedAt)) {
+        const delay = attempts === 1 ? 1000 : 1500;
+        retryTimers.push(setTimeout(loadBroadcastStart, delay));
       }
     };
-    loadBroadcastStart().catch(() => {
-      if (active) setBroadcastStartedAt(Date.now());
-    });
+    // Three bounded lookups (immediate, +1s, +2.5s), then rely on Realtime.
+    loadBroadcastStart();
     const clock = setInterval(() => setClockNow(Date.now()), 1000);
+    const channel = supabase.channel('live-duration-' + roomName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName },
+        (payload) => applyServerStart(payload.new))
+      .subscribe();
     return () => {
       active = false;
+      retryTimers.forEach(clearTimeout);
       clearInterval(clock);
+      supabase.removeChannel(channel);
     };
-  }, [roomName, isCall]);
+  }, [roomName, isCall, broadcastStartedAt]);
 
-  const broadcastDuration = broadcastStartedAt
+  const broadcastDuration = Number.isFinite(broadcastStartedAt)
     ? formatBroadcastDuration((clockNow - broadcastStartedAt) / 1000)
-    : '00:00:00';
+    : '--:--:--';
 
   useEffect(() => {
     let active = true;
@@ -826,22 +955,23 @@ export default function LiveRoomScreen({ roomName, isHost, isCall = false, callT
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0B0912' },
   room: { flex: 1, padding: 0, backgroundColor: '#05040A' },
-  roomHeader: { position: 'absolute', top: 8, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tapReactionTouchLayer: { ...StyleSheet.absoluteFillObject, zIndex: 8, elevation: 8, backgroundColor: 'transparent' },
+  tapReaction: { position: 'absolute', width: 56, height: 66, marginLeft: -28, marginTop: -30, alignItems: 'center', justifyContent: 'center' },
+  tapReactionEmoji: { fontSize: 42, textShadowColor: '#FF70C8', textShadowRadius: 14, includeFontPadding: false },
+  tapReactionSparkle: { position: 'absolute', right: 0, top: 0, fontSize: 17 },
+
+  roomHeader: { position: 'absolute', top: 18, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
-  headerLeaveButton: { width: 38, height: 38, borderRadius: 17, backgroundColor: 'rgba(125,48,68,0.88)', borderWidth: 1, borderColor: '#D98A9E', alignItems: 'center', justifyContent: 'center' },
-  headerLeaveButtonText: { color: '#FFFFFF', fontSize: 25, lineHeight: 27, fontWeight: '700', marginTop: -2 },
   headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
   headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   headerViewerCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  backButton: { width: 38, height: 38, borderRadius: 11, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  backButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '900', marginTop: -4 },
   headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
   hostName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
   liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
   liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
   likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  roomStatus: { color: '#F1E8F8', fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 4, textAlign: 'right' },
+  roomStatus: { color: '#F1E8F8', fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 17, textAlign: 'right' },
   entryBanner: { position: 'absolute', top: 226, left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
@@ -871,9 +1001,10 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 126, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104, bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 188, left: 12, right: 12, zIndex: 145, elevation: 55 },
+  // Keep the PK card 20px higher and below the live controls/gift overlay.
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 

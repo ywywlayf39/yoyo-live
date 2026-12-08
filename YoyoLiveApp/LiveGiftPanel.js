@@ -43,6 +43,8 @@ const CATEGORIES = [
   { id: 'new', label: 'الجديد' },
 ];
 
+;
+
 const GIFT_ANIMATION_EFFECTS = {
   'heart-pulse': { particles: ["💗","💕","✨"], tint: '#F34E9B', duration: 5200, shake: false },
   'rose-bloom': { particles: ["🌹","🌸","✨"], tint: '#F08BAA', duration: 5200, shake: false },
@@ -450,6 +452,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
     if (selectedCategory === 'new') return [...list].sort((a, b) => String(b.created_at || b.id).localeCompare(String(a.created_at || a.id)));
     return [...list].sort((a, b) => Number(a.coin_cost) - Number(b.coin_cost));
   }, [gifts, selectedCategory, popularGiftCounts]);
+
 
   const sendGift = async () => {
     if (!selectedGift || !receiverId || (!profileMode && !roomName && !voiceRoomId) || sending) return;
@@ -899,10 +902,9 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
                 </TouchableOpacity>
               </View>
             )}
-              </>
+            </>
             )}
-          </View>
-        </View>
+
         {previewVisible && selectedGift ? (
           <View style={styles.previewModalOverlay}>
             <View style={styles.previewModalCard}>
@@ -913,7 +915,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
             </View>
           </View>
         ) : null}
-      </View> : null}
+      </View></View></View> : null}
     </>
   );
 }
@@ -963,7 +965,7 @@ const styles = StyleSheet.create({
   balance: { color: COLORS.gold, textAlign: 'right', marginBottom: 6, fontWeight: 'bold', fontSize: 14 },
   balanceValue: { color: COLORS.gold, writingDirection: 'ltr', textAlign: 'left', fontVariant: ['tabular-nums'] },
   catalogHint: { color: COLORS.muted, fontSize: 11, textAlign: 'right', marginBottom: 8 },
-  giftModeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 8 },
+  giftModeRow: { flexDirection: 'row', gap: 7, justifyContent: 'center', marginBottom: 8 },
   giftSectionTabs: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   giftSectionTab: { flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: COLORS.card2, alignItems: 'center', borderWidth: 1, borderColor: '#45375B' },
   giftSectionTabActive: { backgroundColor: '#49305E', borderColor: COLORS.pink },

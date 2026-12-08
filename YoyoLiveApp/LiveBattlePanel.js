@@ -28,42 +28,44 @@ function timeLabel(milliseconds) {
   return String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export default function LiveBattlePanel({ userId, roomName, isHost = false, visible: panelVisible = true }) {
+export default function LiveBattlePanel({
+  userId,
+  roomName,
+  isHost = false,
+  visible: panelVisible = true,
+  broadcastDuration = '00:00:00',
+  onFinish,
+}) {
   const notifiedInviteIds = useRef(new Set());
   const [modalVisible, setModalVisible] = useState(false);
   const [rooms, setRooms] = useState([]);
   const [battle, setBattle] = useState(null);
-  const [lastResult, setLastResult] = useState(null);
   const [incoming, setIncoming] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [dismissed, setDismissed] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!userId || !roomName || !isHost) return;
-    await supabase.rpc('yoyo_battle_refresh');
+    if (!userId || !roomName) return;
+    if (isHost) await supabase.rpc('yoyo_battle_refresh');
 
-    const [battleResult, inviteResult, recentResult] = await Promise.all([
+    const [battleResult, inviteResult] = await Promise.all([
       supabase.from('yoyo_battles')
-        .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,ends_at,duration_minutes,created_at,expires_at')
-        .or('host_a_id.eq.' + userId + ',host_b_id.eq.' + userId)
-        .in('status', ['pending', 'active'])
+        .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,result,score_a,score_b,starts_at,started_at,ends_at,duration_minutes,created_at,expires_at,finished_at')
+        .or('room_a.eq.' + roomName + ',room_b.eq.' + roomName)
+        .in('status', ['pending', 'scheduled', 'active', 'completed', 'interrupted'])
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
-      supabase.from('yoyo_battles')
-        .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,created_at,expires_at')
-        .eq('host_b_id', userId)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false })
-        .limit(5),
-      supabase.from('yoyo_battles')
-        .select('id,host_a_id,host_b_id,host_a_name,host_b_name,status,result,score_a,score_b,finished_at')
-        .or('host_a_id.eq.' + userId + ',host_b_id.eq.' + userId)
-        .in('status', ['completed', 'interrupted'])
-        .order('finished_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      isHost
+        ? supabase.from('yoyo_battles')
+            .select('id,host_a_id,host_b_id,room_a,room_b,host_a_name,host_b_name,status,created_at,expires_at')
+            .eq('host_b_id', userId)
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false })
+            .limit(5)
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
     if (!battleResult.error) setBattle(battleResult.data || null);
@@ -85,31 +87,21 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
       });
       setIncoming(pendingInvites);
     }
-    if (!recentResult.error) setLastResult(recentResult.data || null);
   }, [userId, roomName, isHost]);
 
   useEffect(() => {
-    if (!isHost || !userId || !roomName) return undefined;
+    if (!userId || !roomName) return undefined;
     let active = true;
     setLoading(true);
     refresh().finally(() => { if (active) setLoading(false); });
 
-    const channel = supabase.channel('yoyo-battle-' + userId)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'yoyo_battles',
-      }, () => {
+    const channel = supabase.channel('yoyo-battle-' + roomName)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'yoyo_battles' }, () => {
         if (active) refresh();
       })
       .subscribe();
-
-    const refreshTimer = setInterval(() => {
-      if (active) refresh();
-    }, 5000);
-    const clockTimer = setInterval(() => {
-      if (active) setNow(Date.now());
-    }, 1000);
+    const refreshTimer = setInterval(() => { if (active) refresh(); }, 3000);
+    const clockTimer = setInterval(() => setNow(Date.now()), 1000);
 
     return () => {
       active = false;
@@ -117,7 +109,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
       clearInterval(clockTimer);
       supabase.removeChannel(channel);
     };
-  }, [isHost, userId, roomName, refresh]);
+  }, [userId, roomName, refresh]);
 
   const loadRooms = async () => {
     setLoading(true);
@@ -171,29 +163,29 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     } else if (data?.status === 'interrupted') {
       Alert.alert('تعذر بدء التحدي', 'أحد البثين لم يعد نشطًا.');
     } else if (accept) {
-      Alert.alert('قبلت التحدي 🔥', 'مدة جولة PK: ' + (data?.duration_minutes || 30) + ' دقيقة. يبدأ التحدي بعد عدّ تنازلي 10 ثوانٍ.');
+      Alert.alert('قبلت التحدي 🔥', 'الجولة مدتها 5 دقائق وتبدأ بعد ثوانٍ قليلة.');
     }
     refresh();
   };
 
-  const cancelInvite = async (item) => {
-    const { error } = await supabase.rpc('yoyo_battle_cancel', { p_battle_id: item.id });
-    if (error) Alert.alert('تعذر إلغاء الدعوة', error.message || 'حاول مرة أخرى.');
+  const cancelBattle = async () => {
+    if (!battle?.id || busyId) return;
+    setBusyId('cancel');
+    const { error } = await supabase.rpc('yoyo_battle_cancel', { p_battle_id: battle.id });
+    setBusyId('');
+    if (error) Alert.alert('تعذر إلغاء PK', error.message || 'حاول مرة أخرى.');
     refresh();
   };
 
   const endBattle = async () => {
     if (!battle?.id || busyId) return;
     setBusyId('end');
-    const { data, error } = await supabase.rpc('yoyo_battle_end', {
-      p_battle_id: battle.id,
-    });
+    const { error } = await supabase.rpc('yoyo_battle_end', { p_battle_id: battle.id });
     setBusyId('');
     if (error) {
       Alert.alert('تعذر إنهاء PK', error.message || 'حاول مرة أخرى.');
       return;
     }
-    Alert.alert('انتهت جولة PK', data?.result === 'draw' ? 'انتهت الجولة بالتعادل.' : 'تم تسجيل النتيجة النهائية.');
     refresh();
   };
 
@@ -206,105 +198,134 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
     ],
   );
 
-  const countdown = useMemo(() => {
-    if (!battle?.starts_at) return null;
+  const rematch = async () => {
+    if (!battle || busyId) return;
+    const opponentRoom = battle.room_a === roomName ? battle.room_b : battle.room_a;
+    setBusyId('rematch');
+    const { error } = await supabase.rpc('yoyo_battle_invite', {
+      p_my_room_name: roomName,
+      p_opponent_room_name: opponentRoom,
+    });
+    setBusyId('');
+    if (error) {
+      Alert.alert('تعذر بدء جولة جديدة', error.message || 'تأكد أن البثين ما زالا مفتوحين.');
+      return;
+    }
+    refresh();
+  };
+
+  const broadcastSeconds = useMemo(() => {
+    const parts = String(broadcastDuration || '00:00:00').split(':').map((part) => Number(part) || 0);
+    return parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts.length === 2 ? parts[0] * 60 + parts[1] : 0;
+  }, [broadcastDuration]);
+
+  const timeRemaining = useMemo(() => {
+    if (battle?.status === 'active') {
+      if (!battle?.started_at) return '--:--';
+      const elapsedSeconds = Math.floor((now - new Date(battle.started_at).getTime()) / 1000);
+      return timeLabel(Math.max(0, 300 - elapsedSeconds) * 1000);
+    }
+    if (!battle?.starts_at) return '05:00';
     const start = new Date(battle.starts_at).getTime();
-    const end = new Date(battle.ends_at).getTime();
-    if (now < start) return { label: 'يبدأ بعد', value: timeLabel(start - now) };
-    if (now < end) return { label: 'الوقت المتبقي', value: timeLabel(end - now) };
-    return { label: 'بانتظار تثبيت النتيجة', value: '00:00' };
+    if (now < start) return timeLabel(start - now);
+    return '05:00';
   }, [battle, now]);
 
-  if (!isHost || !panelVisible) return null;
+  useEffect(() => { setDismissed(false); }, [battle?.id, battle?.status]);
+
+  const isPending = battle?.status === 'pending' || battle?.status === 'scheduled';
+  const isLive = battle?.status === 'active';
+  const isEnded = battle?.status === 'completed' || battle?.status === 'interrupted';
+  const scoreA = Number(battle?.score_a || 0);
+  const scoreB = Number(battle?.score_b || 0);
+  const isDraw = battle?.result === 'draw' || (battle?.status === 'completed' && scoreA === scoreB);
+  const winnerSide = battle?.result === 'host_a' ? 'a' : battle?.result === 'host_b' ? 'b' : null;
+  const winnerName = winnerSide === 'a' ? battle?.host_a_name : winnerSide === 'b' ? battle?.host_b_name : null;
+  const loserName = winnerSide === 'a' ? battle?.host_b_name : winnerSide === 'b' ? battle?.host_a_name : null;
+
+  if (dismissed || (!panelVisible && !battle)) return null;
 
   return (
+    <>
+    {isHost && (isPending || isLive) ? (
+      <View style={styles.actionFooter}>
+        <TouchableOpacity
+          disabled={!!busyId}
+          style={[styles.headerAction, isLive && styles.endRoundButton]}
+          onPress={isPending ? cancelBattle : confirmEndBattle}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.headerActionText}>
+            {busyId ? '...' : isPending ? 'إلغاء التحدي' : 'إنهاء الجولة'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ) : null}
     <View style={styles.wrap}>
       <View style={styles.header}>
         <View style={styles.heading}>
           <Text style={styles.crown}>👑</Text>
           <View>
-            <Text style={styles.title}>PK تحدي الملوك</Text>
-            <Text style={styles.subtitle}>YOYO PK · مواجهة بين مضيفين</Text>
+            <Text style={styles.title}>تحدي الملوك PK</Text>
+            <Text style={styles.subtitle}>YOYO LIVE · جولة بين مضيفين</Text>
           </View>
         </View>
-        {battle?.status === 'active' ? (
-          <TouchableOpacity
-            disabled={!!busyId}
-            style={[styles.headerEndButton, !!busyId && { opacity: 0.6 }]}
-            onPress={confirmEndBattle}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.endBattleText}>{busyId === 'end' ? 'جارٍ الإنهاء...' : 'إنهاء PK'}</Text>
-          </TouchableOpacity>
-        ) : !battle ? (
+        {!battle && isHost && broadcastSeconds >= 10 ? (
           <TouchableOpacity style={styles.inviteButton} onPress={loadRooms} activeOpacity={0.85}>
             <Text style={styles.inviteText}>＋ PK</Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
-      {loading && !battle ? <ActivityIndicator color={C.gold} style={{ marginVertical: 12 }} /> : null}
+      {loading && !battle ? <ActivityIndicator color={C.gold} style={{ marginVertical: 8 }} /> : null}
 
-      {!battle && lastResult ? (
-        <View style={styles.resultCard}>
-          <Text style={styles.resultTitle}>{lastResult.status === 'interrupted' ? 'انتهى PK دون نتيجة' : lastResult.result === 'draw' ? '🤝 تعادل في آخر تحدي' : '🏆 نتيجة آخر PK'}</Text>
-          <Text style={styles.resultScore}>{lastResult.host_a_name}  {Number(lastResult.score_a || 0).toLocaleString('ar-EG')}  -  {Number(lastResult.score_b || 0).toLocaleString('ar-EG')}  {lastResult.host_b_name}</Text>
-          {lastResult.status === 'completed' && lastResult.result !== 'draw' ? <Text style={styles.resultWinner}>الفائز: {lastResult.result === 'host_a' ? lastResult.host_a_name : lastResult.host_b_name} 👑</Text> : null}
+      {isPending ? (
+        <View style={styles.stateBody}>
+          <Text style={styles.stateTitle}>🔥 تحدي الملوك PK</Text>
+          <Text style={styles.stateText}>
+            {battle.status === 'scheduled'
+              ? 'يبدأ بعد ' + timeRemaining
+              : 'بانتظار قبول التحدي من ' + (battle.host_b_name || 'المنافس')}
+          </Text>
+          <Text style={styles.stateHint}>جولة واحدة · 05:00 دقائق</Text>
         </View>
       ) : null}
 
-      {incoming.map((item) => (
-        <View key={item.id} style={styles.inviteCard}>
-          <Text style={styles.inviteTitle}>🔥 دعوة PK جديدة</Text>
-          <Text style={styles.inviteBody}>{item.host_a_name} يتحداك في PK. المدة يحددها تصويت المشاهدين (والافتراضي 30 دقيقة).</Text>
-          <View style={styles.actions}>
-            <TouchableOpacity
-              disabled={!!busyId}
-              style={[styles.actionButton, styles.acceptButton]}
-              onPress={() => respond(item, true)}
-            >
-              <Text style={styles.actionText}>{busyId === item.id ? '...' : 'قبول التحدي'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              disabled={!!busyId}
-              style={[styles.actionButton, styles.rejectButton]}
-              onPress={() => respond(item, false)}
-            >
-              <Text style={styles.actionText}>رفض</Text>
-            </TouchableOpacity>
+      {isLive ? (
+        <View style={styles.liveBody}>
+          <View style={styles.playerScore}>
+            <Text numberOfLines={1} style={styles.playerName}>{battle.host_a_name || 'آسية'}</Text>
+            <Text style={styles.score}>{scoreA.toLocaleString('ar-EG')}</Text>
           </View>
-        </View>
-      ))}
-
-      {battle?.status === 'pending' && battle.host_a_id === userId ? (
-        <View style={styles.waitingCard}>
-          <Text style={styles.waitingTitle}>⏳ الدعوة مرسلة</Text>
-          <Text style={styles.waitingBody}>بانتظار رد {battle.host_b_name}.</Text>
-          <TouchableOpacity onPress={() => cancelInvite(battle)} style={styles.cancelButton}>
-            <Text style={styles.cancelText}>إلغاء الدعوة</Text>
-          </TouchableOpacity>
+          <View style={styles.timer}>
+            <Text style={styles.vs}>VS</Text>
+            <Text style={styles.timerValue}>{timeRemaining}</Text>
+            <Text style={styles.roundLabel}>05:00 · الجولة الحالية</Text>
+          </View>
+          <View style={styles.playerScore}>
+            <Text numberOfLines={1} style={styles.playerName}>{battle.host_b_name || 'أدهم'}</Text>
+            <Text style={styles.score}>{scoreB.toLocaleString('ar-EG')}</Text>
+          </View>
         </View>
       ) : null}
 
-      {battle?.status === 'active' ? (
-        <View style={styles.scoreCard}>
-          <View style={styles.scoreRow}>
-            <View style={styles.player}>
-              <Text style={styles.playerName} numberOfLines={1}>{battle.host_a_name}</Text>
-              <Text style={styles.score}>{Number(battle.score_a || 0).toLocaleString('ar-EG')}</Text>
-            </View>
-            <View style={styles.versus}>
-              <Text style={styles.vs}>VS</Text>
-              <Text style={styles.timerLabel}>{countdown?.label}</Text>
-              <Text style={styles.timer}>{countdown?.value}</Text>
-            </View>
-            <View style={styles.player}>
-              <Text style={styles.playerName} numberOfLines={1}>{battle.host_b_name}</Text>
-              <Text style={styles.score}>{Number(battle.score_b || 0).toLocaleString('ar-EG')}</Text>
-            </View>
+      {isEnded ? (
+        <View style={styles.resultBody}>
+          <Text style={styles.resultTitle}>{isDraw || !winnerName ? '🤝 تعادل' : '🏆 WINNER'}</Text>
+          <Text style={styles.winnerName}>{winnerName || 'لا يوجد فائز'}</Text>
+          <Text style={styles.loserName}>{loserName ? 'LOSER · ' + loserName : battle.status === 'interrupted' ? 'انتهت الجولة بسبب انقطاع أحد البثين' : ''}</Text>
+          <Text style={styles.finalScore}>
+            {battle.host_a_name}  {scoreA.toLocaleString('ar-EG')}  -  {scoreB.toLocaleString('ar-EG')}  {battle.host_b_name}
+          </Text>
+          <View style={styles.resultActions}>
+            {isHost ? <TouchableOpacity disabled={!!busyId} style={styles.rematchButton} onPress={rematch}><Text style={styles.actionText}>جولة تانية</Text></TouchableOpacity> : null}
+            <TouchableOpacity style={styles.finishButton} onPress={() => { setDismissed(true); onFinish?.(); }}><Text style={styles.actionText}>إنهاء</Text></TouchableOpacity>
           </View>
-          <Text style={styles.scoreHint}>النقاط تُحسب تلقائيًا من الهدايا التي تصل أثناء الجولة فقط.</Text>
         </View>
+      ) : null}
+
+      {incoming.filter((item) => item.id !== battle?.id).length > 0 && !battle ? (
+        <Text style={styles.stateHint}>لديك دعوة PK جديدة في انتظار الرد.</Text>
       ) : null}
 
       <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
@@ -324,11 +345,7 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
                     <Text style={styles.roomName}>{room.host_name}</Text>
                     <Text style={styles.roomTitle} numberOfLines={1}>{room.title}</Text>
                   </View>
-                  <TouchableOpacity
-                    disabled={!!busyId}
-                    style={styles.challengeButton}
-                    onPress={() => sendInvite(room)}
-                  >
+                  <TouchableOpacity disabled={!!busyId} style={styles.challengeButton} onPress={() => sendInvite(room)}>
                     <Text style={styles.challengeText}>{busyId === room.room_name ? '...' : 'PK'}</Text>
                   </TouchableOpacity>
                 </View>
@@ -338,48 +355,44 @@ export default function LiveBattlePanel({ userId, roomName, isHost = false, visi
         </View>
       </Modal>
     </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, maxHeight: 250, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  wrap: { marginTop: 0, minHeight: 112, maxHeight: 170, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
   title: { color: C.gold, fontSize: 14, fontWeight: 'bold' },
   subtitle: { color: C.muted, fontSize: 9, marginTop: 1 },
   inviteButton: { backgroundColor: C.pink, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 },
-  headerEndButton: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 11, paddingVertical: 8 },
+  actionFooter: { alignItems: 'flex-end', marginBottom: 7, marginRight: 4 },
+  headerAction: { backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'flex-end' },
+  endRoundButton: { backgroundColor: '#713348' },
+  headerActionText: { color: C.white, fontWeight: '900', fontSize: 10 },
   inviteText: { color: C.white, fontWeight: 'bold' },
-  inviteCard: { marginTop: 6, backgroundColor: C.card2, borderRadius: 10, padding: 8, borderWidth: 1, borderColor: C.gold },
-  resultCard: { marginTop: 6, backgroundColor: C.card2, borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#765A36' },
-  resultTitle: { color: C.gold, fontWeight: 'bold', textAlign: 'center' },
-  resultScore: { color: C.white, textAlign: 'center', marginTop: 8, fontSize: 12 },
-  resultWinner: { color: C.green, textAlign: 'center', marginTop: 6, fontWeight: 'bold' },
-  inviteTitle: { color: C.gold, fontWeight: 'bold', fontSize: 15 },
-  inviteBody: { color: C.white, marginTop: 6, lineHeight: 21 },
-  actions: { flexDirection: 'row', gap: 9, marginTop: 12 },
-  actionButton: { flex: 1, padding: 11, borderRadius: 10, alignItems: 'center' },
-  acceptButton: { backgroundColor: '#287B5B' },
-  rejectButton: { backgroundColor: '#663044' },
-  actionText: { color: C.white, fontWeight: 'bold' },
-  waitingCard: { marginTop: 6, padding: 8, backgroundColor: C.card2, borderRadius: 10 },
-  waitingTitle: { color: C.gold, fontWeight: 'bold' },
-  waitingBody: { color: C.white, marginTop: 5 },
-  cancelButton: { alignSelf: 'flex-start', marginTop: 9, padding: 8 },
-  cancelText: { color: '#FF9EAD', fontWeight: 'bold' },
-  scoreCard: { marginTop: 6, backgroundColor: '#241B35', borderRadius: 10, padding: 8, borderWidth: 1, borderColor: '#9B7840' },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  player: { flex: 1, alignItems: 'center', minWidth: 0 },
-  playerName: { color: C.white, fontWeight: 'bold', fontSize: 10, maxWidth: '100%' },
-  score: { color: C.gold, fontSize: 19, fontWeight: 'bold', marginTop: 2 },
-  versus: { alignItems: 'center', paddingHorizontal: 8 },
-  vs: { color: C.pink, fontSize: 14, fontWeight: '900' },
-  timerLabel: { color: C.muted, fontSize: 10, marginTop: 5 },
-  timer: { color: C.white, fontSize: 13, fontWeight: 'bold', fontVariant: ['tabular-nums'] },
-  scoreHint: { color: C.muted, fontSize: 9, textAlign: 'center', marginTop: 4 },
-  endBattleButton: { alignSelf: 'center', marginTop: 5, backgroundColor: '#713348', borderWidth: 1, borderColor: '#D96B91', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 6 },
-  endBattleText: { color: C.white, fontWeight: '900', fontSize: 12 },
+  stateBody: { alignItems: 'center', justifyContent: 'center', paddingTop: 9, gap: 4 },
+  stateTitle: { color: C.gold, fontSize: 16, fontWeight: '900' },
+  stateText: { color: C.white, fontSize: 12, fontWeight: '800' },
+  stateHint: { color: C.muted, fontSize: 10, textAlign: 'center', marginTop: 5 },
+  liveBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 7, gap: 5 },
+  playerScore: { flex: 1, minWidth: 0, alignItems: 'center' },
+  playerName: { color: C.white, fontSize: 11, fontWeight: '900', textAlign: 'center' },
+  score: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 3, minWidth: 62, textAlign: 'center', paddingHorizontal: 9, paddingVertical: 2, overflow: 'hidden', borderRadius: 9, borderWidth: 1, borderColor: '#8A6B35', backgroundColor: 'rgba(8,6,14,0.72)', fontVariant: ['tabular-nums'] },
+  timer: { minWidth: 66, alignItems: 'center', paddingHorizontal: 3 },
+  vs: { color: C.pink, fontSize: 13, fontWeight: '900' },
+  timerValue: { color: C.white, fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  roundLabel: { color: C.muted, fontSize: 8, marginTop: 1 },
+  resultBody: { alignItems: 'center', paddingTop: 5, gap: 3 },
+  resultTitle: { color: C.gold, fontSize: 16, fontWeight: '900' },
+  winnerName: { color: C.green, fontSize: 14, fontWeight: '900' },
+  loserName: { color: '#FF9EAD', fontSize: 10, fontWeight: '900' },
+  finalScore: { color: C.white, fontSize: 11, fontWeight: '800', marginTop: 2, textAlign: 'center' },
+  resultActions: { flexDirection: 'row', gap: 8, marginTop: 5 },
+  rematchButton: { backgroundColor: '#67334F', borderRadius: 8, paddingHorizontal: 15, paddingVertical: 7 },
+  finishButton: { backgroundColor: '#287B5B', borderRadius: 8, paddingHorizontal: 15, paddingVertical: 7 },
+  actionText: { color: C.white, fontWeight: '900', fontSize: 11 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'flex-end' },
   modal: { backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 28 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
