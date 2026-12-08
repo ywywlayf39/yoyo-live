@@ -12,6 +12,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
   AudioSession,
@@ -44,6 +45,9 @@ function formatBroadcastDuration(totalSeconds) {
 }
 
 function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userId, receiverId, roomName, broadcastDuration, isStandby, onStandbyChange, onOpenPackages, viewerPresenceReady, viewerCount = 0 }) {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const compactScreen = screenWidth < 430 || screenHeight < 760;
+  const narrowScreen = screenWidth < 350 || screenHeight < 650;
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const [micBusy, setMicBusy] = useState(false);
@@ -337,7 +341,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
   return (
     <View style={styles.room}>
-      {!cleanView ? <View style={styles.roomHeader}>
+      {!cleanView ? <View style={[styles.roomHeader, { top: Math.max(8, screenHeight * 0.014), left: narrowScreen ? 7 : 10, right: narrowScreen ? 7 : 10 }]}>
         <View style={styles.headerLeft}>
           <View style={styles.livePill}><Text style={styles.livePillText}>LIVE</Text></View>
           {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
@@ -355,12 +359,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
+      {!cleanView && !isCall ? <View style={[styles.headerDuration, { top: Math.max(66, screenHeight * 0.072), width: narrowScreen ? 82 : 96 }]}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
           style={[
             styles.entryBanner,
+            { top: Math.max(138, screenHeight * 0.18), left: narrowScreen ? 8 : 12, right: narrowScreen ? 8 : 12 }, 
             entryAnnouncement.is_vip && styles.entryBannerVip,
             entryAnnouncement.is_vip ? { transform: [{ scale: vipEntryScale }] } : null,
           ]}
@@ -391,9 +396,9 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {!cleanView && isHost && !isCall && toolsVisible ? (
-        <View style={styles.hostControls}>
+        <View style={[styles.hostControls, { top: Math.max(126, screenHeight * 0.145), left: 8, right: 8, gap: narrowScreen ? 6 : 9, flexWrap: 'wrap' }]}>
           <TouchableOpacity
-            style={[styles.standbyButton, showStandby && styles.standbyButtonActive]}
+            style={[styles.standbyButton, compactScreen && { flex: 0, width: '47%', minHeight: narrowScreen ? 38 : 42 }, showStandby && styles.standbyButtonActive]}
             onPress={async () => {
               const next = !showStandby;
               const { error: standbyError } = await supabase.rpc('yoyo_set_live_standby', {
@@ -411,7 +416,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           </TouchableOpacity>
           <TouchableOpacity
             disabled={micBusy}
-            style={[styles.micButton, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]}
+            style={[styles.micButton, compactScreen && { flex: 0, width: '47%', minHeight: narrowScreen ? 44 : 48 }, !isMicrophoneEnabled && styles.micButtonMuted, micBusy && { opacity: 0.6 }]}
             onPress={async () => {
               if (micBusy) return;
               setMicBusy(true);
@@ -428,14 +433,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
             <View style={styles.micButtonContent}><Text style={styles.micIcon}>{micBusy ? '…' : isMicrophoneEnabled ? '🎙️' : '🔇'}</Text><Text style={styles.micLabel}>{micBusy ? 'انتظر' : isMicrophoneEnabled ? 'الميكروفون مفتوح' : 'الميكروفون مكتوم'}</Text></View>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.filterMenuButton}
+            style={[styles.filterMenuButton, compactScreen && { flex: 0, width: '48%', minHeight: narrowScreen ? 38 : 42 }]}
             onPress={() => { setToolsVisible(false); setFiltersVisible(true); }}
             activeOpacity={0.85}
           >
             <Text style={styles.standbyButtonText}>✨ الفلاتر</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.pkToolsButton}
+            style={[styles.pkToolsButton, compactScreen && { flex: 0, width: '48%', minHeight: narrowScreen ? 38 : 42 }]}
             onPress={() => { setToolsVisible(false); setFiltersVisible(false); setPkPanelVisible(true); }}
             activeOpacity={0.85}
           >
@@ -490,7 +495,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
       {!cleanView && toolsVisible ? (
       <ScrollView
-        style={styles.overlayPanelsScroll}
+        style={[styles.overlayPanelsScroll, { top: screenHeight * 0.21, bottom: screenHeight * 0.19, left: narrowScreen ? 7 : 10, right: narrowScreen ? 7 : 10 }]}
         contentContainerStyle={styles.overlayPanelsContent}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
@@ -522,7 +527,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       </View>
 
       {!cleanView && isHost && !isCall && filtersVisible ? (
-        <View style={styles.filterPanel}>
+        <View style={[styles.filterPanel, { top: screenHeight * 0.20, left: narrowScreen ? 8 : 14, right: narrowScreen ? 8 : 14 }]}>
           <View style={styles.filterPanelHeader}>
             <Text style={styles.filterPanelTitle}>اختار فلتر البث</Text>
             <TouchableOpacity onPress={() => setFiltersVisible(false)} style={styles.filterPanelClose}>
@@ -552,14 +557,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
       {!cleanView ? <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
-        style={styles.toolsToggle}
+        style={[styles.toolsToggle, { top: Math.max(104, screenHeight * 0.125), left: narrowScreen ? 9 : 14 }]}
         onPress={() => { setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={[styles.cleanViewToggle, { top: Math.max(104, screenHeight * 0.125), right: narrowScreen ? 9 : 14 }]} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -1004,7 +1009,7 @@ const styles = StyleSheet.create({
   toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104, bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
+  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: '17%', left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
