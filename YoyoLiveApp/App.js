@@ -175,15 +175,28 @@ export default function App() {
             .from('user_blocks')
             .select('blocker_id, blocked_id')
             .or(`blocker_id.eq.${session.user.id},blocked_id.eq.${session.user.id}`);
-          if (blockError) {
-            console.error('YOYO LIVE block list failed:', blockError);
-            setLiveRooms(data || []);
-          } else {
-            const hiddenIds = new Set((blockRows || []).map((row) =>
-              row.blocker_id === session.user.id ? row.blocked_id : row.blocker_id
-            ));
-            setLiveRooms((data || []).filter((room) => !hiddenIds.has(room.host_id)));
+          const hiddenIds = blockError ? new Set() : new Set((blockRows || []).map((row) =>
+            row.blocker_id === session.user.id ? row.blocked_id : row.blocker_id
+          ));
+          if (blockError) console.error('YOYO LIVE block list failed:', blockError);
+          const visibleRooms = (data || []).filter((room) => !hiddenIds.has(room.host_id));
+          const hostIds = [...new Set(visibleRooms.map((room) => room.host_id).filter(Boolean))];
+          let photoById = {};
+          if (hostIds.length) {
+            const { data: hostProfiles, error: hostProfilesError } = await supabase
+              .from('member_public_profiles')
+              .select('id, avatar_url')
+              .in('id', hostIds);
+            if (!hostProfilesError) {
+              photoById = Object.fromEntries((hostProfiles || []).map((profile) => [profile.id, profile.avatar_url]));
+            } else {
+              console.warn('YOYO LIVE host preview photos unavailable:', hostProfilesError.message);
+            }
           }
+          if (active) setLiveRooms(visibleRooms.map((room) => ({
+            ...room,
+            host_avatar_url: photoById[room.host_id] || null,
+          })));
         }
         if (error) console.error('YOYO LIVE live rooms failed:', error);
       } catch (refreshError) {
@@ -1204,6 +1217,53 @@ export default function App() {
           </TouchableOpacity>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         </View>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 </View>
+        <View style={{ marginTop: 18, marginBottom: 4 }}>
+          <View style={{ marginHorizontal: 18, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <TouchableOpacity onPress={() => setShowDiscover(true)} activeOpacity={0.8}>
+              <Text style={{ color: C.pink, fontWeight: '900', fontSize: 13 }}>عرض الكل ←</Text>
+            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <Text style={{ color: C.white, fontWeight: '900', fontSize: 18 }}>البث المباشر الآن</Text>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF315D' }} />
+            </View>
+          </View>
+          {liveRooms.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 12 }}>
+              {liveRooms.map((room) => (
+                <TouchableOpacity
+                  key={room.id}
+                  activeOpacity={0.9}
+                  onPress={() => { setShowDiscover(false); setSelectedLive({ roomName: room.room_name, isHost: room.host_id === session?.user?.id, hostId: room.host_id, name: room.host_name || 'مذيع YOYO LIVE' }); }}
+                  style={{ width: 248, height: 174, borderRadius: 20, overflow: 'hidden', backgroundColor: '#241B35', borderWidth: 1, borderColor: '#8B4C9F' }}
+                >
+                  {room.host_avatar_url ? (
+                    <Image source={{ uri: room.host_avatar_url }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+                  ) : (
+                    <View style={{ position: 'absolute', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: '#302044' }}>
+                      <Text style={{ color: '#FFFFFF', fontSize: 54, fontWeight: '900' }}>{String(room.host_name || 'ي').trim().charAt(0)}</Text>
+                    </View>
+                  )}
+                  <View style={{ flex: 1, justifyContent: 'space-between', padding: 12, backgroundColor: 'rgba(8,5,15,0.43)' }}>
+                    <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E52D62', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
+                      <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '900' }}>LIVE الآن</Text>
+                    </View>
+                    <View>
+                      <Text numberOfLines={1} style={{ color: '#FFFFFF', textAlign: 'right', fontSize: 16, fontWeight: '900' }}>{room.host_name || 'مذيع YOYO LIVE'}</Text>
+                      <Text numberOfLines={1} style={{ color: '#F4EAFB', textAlign: 'right', fontSize: 12, marginTop: 4 }}>{room.title || 'بث مباشر'}</Text>
+                      <Text style={{ color: '#FFFFFF', textAlign: 'right', fontSize: 12, fontWeight: '800', marginTop: 8 }}>اضغط للدخول إلى البث ←</Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <TouchableOpacity onPress={() => setShowDiscover(true)} activeOpacity={0.85} style={{ marginHorizontal: 18, padding: 18, borderRadius: 18, backgroundColor: '#191424', borderWidth: 1, borderColor: '#49365F' }}>
+              <Text style={{ color: C.white, textAlign: 'right', fontWeight: '900', fontSize: 15 }}>مفيش بث مباشر حاليًا</Text>
+              <Text style={{ color: C.muted, textAlign: 'right', marginTop: 6, fontSize: 12 }}>ارجع بعد شوية واكتشف البثوث الجديدة، أو ابدأ بثك الآن.</Text>
+            </TouchableOpacity>
+          )}
+        </View>
         <TouchableOpacity
           onPress={() => setShowReferrals(true)}
           activeOpacity={0.88}
