@@ -94,7 +94,7 @@ assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'
 assert.ok(room.includes("top: '11%', left: 12") && room.includes("minWidth: 88, maxWidth: 112") && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
-assert.ok(room.includes('gap: 14, flexShrink: 0') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
+assert.ok(room.includes('!cleanView && toolsVisible') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('style={styles.leaveButton}') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
 assert.ok(room.includes("top: '17%', left: 12, right: 12") && room.includes("flexWrap: 'wrap'") && room.includes("justifyContent: 'center'"), 'Host controls must sit in their own row below the timer and header');
 assert.ok(chat.includes('maxHeight: 72') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 7'), 'Chat composer and messages must have compact spacing and centered RTL input');
 assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
