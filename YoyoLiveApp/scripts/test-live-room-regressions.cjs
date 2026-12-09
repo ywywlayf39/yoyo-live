@@ -107,7 +107,8 @@ assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginRight
 // PK microphone regression: activating PK must not force the host microphone on.
 // The mute button must remain an independent local-track toggle and must not touch
 // the separately owned opponent receive-only Room.
-const pkEffectStart = room.indexOf('// PK only changes the stage layout.');
+const pkEffectComment = room.indexOf('// PK only changes the stage layout.');
+const pkEffectStart = room.indexOf('  useEffect(() => {', pkEffectComment);
 const pkEffectEnd = room.indexOf('  useEffect(() => {', pkEffectStart + 10);
 const pkEffect = room.slice(pkEffectStart, pkEffectEnd);
 assert.ok(pkEffect.includes('setToolsVisible(false)') && pkEffect.includes('setFiltersVisible(false)'),
