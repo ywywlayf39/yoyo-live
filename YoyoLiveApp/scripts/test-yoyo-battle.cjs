@@ -112,7 +112,13 @@ assert.ok(stage.includes('primaryFeed') && stage.includes('primaryFeedSplit') &&
 assert.ok(!stage.includes('if (isCall || !isBattleActive)'), 'PK activation must not replace/unmount the primary video branch');
 assert.ok(stage.includes('onBattleActiveChange?.(isBattleActive)'), 'PK stage must notify the live screen when the round becomes active');
 assert.ok(stage.includes("backgroundColor: 'transparent'") && stage.includes('elevation: 1'), 'Native video surface must be stacked above a transparent stage background');
-assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.includes('localParticipant.setMicrophoneEnabled(true)'), 'Starting PK must auto-unmute each host device without changing viewer microphones');
+const pkLayoutComment = room.indexOf('// PK only changes the stage layout.');
+const pkLayoutStart = room.indexOf('  useEffect(() => {', pkLayoutComment);
+const pkLayoutEnd = room.indexOf('  useEffect(() => {', pkLayoutStart + 10);
+const pkLayoutEffect = room.slice(pkLayoutStart, pkLayoutEnd);
+assert.ok(pkLayoutComment >= 0 && pkLayoutStart > pkLayoutComment, 'PK layout effect must be present');
+assert.ok(pkLayoutEffect.includes('if (!pkActive || !isHost || isCall) return;'), 'PK layout effect must remain host-only and skip calls');
+assert.ok(!pkLayoutEffect.includes('setMicrophoneEnabled') && !pkLayoutEffect.includes('isMicrophoneEnabled'), 'Starting PK must preserve the host microphone choice and never auto-unmute');
 assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
 assert.ok(stage.includes('objectFit="contain"'), 'Both PK video panes must preserve the full camera frame in the split layout');
 
