@@ -117,26 +117,26 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 10, right: 10, bottom: 26, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  header: { alignSelf: 'flex-end', flexDirection: 'column', alignItems: 'flex-end', gap: 12, justifyContent: 'flex-start', marginBottom: 16, marginRight: 46, minWidth: 148, backgroundColor: 'rgba(12,9,20,0.58)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8 },
+  wrap: { position: 'absolute', left: 8, right: 8, bottom: 10, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
+  header: { alignSelf: 'flex-start', flexDirection: 'column', alignItems: 'flex-start', gap: 7, justifyContent: 'flex-start', marginBottom: 8, marginLeft: 52, marginRight: 0, minWidth: 140, maxWidth: '72%', backgroundColor: 'rgba(12,9,20,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
   toggle: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 9, minWidth: 112, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   open: { backgroundColor: '#8655F5' },
   closed: { backgroundColor: '#493078' },
   toggleText: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
-  list: { maxHeight: 60, minHeight: 20, maxWidth: '76%' },
+  list: { maxHeight: 72, minHeight: 20, maxWidth: '82%' },
   message: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, gap: 7, backgroundColor: 'rgba(12,9,20,0.48)', borderRadius: 12 },
   messageContent: { flex: 1, minWidth: 0 },
   miniAvatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#30243E' },
   name: { color: '#D9C9FF', fontSize: 11, fontWeight: 'bold' },
   body: { color: COLORS.white, fontSize: 12, flex: 1, lineHeight: 17, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3 },
   
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, marginBottom: 14, padding: 7, backgroundColor: 'rgba(12,9,20,0.78)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.55)' },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 6, marginBottom: 4, padding: 6, backgroundColor: 'rgba(12,9,20,0.78)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.55)' },
   input: { flex: 1, color: COLORS.white, backgroundColor: 'rgba(50,40,69,0.96)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, textAlign: 'center', writingDirection: 'rtl', fontSize: 13, minWidth: 0 },
-  quickGift: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#7045A8', borderWidth: 1, borderColor: '#C5A7FF', alignItems: 'center', justifyContent: 'center' },
+  quickGift: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#7045A8', borderWidth: 1, borderColor: '#C5A7FF', alignItems: 'center', justifyContent: 'center' },
   quickGiftText: { fontSize: 20 },
-  send: { backgroundColor: '#8655F5', borderRadius: 13, paddingHorizontal: 16, paddingVertical: 11, marginLeft: 0, minWidth: 70, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  send: { backgroundColor: '#8655F5', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 10, marginLeft: 0, minWidth: 62, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
   sendText: { color: COLORS.white, fontWeight: 'bold', fontSize: 12 },
   closedHint: { color: COLORS.muted, fontSize: 11, textAlign: 'center', paddingVertical: 8 },
 });
