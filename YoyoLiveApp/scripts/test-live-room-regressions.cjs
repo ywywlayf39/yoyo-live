@@ -101,7 +101,7 @@ assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.inclu
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes("cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%'"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
-assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginRight: 46") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments close control must sit above the comments title with clear spacing from the side arrow');
+assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginLeft: 52") && chat.includes("maxWidth: '72%'") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments close control must sit above the comments title with clear spacing from the side arrow');
 
 
 // PK microphone regression: activating PK must not force the host microphone on.
