@@ -102,3 +102,20 @@ assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.inclu
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
 assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginRight: 46") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments close control must sit above the comments title with clear spacing from the side arrow');
+
+
+// PK microphone regression: activating PK must not force the host microphone on.
+// The mute button must remain an independent local-track toggle and must not touch
+// the separately owned opponent receive-only Room.
+const pkEffectStart = room.indexOf('// PK only changes the stage layout.');
+const pkEffectEnd = room.indexOf('  useEffect(() => {', pkEffectStart + 10);
+const pkEffect = room.slice(pkEffectStart, pkEffectEnd);
+assert.ok(pkEffect.includes('setToolsVisible(false)') && pkEffect.includes('setFiltersVisible(false)'),
+  'Entering PK must still close overlapping tools and filters');
+assert.ok(!pkEffect.includes('setMicrophoneEnabled') && !pkEffect.includes('isMicrophoneEnabled'),
+  'Entering PK must not force the host microphone on or override a manual mute');
+assert.ok(room.includes('await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)'),
+  'The microphone button must continue toggling only the local microphone track');
+assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('opponentConnection'),
+  'PK opponent receive-only room must remain mounted independently of microphone state');
+console.log('YOYO PK microphone mute isolation regression checks passed.');
