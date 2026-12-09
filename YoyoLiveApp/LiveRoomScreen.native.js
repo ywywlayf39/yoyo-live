@@ -277,17 +277,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, isHost, onStandbyChange]);
   const videoTracks = tracks.filter(isTrackReference);
 
-  // Starting PK must not leave the host's microphone muted or tools covering the stage.
+  // PK only changes the stage layout. Never force the microphone on when PK
+  // becomes active: the host must be able to mute/unmute without changing either
+  // LiveKit room connection or interrupting the opponent's receive-only room.
   useEffect(() => {
     if (!pkActive || !isHost || isCall) return;
     setToolsVisible(false);
     setFiltersVisible(false);
-    if (!isMicrophoneEnabled && localParticipant) {
-      localParticipant.setMicrophoneEnabled(true).catch((micError) => {
-        console.warn('YOYO LIVE could not auto-unmute host for PK:', micError?.message || micError);
-      });
-    }
-  }, [pkActive, isHost, isCall, isMicrophoneEnabled, localParticipant]);
+  }, [pkActive, isHost, isCall]);
 
   useEffect(() => {
     if (!isHost || isCall) return;
