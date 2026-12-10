@@ -169,7 +169,7 @@ export default function LiveBattleStage({
     <VideoTrack
       key={track.publication.trackSid || 'primary-' + track.participant.identity + '-' + index}
       trackRef={track}
-      objectFit="contain"
+      objectFit="cover"
       style={styles.video}
     />
   )) : (
@@ -251,7 +251,7 @@ export default function LiveBattleStage({
           ) : null}
           <View style={styles.opponentPane}>
             {opponentVideo ? (
-              <VideoTrack trackRef={opponentVideo} objectFit="contain" style={styles.video} />
+              <VideoTrack trackRef={opponentVideo} objectFit="cover" style={styles.video} />
             ) : (
               <View style={styles.waiting}>
                 {opponentAvatar ? <Image source={{ uri: opponentAvatar }} style={styles.waitingAvatar} /> : <Text style={styles.waitingEmoji}>👤</Text>}
