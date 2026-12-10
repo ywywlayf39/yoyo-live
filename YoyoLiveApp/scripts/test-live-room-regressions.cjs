@@ -59,8 +59,8 @@ console.log('YOYO LIVE room navigation, music memory, playback, and exit regress
 
 assert.ok(room.includes("yoyo_live_viewer_heartbeat") && room.includes("setViewerCount(Math.max(0, Number(audience || 0)))"),
   'Live header must show audience count returned by the shared viewer heartbeat');
-assert.ok(room.includes("live-room-likes-") && room.includes("accessibilityLabel=\"إعجاب بالبث\""),
-  'Live viewers must be able to send visible realtime likes');
+assert.ok(room.includes("live-room-likes-") && room.includes('accessibilityLabel="إعجاب بالبث"') && room.includes("onPress={sendLike}") && room.includes("styles.liveLikeButton") && room.includes("setLikesCount((count) => count + 1)"),
+  "Live viewers must have a visible like button wired to the realtime broadcast and live counter");
 assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
   'Viewers must be able to hide live controls for a clean full-screen view');
 assert.ok(room.includes("infoPanelTitle") && room.includes("معلومات البث") && room.includes("مدة البث") && room.includes("نقاط الهدايا"),
