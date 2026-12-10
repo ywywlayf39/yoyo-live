@@ -501,6 +501,19 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </Pressable>
       ) : null}
 
+      {!cleanView && !isCall ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="إعجاب بالبث"
+          style={styles.liveLikeButton}
+          onPress={sendLike}
+          activeOpacity={0.78}
+        >
+          <Text style={styles.liveLikeIcon}>♥</Text>
+          <Text style={styles.liveLikeCount}>{Number(likesCount || 0).toLocaleString('en-US')}</Text>
+        </TouchableOpacity>
+      ) : null}
+
       {!cleanView && toolsVisible ? (
       <ScrollView
         style={styles.overlayPanelsScroll}
@@ -995,6 +1008,9 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
+  liveLikeButton: { position: 'absolute', right: 16, bottom: 286, zIndex: 140, elevation: 50, minWidth: 54, minHeight: 58, borderRadius: 18, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  liveLikeIcon: { color: '#FF5C9D', fontSize: 27, lineHeight: 31, fontWeight: '900' },
+  liveLikeCount: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', marginTop: 1 },
   infoToggle: { position: 'absolute', top: 66, right: 12, zIndex: 330, elevation: 80, minWidth: 76, height: 40, borderRadius: 14, borderWidth: 1, borderColor: '#B98AFF', backgroundColor: 'rgba(36,23,58,0.96)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, shadowColor: '#8655F5', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   infoToggleIcon: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
   infoToggleLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
