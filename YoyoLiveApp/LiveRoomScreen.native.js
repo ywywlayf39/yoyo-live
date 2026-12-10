@@ -67,6 +67,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const tapReactionChannelRef = useRef(null);
   const tapStageSizeRef = useRef({ width: 1, height: 1 });
   const likeChannelRef = useRef(null);
+  const lastLikeTapAtRef = useRef(0);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
   const [entryAnnouncement, setEntryAnnouncement] = useState(null);
@@ -182,9 +183,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, userId]);
 
   const sendLike = async () => {
+    const now = Date.now();
+    // Ignore accidental duplicate taps from a single press/rapid touch repeat.
+    if (now - lastLikeTapAtRef.current < 500) return;
+    lastLikeTapAtRef.current = now;
     setLikesCount((count) => count + 1);
     try {
-      await likeChannelRef.current?.send({ type: 'broadcast', event: 'like', payload: { at: Date.now() } });
+      await likeChannelRef.current?.send({ type: 'broadcast', event: 'like', payload: { at: now } });
     } catch (likeError) {
       console.warn('YOYO LIVE like broadcast failed:', likeError?.message || likeError);
     }
@@ -1032,7 +1037,7 @@ const styles = StyleSheet.create({
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
-  overlayPanelsScroll: { position: 'absolute', top: '23%', left: 10, right: 10, bottom: '22%', zIndex: 35, elevation: 8 },
+  overlayPanelsScroll: { position: 'absolute', top: '29%', left: 10, right: 10, bottom: '22%', zIndex: 35, elevation: 8 },
   filterPanel: { position: 'absolute', top: '22%', left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
   filterPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
   filterPanelTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'right' },
@@ -1045,21 +1050,21 @@ const styles = StyleSheet.create({
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
   toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%', bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  pkToolsButton: { flex: 0.85, minWidth: 0, minHeight: 42, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
   pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%', zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: '17%', left: 12, right: 12, zIndex: 55, elevation: 18, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 0 },
-  standbyButton: { flex: 1, minHeight: 38, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButton: { flex: 1, minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  micIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
-  micLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center' },
+  hostControls: { position: 'absolute', top: '17%', left: 12, right: 12, zIndex: 55, elevation: 18, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 0 },
+  standbyButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  micButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 10, paddingVertical: 3, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 0 },
+  micIcon: { color: '#FFFFFF', fontSize: 15, lineHeight: 17, textAlign: 'center', includeFontPadding: false },
+  micLabel: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', textAlign: 'center' },
   micButtonMuted: { backgroundColor: '#733347', borderColor: '#C45C78' },
-  filterMenuButton: { flex: 0.72, minHeight: 38, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  filterMenuButton: { flex: 0.85, minWidth: 0, minHeight: 42, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   standbyButtonActive: { backgroundColor: '#245A48', borderColor: '#3E9B78' },
   standbyButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: 'bold' },
   standbyView: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20 },
