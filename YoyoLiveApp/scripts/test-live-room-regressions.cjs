@@ -81,7 +81,7 @@ assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0,
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 6, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 48") && chat.includes("left: 8") && chat.includes("right: 8") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
+assert.ok(chat.includes("bottom: 12") && chat.includes("left: 12") && chat.includes("right: 12") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
   'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
@@ -93,15 +93,15 @@ assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gi
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
 assert.ok(room.includes("infoValue") && room.includes("broadcastDuration || '--:--:--'"), 'Broadcast duration must be shown inside the information panel');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
-assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
+assert.ok(battleStage.includes('objectFit="cover"'), 'Live and PK camera panes must fill their portrait frames without letterboxing');
 assert.ok(room.includes('!cleanView && toolsVisible') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('style={styles.leaveButton}') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
 assert.ok(room.includes("top: '17%', left: 12, right: 12") && room.includes("flexWrap: 'nowrap'") && room.includes("top: '29%', left: 10, right: 10") && room.includes("flexWrap: 'wrap'") && room.includes("justifyContent: 'center'"), 'Host controls must sit in their own row below the timer and header');
-assert.ok(chat.includes('maxHeight: 88') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 7'), 'Chat composer and messages must have compact spacing and centered RTL input');
+assert.ok(chat.includes('maxHeight: 112') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 7'), 'Chat messages must remain readable above the fixed RTL composer');
 assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes("cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%'"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
-assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("marginLeft: 52") && chat.includes("maxWidth: '72%'") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments close control must sit above the comments title with clear spacing from the side arrow');
+assert.ok(chat.includes("flexDirection: 'row'") && chat.includes("marginLeft: 0") && chat.includes("maxWidth: '100%'") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments toggle and title must share a compact header row without overlapping messages');
 
 
 // PK microphone regression: activating PK must not force the host microphone on.
@@ -119,4 +119,12 @@ assert.ok(room.includes('await localParticipant.setMicrophoneEnabled(!isMicropho
   'The microphone button must continue toggling only the local microphone track');
 assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('opponentConnection'),
   'PK opponent receive-only room must remain mounted independently of microphone state');
+
+assert.ok(chat.includes('setInterval(() => { if (active) load(); }, 2500)') && chat.includes('await load();'),
+  'Live comments must recover missed Realtime events by polling and refresh immediately after sending');
+assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes('bottom: 206'),
+  'PK panel and live like action must occupy separate overlay zones');
+assert.ok(battleStage.includes('objectFit="cover"'),
+  'Both sides of the PK split-screen must fill their portrait video panes');
+
 console.log('YOYO PK microphone mute isolation regression checks passed.');
