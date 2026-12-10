@@ -63,8 +63,8 @@ assert.ok(room.includes("live-room-likes-") && room.includes("accessibilityLabel
   'Live viewers must be able to send visible realtime likes');
 assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
   'Viewers must be able to hide live controls for a clean full-screen view');
-assert.ok(room.includes("المذيع:") && room.includes("مدة البث"),
-  'Live header must clearly label the host and center the broadcast duration');
+assert.ok(room.includes("infoPanelTitle") && room.includes("معلومات البث") && room.includes("مدة البث") && room.includes("نقاط الهدايا"),
+  'Live broadcast metrics must be grouped inside one expandable information panel');
 assert.ok(room.includes("styles.leaveButton") && room.includes("minWidth: 92"),
   'End-live action must be compact instead of occupying the bottom screen');
 assert.ok(chat.includes("onQuickGift") && chat.includes("styles.quickGift") && chat.includes("gap: 7"),
@@ -73,16 +73,16 @@ assert.ok(gift.includes("width: '23.5%', minHeight: 88") && gift.includes("fontS
 assert.ok(gift.includes("styles.giftActionRow") && gift.includes("accessibilityLabel={soundEnabled ? 'كتم صوت الهدايا'"),
   'Gift actions must be aligned in a spaced row and gift sound must be a clear speaker icon');
 
-assert.ok(room.includes("headerDuration") && room.includes("top: '11%'") && room.includes("minWidth: 88") && room.includes("maxWidth: 112") && room.includes("durationText: { color: '#FFFFFF', fontSize: 10"),
-  'Live duration must stay in a compact independent position below the header');
+assert.ok(room.includes("infoToggle") && room.includes("infoPanel") && room.includes("infoPanelHeader") && room.includes("infoSettings"),
+  'Broadcast details must stay grouped in a polished expandable information panel');
 assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButtonText}>×"),
   'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes("gap: 8, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 10") && chat.includes("left: 8") && chat.includes("right: 8"),
-  'Live chat composer must keep a 16px lower breathing margin above Android navigation');
+assert.ok(chat.includes("bottom: 30") && chat.includes("left: 8") && chat.includes("right: 8") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
+  'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
 assert.ok(voice.includes("bottom:30") && voice.includes("paddingBottom:330"),
@@ -91,7 +91,7 @@ assert.ok(gift.includes("maxHeight: '76%'") && gift.includes('paddingBottom: 38'
 assert.ok(gift.includes('minHeight: 44') && gift.includes('paddingBottom: 2'), 'Gift send action must remain compact and visible above Android navigation');
 assert.ok(gift.includes('maxHeight: 164') && gift.includes('minHeight: 88'), 'Gift catalogue must use compact scrollable cards');
 assert.ok(gift.includes('maxHeight: 112') && gift.includes('nestedScrollEnabled'), 'Lucky reward odds must scroll inside a compact area instead of pushing the send button off-screen');
-assert.ok(room.includes("top: '11%', left: 12") && room.includes("minWidth: 88, maxWidth: 112") && room.includes('durationText: { color: \'#FFFFFF\', fontSize: 10'), 'Broadcast duration must stay in a compact upper-left slot below the header');
+assert.ok(room.includes("infoValue") && room.includes("broadcastDuration || '--:--:--'"), 'Broadcast duration must be shown inside the information panel');
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
 assert.ok(room.includes('!cleanView && toolsVisible') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('style={styles.leaveButton}') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
