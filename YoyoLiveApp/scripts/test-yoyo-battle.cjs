@@ -112,7 +112,13 @@ assert.ok(stage.includes('primaryFeed') && stage.includes('primaryFeedSplit') &&
 assert.ok(!stage.includes('if (isCall || !isBattleActive)'), 'PK activation must not replace/unmount the primary video branch');
 assert.ok(stage.includes('onBattleActiveChange?.(isBattleActive)'), 'PK stage must notify the live screen when the round becomes active');
 assert.ok(stage.includes("backgroundColor: 'transparent'") && stage.includes('elevation: 1'), 'Native video surface must be stacked above a transparent stage background');
-assert.ok(room.includes('if (!pkActive || !isHost || isCall) return;') && room.includes('localParticipant.setMicrophoneEnabled(true)'), 'Starting PK must auto-unmute each host device without changing viewer microphones');
+const pkLayoutComment = room.indexOf('// PK only changes the stage layout.');
+const pkLayoutStart = room.indexOf('  useEffect(() => {', pkLayoutComment);
+const pkLayoutEnd = room.indexOf('  useEffect(() => {', pkLayoutStart + 10);
+const pkLayoutEffect = room.slice(pkLayoutStart, pkLayoutEnd);
+assert.ok(pkLayoutComment >= 0 && pkLayoutStart > pkLayoutComment, 'PK layout effect must be present');
+assert.ok(pkLayoutEffect.includes('if (!pkActive || !isHost || isCall) return;'), 'PK layout effect must remain host-only and skip calls');
+assert.ok(!pkLayoutEffect.includes('setMicrophoneEnabled') && !pkLayoutEffect.includes('isMicrophoneEnabled'), 'Starting PK must preserve the host microphone choice and never auto-unmute');
 assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
 assert.ok(stage.includes('objectFit="contain"'), 'Both PK video panes must preserve the full camera frame in the split layout');
 
@@ -143,7 +149,7 @@ assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && roo
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
 assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
-assert.ok(room.includes('left: 14, right: undefined, top: 104, bottom: undefined, zIndex: 110'), 'Live tools/menu button must remain at the left-side position below the room header');
+assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes('zIndex: 110'), 'Live tools/menu button must remain at the left-side position below the room header with responsive positioning');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');
 assert.ok(stage.includes('connectionAttemptsRef.current >= 5') && stage.includes('connectionAttemptsRef.current += 1'), 'Opponent LiveKit connection retries must stop after five total attempts');

@@ -53,10 +53,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [hostFrameCode, setHostFrameCode] = useState(null);
   const [hostTitle, setHostTitle] = useState(null);
   const [toolsVisible, setToolsVisible] = useState(false);
+  const [infoPanelVisible, setInfoPanelVisible] = useState(false);
   const [pkPanelVisible, setPkPanelVisible] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [cleanView, setCleanView] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
+  const [isLiked, setIsLiked] = useState(false);
+  const likedUsersRef = useRef(new Set());
   const [giftPointsCount, setGiftPointsCount] = useState(0);
   const giftEventRealtimeRef = useRef(new Map());
   const giftEventFetchedRef = useRef(new Set());
@@ -66,6 +69,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const tapReactionChannelRef = useRef(null);
   const tapStageSizeRef = useRef({ width: 1, height: 1 });
   const likeChannelRef = useRef(null);
+  const lastLikeTapAtRef = useRef(0);
   const [selectedVideoFilter, setSelectedVideoFilter] = useState('none');
   const [reportDialogVisible, setReportDialogVisible] = useState(false);
   const [entryAnnouncement, setEntryAnnouncement] = useState(null);
@@ -76,8 +80,22 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
 
   useEffect(() => {
     if (!roomName || isCall) return undefined;
+    likedUsersRef.current = new Set();
+    setLikesCount(0);
+    setIsLiked(false);
     const channel = supabase.channel('live-room-likes-' + roomName, { config: { broadcast: { self: false } } })
-      .on('broadcast', { event: 'like' }, () => setLikesCount((count) => count + 1))
+      .on('broadcast', { event: 'like' }, ({ payload }) => {
+        const senderId = payload?.userId ? String(payload.userId) : '';
+        if (!senderId) return;
+        likedUsersRef.current.add(senderId);
+        setLikesCount(likedUsersRef.current.size);
+      })
+      .on('broadcast', { event: 'unlike' }, ({ payload }) => {
+        const senderId = payload?.userId ? String(payload.userId) : '';
+        if (!senderId) return;
+        likedUsersRef.current.delete(senderId);
+        setLikesCount(likedUsersRef.current.size);
+      })
       .subscribe();
     likeChannelRef.current = channel;
     return () => { likeChannelRef.current = null; supabase.removeChannel(channel); };
@@ -181,9 +199,23 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, userId]);
 
   const sendLike = async () => {
-    setLikesCount((count) => count + 1);
+    const now = Date.now();
+    // Ignore only duplicate native press events; a deliberate second tap toggles the like off.
+    if (now - lastLikeTapAtRef.current < 120) return;
+    lastLikeTapAtRef.current = now;
+    const senderId = userId ? String(userId) : '';
+    if (!senderId) return;
+    const nextLiked = !likedUsersRef.current.has(senderId);
+    if (nextLiked) likedUsersRef.current.add(senderId);
+    else likedUsersRef.current.delete(senderId);
+    setIsLiked(nextLiked);
+    setLikesCount(likedUsersRef.current.size);
     try {
-      await likeChannelRef.current?.send({ type: 'broadcast', event: 'like', payload: { at: Date.now() } });
+      await likeChannelRef.current?.send({
+        type: 'broadcast',
+        event: nextLiked ? 'like' : 'unlike',
+        payload: { at: now, userId: senderId },
+      });
     } catch (likeError) {
       console.warn('YOYO LIVE like broadcast failed:', likeError?.message || likeError);
     }
@@ -277,17 +309,14 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   }, [roomName, isCall, isHost, onStandbyChange]);
   const videoTracks = tracks.filter(isTrackReference);
 
-  // Starting PK must not leave the host's microphone muted or tools covering the stage.
+  // PK only changes the stage layout. Never force the microphone on when PK
+  // becomes active: the host must be able to mute/unmute without changing either
+  // LiveKit room connection or interrupting the opponent's receive-only room.
   useEffect(() => {
     if (!pkActive || !isHost || isCall) return;
     setToolsVisible(false);
     setFiltersVisible(false);
-    if (!isMicrophoneEnabled && localParticipant) {
-      localParticipant.setMicrophoneEnabled(true).catch((micError) => {
-        console.warn('YOYO LIVE could not auto-unmute host for PK:', micError?.message || micError);
-      });
-    }
-  }, [pkActive, isHost, isCall, isMicrophoneEnabled, localParticipant]);
+  }, [pkActive, isHost, isCall]);
 
   useEffect(() => {
     if (!isHost || isCall) return;
@@ -343,19 +372,34 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
         <View style={styles.headerInfo}>
-          <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
+          <Text numberOfLines={1} style={styles.hostName}>{hostName || 'YOYO LIVE'}</Text>
           <TitleBadge compact code={hostTitle} />
-          <View style={styles.liveStatsRow}>
-            <Text style={styles.liveStatsText}>⭐ نقاط الهدايا: {Number(giftPointsCount || 0).toLocaleString('en-US')}</Text>
-            <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
-              <Text style={styles.likeButtonText}>♥</Text>
-            </TouchableOpacity>
-          </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
+      {!cleanView && !isCall ? (
+        <>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={infoPanelVisible ? 'إغلاق معلومات البث' : 'معلومات البث'} style={styles.infoToggle} onPress={() => setInfoPanelVisible((visible) => !visible)} activeOpacity={0.86}>
+            <Text style={styles.infoToggleIcon}>ⓘ</Text>
+            <Text style={styles.infoToggleLabel}>معلومات</Text>
+          </TouchableOpacity>
+          {infoPanelVisible ? (
+            <View style={styles.infoPanel}>
+              <View style={styles.infoPanelHeader}>
+                <Text style={styles.infoPanelTitle}>✦ معلومات البث</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="إغلاق معلومات البث" onPress={() => setInfoPanelVisible(false)} style={styles.infoPanelClose}><Text style={styles.infoPanelCloseText}>×</Text></TouchableOpacity>
+              </View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{broadcastDuration || '--:--:--'}</Text><Text style={styles.infoLabel}>مدة البث</Text><Text style={styles.infoEmoji}>◷</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>المشاهدون</Text><Text style={styles.infoEmoji}>◉</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(giftPointsCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>نقاط الهدايا</Text><Text style={styles.infoEmoji}>🎁</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(likesCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>الإعجابات</Text><Text style={styles.infoEmoji}>♥</Text></View>
+              <View style={styles.infoRow}><Text style={[styles.infoValue, !isMicrophoneEnabled && styles.infoMuted]}>{isMicrophoneEnabled ? 'مفتوح' : 'مكتوم'}</Text><Text style={styles.infoLabel}>الميكروفون</Text><Text style={styles.infoEmoji}>🎙</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{pkActive ? 'نشط' : 'غير نشط'}</Text><Text style={styles.infoLabel}>تحدي PK</Text><Text style={styles.infoEmoji}>⚔</Text></View>
+              <TouchableOpacity accessibilityRole="button" onPress={() => { setInfoPanelVisible(false); setToolsVisible(true); }} style={styles.infoSettings}><Text style={styles.infoSettingsText}>⚙ إعدادات وأدوات البث</Text></TouchableOpacity>
+            </View>
+          ) : null}
+        </>
+      ) : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -488,6 +532,19 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         </Pressable>
       ) : null}
 
+      {!cleanView && !isCall ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isLiked ? "إلغاء الإعجاب" : "إعجاب بالبث"}
+          style={styles.liveLikeButton}
+          onPress={sendLike}
+          activeOpacity={0.78}
+        >
+          <Text style={[styles.liveLikeIcon, isLiked && styles.liveLikeIconActive]}>♥</Text>
+          <Text style={styles.liveLikeCount}>{Number(likesCount || 0).toLocaleString('en-US')}</Text>
+        </TouchableOpacity>
+      ) : null}
+
       {!cleanView && toolsVisible ? (
       <ScrollView
         style={styles.overlayPanelsScroll}
@@ -553,13 +610,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
         style={styles.toolsToggle}
-        onPress={() => { setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
+        onPress={() => { setInfoPanelVisible(false); setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setInfoPanelVisible(false); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -960,19 +1017,19 @@ const styles = StyleSheet.create({
   tapReactionEmoji: { fontSize: 42, textShadowColor: '#FF70C8', textShadowRadius: 14, includeFontPadding: false },
   tapReactionSparkle: { position: 'absolute', right: 0, top: 0, fontSize: 17 },
 
-  roomHeader: { position: 'absolute', top: 18, left: 10, right: 10, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 },
+  roomHeader: { position: 'absolute', top: 10, left: 12, right: 12, zIndex: 160, elevation: 60, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingTop: 4 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1, maxWidth: '42%', flexWrap: 'wrap' },
   headerViewerCount: { minWidth: 46, height: 38, borderRadius: 12, backgroundColor: 'rgba(20,14,30,0.96)', borderWidth: 1.5, borderColor: '#B99AFF', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, flexDirection: 'row', gap: 4 },
   headerViewerCountIcon: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
   headerViewerCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  headerInfo: { flex: 1, flexShrink: 1, alignItems: 'flex-end', marginLeft: 14, paddingRight: 2, maxWidth: '48%' },
+  headerInfo: { flex: 1, flexShrink: 1, minWidth: 0, alignItems: 'flex-end', marginLeft: 7, paddingRight: 2, maxWidth: '56%' },
   hostName: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'right', lineHeight: 21 },
-  liveStatsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 3 },
+  liveStatsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 3, maxWidth: '100%' },
   liveStatsText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', backgroundColor: 'rgba(15,11,25,0.78)', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, overflow: 'hidden' },
   likeButton: { width: 28, height: 26, borderRadius: 9, backgroundColor: '#D9436B', alignItems: 'center', justifyContent: 'center' },
   likeButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
   roomStatus: { color: '#F1E8F8', fontSize: 13, lineHeight: 18, fontWeight: '700', marginTop: 17, textAlign: 'right' },
-  entryBanner: { position: 'absolute', top: 226, left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
+  entryBanner: { position: 'absolute', top: '24%', left: 12, right: 12, minHeight: 48, zIndex: 190, elevation: 85, flexDirection: 'row-reverse', alignItems: 'center', gap: 9, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(23,18,34,0.96)', borderWidth: 1, borderColor: '#9B83B7' },
   entryBannerVip: { backgroundColor: 'rgba(48,34,12,0.97)', borderWidth: 2, borderColor: '#F5C451', shadowColor: '#F5C451', shadowOpacity: 0.65, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
   entryAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F' },
   entryAvatarFallback: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#34263F', alignItems: 'center', justifyContent: 'center' },
@@ -982,15 +1039,33 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { position: 'absolute', top: 78, left: 14, right: undefined, width: 88, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 5, paddingVertical: 3, borderRadius: 8 },
+  liveLikeButton: { position: 'absolute', right: 16, bottom: 286, zIndex: 140, elevation: 50, minWidth: 54, minHeight: 58, borderRadius: 18, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  liveLikeIcon: { color: '#FF5C9D', fontSize: 27, lineHeight: 31, fontWeight: '900' },
+  liveLikeIconActive: { color: '#FFFFFF' },
+  liveLikeCount: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', marginTop: 1 },
+  infoToggle: { position: 'absolute', top: 66, right: 12, zIndex: 330, elevation: 80, minWidth: 76, height: 40, borderRadius: 14, borderWidth: 1, borderColor: '#B98AFF', backgroundColor: 'rgba(36,23,58,0.96)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, shadowColor: '#8655F5', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  infoToggleIcon: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  infoToggleLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  infoPanel: { position: 'absolute', top: 112, right: 12, width: 238, maxWidth: '76%', zIndex: 325, elevation: 78, backgroundColor: 'rgba(17,12,31,0.97)', borderWidth: 1.2, borderColor: '#A66BFF', borderRadius: 18, padding: 12, shadowColor: '#8655F5', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  infoPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  infoPanelTitle: { color: '#F2D9FF', fontSize: 14, fontWeight: '900' },
+  infoPanelClose: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#39264F', alignItems: 'center', justifyContent: 'center' },
+  infoPanelCloseText: { color: '#FFFFFF', fontSize: 20, lineHeight: 22 },
+  infoRow: { minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: 'rgba(185,154,255,0.18)', gap: 6 },
+  infoValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', minWidth: 48 },
+  infoLabel: { color: '#C9B9E6', fontSize: 11, fontWeight: '700', flex: 1, textAlign: 'right' },
+  infoEmoji: { color: '#E5C7FF', fontSize: 17, width: 24, textAlign: 'center' },
+  infoMuted: { color: '#FF8CA7' },
+  infoSettings: { marginTop: 10, minHeight: 38, borderRadius: 12, backgroundColor: '#39245A', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#8053B7' },
+  infoSettingsText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   durationLabel: { color: '#F2DDFB', fontSize: 8, fontWeight: '800', marginBottom: 0 },
   durationText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   livePillText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 12 },
   videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0, backgroundColor: '#05040A', zIndex: 0, elevation: 0, overflow: 'hidden' },
   video: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%', backgroundColor: '#05040A', borderRadius: 0 },
-  overlayPanelsScroll: { position: 'absolute', top: 236, left: 10, right: 10, bottom: 190, zIndex: 35, elevation: 8 },
-  filterPanel: { position: 'absolute', top: 236, left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
+  overlayPanelsScroll: { position: 'absolute', top: '29%', left: 10, right: 10, bottom: '22%', zIndex: 35, elevation: 8 },
+  filterPanel: { position: 'absolute', top: '22%', left: 14, right: 14, zIndex: 118, elevation: 36, backgroundColor: 'rgba(15,11,25,0.97)', borderWidth: 1, borderColor: '#8655F5', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
   filterPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
   filterPanelTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '900', textAlign: 'right' },
   filterPanelClose: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: '#34263F' },
@@ -1001,22 +1076,22 @@ const styles = StyleSheet.create({
   filterChoiceEmoji: { fontSize: 21, marginBottom: 4 },
   filterChoiceLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   filterHint: { color: '#BFB3C8', fontSize: 10, textAlign: 'center', marginTop: 8 },
-  toolsToggle: { position: 'absolute', left: 14, right: undefined, top: 104, bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
-  pkToolsButton: { flex: 0.72, minHeight: 38, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%', bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
+  pkToolsButton: { flex: 0.85, minWidth: 0, minHeight: 42, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
   pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
-  cleanViewToggle: { position: 'absolute', right: 14, left: undefined, top: 126, zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
+  cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%', zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
   overlayPanelsContent: { paddingBottom: 12, gap: 10 },
-  hostControls: { position: 'absolute', top: 174, left: 14, right: 14, zIndex: 55, elevation: 18, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 0 },
-  standbyButton: { flex: 1, minHeight: 38, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButton: { flex: 1, minHeight: 62, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  micIcon: { color: '#FFFFFF', fontSize: 18, lineHeight: 20, textAlign: 'center', includeFontPadding: false },
-  micLabel: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center' },
+  hostControls: { position: 'absolute', top: '17%', left: 12, right: 12, zIndex: 55, elevation: 18, flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 0 },
+  standbyButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: '#34263F', borderWidth: 1, borderColor: '#8A5578', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  micButton: { flex: 1, minWidth: 0, minHeight: 42, backgroundColor: '#245A48', borderWidth: 1, borderColor: '#3E9B78', borderRadius: 10, paddingVertical: 3, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  micButtonContent: { width: '100%', alignItems: 'center', justifyContent: 'center', gap: 0 },
+  micIcon: { color: '#FFFFFF', fontSize: 15, lineHeight: 17, textAlign: 'center', includeFontPadding: false },
+  micLabel: { color: '#FFFFFF', fontSize: 9, fontWeight: '900', textAlign: 'center' },
   micButtonMuted: { backgroundColor: '#733347', borderColor: '#C45C78' },
-  filterMenuButton: { flex: 0.72, minHeight: 38, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  filterMenuButton: { flex: 0.85, minWidth: 0, minHeight: 42, backgroundColor: '#493078', borderWidth: 1, borderColor: '#8655F5', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   standbyButtonActive: { backgroundColor: '#245A48', borderColor: '#3E9B78' },
   standbyButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: 'bold' },
   standbyView: { ...StyleSheet.absoluteFillObject, minHeight: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#191424', borderRadius: 16, padding: 20 },

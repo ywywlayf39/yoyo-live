@@ -24,5 +24,5 @@ assert.ok(adminScreen.includes("table: 'user_reports'") && adminScreen.includes(
 assert.ok(migration.includes('host_points bigint'), 'Live gift events must expose the host-earned points');
 assert.ok(migration.includes('coalesce(new.host_points, 0)'), 'The gift event trigger must copy the exact host points from the gift transfer');
 assert.ok(liveScreen.includes("table: 'live_gift_events'") && liveScreen.includes("select('id,host_points')"), 'The live room must load and subscribe to the current room gift points');
-assert.ok(liveScreen.includes('giftPointsCount') && liveScreen.includes('نقاط الهدايا:'), 'The live room must display the accumulating gift-points counter');
+assert.ok(liveScreen.includes('giftPointsCount') && liveScreen.includes('<Text style={styles.infoLabel}>نقاط الهدايا</Text>'), 'The info panel must display the accumulating gift-points counter');
 console.log('YOYO LIVE live reports and gift-points regression checks passed.');
