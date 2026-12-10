@@ -116,7 +116,7 @@ export default function LiveBattlePanel({
     const { data, error } = await supabase.from('live_rooms')
       .select('room_name,host_id,host_name,title')
       .eq('status', 'live')
-      .gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())
+      // The database invite RPC validates the server-side heartbeat. Avoid device-clock skew here.
       .neq('host_id', userId)
       .order('created_at', { ascending: false });
     setLoading(false);
@@ -221,8 +221,9 @@ export default function LiveBattlePanel({
 
   const timeRemaining = useMemo(() => {
     if (battle?.status === 'active') {
-      if (!battle?.started_at) return '--:--';
-      const elapsedSeconds = Math.floor((now - new Date(battle.started_at).getTime()) / 1000);
+      if (!battle?.started_at && !battle?.starts_at) return '--:--';
+      const battleStart = battle.started_at || battle.starts_at;
+      const elapsedSeconds = Math.floor((now - new Date(battleStart).getTime()) / 1000);
       return timeLabel(Math.max(0, 300 - elapsedSeconds) * 1000);
     }
     if (!battle?.starts_at) return '05:00';
@@ -360,7 +361,7 @@ export default function LiveBattlePanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: 0, minHeight: 112, maxHeight: 170, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
+  wrap: { marginTop: 0, minHeight: 96, maxHeight: 124, backgroundColor: 'rgba(25,20,36,0.97)', borderColor: '#765A36', borderWidth: 1, borderRadius: 14, padding: 9 },
   header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   crown: { fontSize: 21 },
@@ -372,17 +373,17 @@ const styles = StyleSheet.create({
   endRoundButton: { backgroundColor: '#713348' },
   headerActionText: { color: C.white, fontWeight: '900', fontSize: 10 },
   inviteText: { color: C.white, fontWeight: 'bold' },
-  stateBody: { alignItems: 'center', justifyContent: 'center', paddingTop: 9, gap: 4 },
+  stateBody: { alignItems: 'center', justifyContent: 'center', paddingTop: 5, gap: 3 },
   stateTitle: { color: C.gold, fontSize: 16, fontWeight: '900' },
   stateText: { color: C.white, fontSize: 12, fontWeight: '800' },
   stateHint: { color: C.muted, fontSize: 10, textAlign: 'center', marginTop: 5 },
-  liveBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 7, gap: 5 },
+  liveBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 3, gap: 5 },
   playerScore: { flex: 1, minWidth: 0, alignItems: 'center' },
   playerName: { color: C.white, fontSize: 11, fontWeight: '900', textAlign: 'center' },
   score: { color: C.gold, fontSize: 18, fontWeight: '900', marginTop: 3, minWidth: 62, textAlign: 'center', paddingHorizontal: 9, paddingVertical: 2, overflow: 'hidden', borderRadius: 9, borderWidth: 1, borderColor: '#8A6B35', backgroundColor: 'rgba(8,6,14,0.72)', fontVariant: ['tabular-nums'] },
   timer: { minWidth: 66, alignItems: 'center', paddingHorizontal: 3 },
   vs: { color: C.pink, fontSize: 13, fontWeight: '900' },
-  timerValue: { color: C.white, fontSize: 19, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  timerValue: { color: C.white, fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   roundLabel: { color: C.muted, fontSize: 8, marginTop: 1 },
   resultBody: { alignItems: 'center', paddingTop: 5, gap: 3 },
   resultTitle: { color: C.gold, fontSize: 16, fontWeight: '900' },
