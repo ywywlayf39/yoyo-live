@@ -1039,7 +1039,7 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  liveLikeButton: { position: 'absolute', right: 16, bottom: 286, zIndex: 140, elevation: 50, minWidth: 54, minHeight: 58, borderRadius: 18, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  liveLikeButton: { position: 'absolute', right: 16, bottom: 206, zIndex: 140, elevation: 50, minWidth: 54, minHeight: 58, borderRadius: 18, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   liveLikeIcon: { color: '#FF5C9D', fontSize: 27, lineHeight: 31, fontWeight: '900' },
   liveLikeIconActive: { color: '#FFFFFF' },
   liveLikeCount: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', marginTop: 1 },
@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
   toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%', bottom: undefined, zIndex: 110, elevation: 30, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#B79AFF', backgroundColor: 'rgba(52,38,75,0.96)', alignItems: 'center', justifyContent: 'center' },
   pkToolsButton: { flex: 0.85, minWidth: 0, minHeight: 42, backgroundColor: '#59421D', borderWidth: 1, borderColor: '#F5C451', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   // Keep the PK card 20px higher and below the live controls/gift overlay.
-  pkPanelOverlay: { position: 'absolute', top: undefined, bottom: 173, left: 12, right: 12, zIndex: 45, elevation: 18 },
+  pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined, left: 12, right: 12, zIndex: 45, elevation: 18 },
   cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%', zIndex: 320, elevation: 70, width: 34, height: 34, borderRadius: 13, borderWidth: 1.5, borderColor: '#FFFFFF', backgroundColor: 'rgba(35,30,48,0.96)', alignItems: 'center', justifyContent: 'center' },
   cleanViewToggleText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   toolsToggleText: { color: '#FFFFFF', fontSize: 22, lineHeight: 25, fontWeight: '700' }, 
