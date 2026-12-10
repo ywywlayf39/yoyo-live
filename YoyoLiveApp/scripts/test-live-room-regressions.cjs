@@ -59,7 +59,7 @@ console.log('YOYO LIVE room navigation, music memory, playback, and exit regress
 
 assert.ok(room.includes("yoyo_live_viewer_heartbeat") && room.includes("setViewerCount(Math.max(0, Number(audience || 0)))"),
   'Live header must show audience count returned by the shared viewer heartbeat');
-assert.ok(room.includes("live-room-likes-") && room.includes('accessibilityLabel="إعجاب بالبث"') && room.includes("onPress={sendLike}") && room.includes("styles.liveLikeButton") && room.includes("setLikesCount((count) => count + 1)"),
+assert.ok(room.includes("live-room-likes-") && room.includes('accessibilityLabel="إعجاب بالبث"') && room.includes("onPress={sendLike}") && room.includes("styles.liveLikeButton") && room.includes("lastLikeTapAtRef.current < 500") && room.includes("setLikesCount((count) => count + 1)"),
   "Live viewers must have a visible like button wired to the realtime broadcast and live counter");
 assert.ok(room.includes("cleanViewToggle") && room.includes("setCleanView"),
   'Viewers must be able to hide live controls for a clean full-screen view');
@@ -79,9 +79,9 @@ assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButto
   'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
-assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 62') && room.includes("gap: 8, marginBottom: 0"),
+assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 8, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 30") && chat.includes("left: 8") && chat.includes("right: 8") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
+assert.ok(chat.includes("bottom: 48") && chat.includes("left: 8") && chat.includes("right: 8") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
   'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
@@ -95,7 +95,7 @@ assert.ok(room.includes("infoValue") && room.includes("broadcastDuration || '--:
 assert.ok(room.includes('headerViewerCount') && !room.includes('headerLeaveButtonText}>×'), 'The header must show the live viewer count instead of the X exit button');
 assert.ok(battleStage.includes('objectFit="contain"'), 'Live and PK camera framing must show the full camera image instead of cropping either host');
 assert.ok(room.includes('!cleanView && toolsVisible') && room.includes('accessibilityLabel="مغادرة البث"') && room.includes('style={styles.leaveButton}') && room.includes('onPress={() => onLeave?.()}'), 'Live exit must remain available inside the tools menu without a duplicate header arrow');
-assert.ok(room.includes("top: '17%', left: 12, right: 12") && room.includes("flexWrap: 'wrap'") && room.includes("justifyContent: 'center'"), 'Host controls must sit in their own row below the timer and header');
+assert.ok(room.includes("top: '17%', left: 12, right: 12") && room.includes("flexWrap: 'nowrap'") && room.includes("top: '29%', left: 10, right: 10") && room.includes("flexWrap: 'wrap'") && room.includes("justifyContent: 'center'"), 'Host controls must sit in their own row below the timer and header');
 assert.ok(chat.includes('maxHeight: 88') && chat.includes('writingDirection: \'rtl\'') && chat.includes('gap: 7'), 'Chat composer and messages must have compact spacing and centered RTL input');
 assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.includes('minHeight: 42'), 'Gift actions must have a separate row above chat with clear spacing');
 
