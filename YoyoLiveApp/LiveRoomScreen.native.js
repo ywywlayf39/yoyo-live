@@ -201,7 +201,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const sendLike = async () => {
     const now = Date.now();
     // Ignore only duplicate native press events; a deliberate second tap toggles the like off.
-    if (now - lastLikeTapAtRef.current < 250) return;
+    if (now - lastLikeTapAtRef.current < 120) return;
     lastLikeTapAtRef.current = now;
     const senderId = userId ? String(userId) : '';
     if (!senderId) return;
