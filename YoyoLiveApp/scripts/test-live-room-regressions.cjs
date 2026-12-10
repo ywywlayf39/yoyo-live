@@ -126,5 +126,12 @@ assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, botto
   'PK panel and live like action must occupy separate overlay zones');
 assert.ok(battleStage.includes('objectFit="cover"'),
   'Both sides of the PK split-screen must fill their portrait video panes');
+const battlePanel = fs.readFileSync(path.join(root, 'LiveBattlePanel.js'), 'utf8');
+assert.ok(battlePanel.includes('battle.host_b_id === userId') && battlePanel.includes('onPress={() => respond(battle, true)}') && battlePanel.includes('onPress={() => respond(battle, false)}'),
+  'The invited second host must have visible in-room accept and reject buttons');
+assert.ok(!battlePanel.includes(".gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())"),
+  'PK room discovery must not reject the other host because of phone clock skew');
+assert.ok(battlePanel.includes('battle.started_at || battle.starts_at'),
+  'The PK timer must use the server start timestamp when the legacy started_at field is absent');
 
 console.log('YOYO PK microphone mute isolation regression checks passed.');
