@@ -71,20 +71,8 @@ export default function LiveBattlePanel({
     if (!battleResult.error) setBattle(battleResult.data || null);
     if (!inviteResult.error) {
       const pendingInvites = inviteResult.data || [];
-      pendingInvites.forEach((item) => {
-        if (!notifiedInviteIds.current.has(item.id)) {
-          notifiedInviteIds.current.add(item.id);
-          Alert.alert(
-            '🔥 دعوة PK جديدة',
-            (item.host_a_name || 'أحد المضيفين') + ' عاوز يدخل معاك PK. تقبل التحدي؟',
-            [
-              { text: 'رفض', style: 'cancel', onPress: () => respond(item, false) },
-              { text: 'قبول PK', onPress: () => respond(item, true) },
-            ],
-            { cancelable: true }
-          );
-        }
-      });
+      // Keep invitations visible inside the room UI on both Android devices;
+      // native alert dialogs can be missed when the app is backgrounded.
       setIncoming(pendingInvites);
     }
   }, [userId, roomName, isHost]);
@@ -286,8 +274,20 @@ export default function LiveBattlePanel({
           <Text style={styles.stateText}>
             {battle.status === 'scheduled'
               ? 'يبدأ بعد ' + timeRemaining
-              : 'بانتظار قبول التحدي من ' + (battle.host_b_name || 'المنافس')}
+              : battle.host_b_id === userId
+                ? (battle.host_a_name || 'مضيف') + ' دعاك إلى تحدي PK'
+                : 'بانتظار قبول التحدي من ' + (battle.host_b_name || 'المنافس')}
           </Text>
+          {battle.status === 'pending' && battle.host_b_id === userId ? (
+            <View style={styles.inviteResponseRow}>
+              <TouchableOpacity disabled={!!busyId} style={styles.acceptInviteButton} onPress={() => respond(battle, true)}>
+                <Text style={styles.inviteResponseText}>{busyId === battle.id ? '...' : 'قبول التحدي'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity disabled={!!busyId} style={styles.rejectInviteButton} onPress={() => respond(battle, false)}>
+                <Text style={styles.inviteResponseText}>رفض</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
           <Text style={styles.stateHint}>جولة واحدة · 05:00 دقائق</Text>
         </View>
       ) : null}
@@ -374,6 +374,10 @@ const styles = StyleSheet.create({
   headerActionText: { color: C.white, fontWeight: '900', fontSize: 10 },
   inviteText: { color: C.white, fontWeight: 'bold' },
   stateBody: { alignItems: 'center', justifyContent: 'center', paddingTop: 5, gap: 3 },
+  inviteResponseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 2 },
+  acceptInviteButton: { backgroundColor: '#8655F5', borderRadius: 9, paddingHorizontal: 13, paddingVertical: 7 },
+  rejectInviteButton: { backgroundColor: '#713348', borderRadius: 9, paddingHorizontal: 13, paddingVertical: 7 },
+  inviteResponseText: { color: C.white, fontSize: 11, fontWeight: '900' },
   stateTitle: { color: C.gold, fontSize: 16, fontWeight: '900' },
   stateText: { color: C.white, fontSize: 12, fontWeight: '800' },
   stateHint: { color: C.muted, fontSize: 10, textAlign: 'center', marginTop: 5 },
