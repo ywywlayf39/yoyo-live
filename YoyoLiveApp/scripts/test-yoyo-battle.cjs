@@ -124,7 +124,7 @@ assert.ok(stage.includes('objectFit="cover"'), 'Both PK video panes must fill th
 
 console.log('YOYO BATTLE static checks passed.');
 
-assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
+assert.ok(!panel.includes(".gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())"), 'Challenge room discovery must not rely on the second phone clock when filtering live hosts');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
