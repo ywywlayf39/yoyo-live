@@ -79,7 +79,7 @@ assert.ok(room.includes("headerViewerCount") && !room.includes("headerLeaveButto
   'The header must show the live viewer count instead of the X exit button');
 assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0, bottom: 0") && room.includes('waitingAvatarFallback') && room.includes('waitingAvatar'),
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
-assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 8, marginBottom: 0"),
+assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 6, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
 assert.ok(chat.includes("bottom: 48") && chat.includes("left: 8") && chat.includes("right: 8") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
   'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
