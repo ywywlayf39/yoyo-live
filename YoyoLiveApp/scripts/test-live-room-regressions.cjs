@@ -81,7 +81,7 @@ assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0,
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 6, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 12") && chat.includes("left: 12") && chat.includes("right: 12") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
+assert.ok(chat.includes("bottom: 78") && chat.includes("left: 12") && chat.includes("right: 12") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
   'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
