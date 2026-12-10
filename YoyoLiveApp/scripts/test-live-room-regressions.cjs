@@ -101,7 +101,7 @@ assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.inclu
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes("cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%'"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
-assert.ok(chat.includes("flexDirection: 'row'") && chat.includes("marginLeft: 0") && chat.includes("maxWidth: '100%'") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments toggle and title must share a compact header row without overlapping messages');
+assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("alignItems: 'flex-end'") && chat.includes("marginBottom: 9") && chat.includes("minWidth: 126") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments toggle and title must share a compact header row without overlapping messages');
 
 
 // PK microphone regression: activating PK must not force the host microphone on.
@@ -122,7 +122,7 @@ assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('oppon
 
 assert.ok(chat.includes('setInterval(() => { if (active) load(); }, 2500)') && chat.includes('await load();'),
   'Live comments must recover missed Realtime events by polling and refresh immediately after sending');
-assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes('bottom: 206'),
+assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes('bottom: 224') && room.includes('fontSize: 22, lineHeight: 25'),
   'PK panel and live like action must occupy separate overlay zones');
 assert.ok(battleStage.includes('objectFit="cover"'),
   'Both sides of the PK split-screen must fill their portrait video panes');
