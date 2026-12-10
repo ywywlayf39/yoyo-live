@@ -128,10 +128,10 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, bottom: 78, zIndex: 90, elevation: 30, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  header: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'flex-start', marginBottom: 5, marginLeft: 0, marginRight: 2, minWidth: 0, maxWidth: '100%', backgroundColor: 'rgba(12,9,20,0.64)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 5 },
+  header: { alignSelf: 'flex-end', flexDirection: 'column', alignItems: 'flex-end', gap: 9, justifyContent: 'flex-start', marginBottom: 9, marginLeft: 0, marginRight: 2, minWidth: 0, maxWidth: '100%', backgroundColor: 'transparent', borderRadius: 12, paddingHorizontal: 0, paddingVertical: 0 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
-  toggle: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 9, minWidth: 112, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  toggle: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, minWidth: 126, minHeight: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   open: { backgroundColor: '#8655F5' },
   closed: { backgroundColor: '#493078' },
   toggleText: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
