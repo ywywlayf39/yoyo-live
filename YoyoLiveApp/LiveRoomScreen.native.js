@@ -53,6 +53,7 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
   const [hostFrameCode, setHostFrameCode] = useState(null);
   const [hostTitle, setHostTitle] = useState(null);
   const [toolsVisible, setToolsVisible] = useState(false);
+  const [infoPanelVisible, setInfoPanelVisible] = useState(false);
   const [pkPanelVisible, setPkPanelVisible] = useState(false);
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [cleanView, setCleanView] = useState(false);
@@ -340,19 +341,34 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
           {!isCall ? <View accessibilityRole="text" accessibilityLabel={`عدد المشاهدين ${Number(viewerCount || 0)}`} style={styles.headerViewerCount}><Text style={styles.headerViewerCountIcon}>👁</Text><Text style={styles.headerViewerCountText}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text></View> : null}
         </View>
         <View style={styles.headerInfo}>
-          <Text numberOfLines={1} style={styles.hostName}>المذيع: {hostName || 'YOYO LIVE'}</Text>
+          <Text numberOfLines={1} style={styles.hostName}>{hostName || 'YOYO LIVE'}</Text>
           <TitleBadge compact code={hostTitle} />
-          <View style={styles.liveStatsRow}>
-            <Text style={styles.liveStatsText}>⭐ نقاط الهدايا: {Number(giftPointsCount || 0).toLocaleString('en-US')}</Text>
-            <Text style={styles.liveStatsText}>❤️ {Number(likesCount || 0).toLocaleString('en-US')}</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="إعجاب بالبث" onPress={sendLike} style={styles.likeButton}>
-              <Text style={styles.likeButtonText}>♥</Text>
-            </TouchableOpacity>
-          </View>
           <Text style={styles.roomStatus}>{isCall ? (callType === 'audio' ? 'مكالمة صوتية' : 'مكالمة فيديو') : isHost ? 'أنت تبث الآن' : 'بث مباشر الآن'}</Text>
         </View>
       </View> : null}
-      {!cleanView && !isCall ? <View style={styles.headerDuration}><Text style={styles.durationLabel}>مدة البث</Text><Text style={styles.durationText}>{broadcastDuration || '--:--:--'}</Text></View> : null}
+      {!cleanView && !isCall ? (
+        <>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={infoPanelVisible ? 'إغلاق معلومات البث' : 'معلومات البث'} style={styles.infoToggle} onPress={() => setInfoPanelVisible((visible) => !visible)} activeOpacity={0.86}>
+            <Text style={styles.infoToggleIcon}>ⓘ</Text>
+            <Text style={styles.infoToggleLabel}>معلومات</Text>
+          </TouchableOpacity>
+          {infoPanelVisible ? (
+            <View style={styles.infoPanel}>
+              <View style={styles.infoPanelHeader}>
+                <Text style={styles.infoPanelTitle}>✦ معلومات البث</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="إغلاق معلومات البث" onPress={() => setInfoPanelVisible(false)} style={styles.infoPanelClose}><Text style={styles.infoPanelCloseText}>×</Text></TouchableOpacity>
+              </View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{broadcastDuration || '--:--:--'}</Text><Text style={styles.infoLabel}>مدة البث</Text><Text style={styles.infoEmoji}>◷</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(viewerCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>المشاهدون</Text><Text style={styles.infoEmoji}>◉</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(giftPointsCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>نقاط الهدايا</Text><Text style={styles.infoEmoji}>🎁</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{Number(likesCount || 0).toLocaleString('en-US')}</Text><Text style={styles.infoLabel}>الإعجابات</Text><Text style={styles.infoEmoji}>♥</Text></View>
+              <View style={styles.infoRow}><Text style={[styles.infoValue, !isMicrophoneEnabled && styles.infoMuted]}>{isMicrophoneEnabled ? 'مفتوح' : 'مكتوم'}</Text><Text style={styles.infoLabel}>الميكروفون</Text><Text style={styles.infoEmoji}>🎙</Text></View>
+              <View style={styles.infoRow}><Text style={styles.infoValue}>{pkActive ? 'نشط' : 'غير نشط'}</Text><Text style={styles.infoLabel}>تحدي PK</Text><Text style={styles.infoEmoji}>⚔</Text></View>
+              <TouchableOpacity accessibilityRole="button" onPress={() => { setInfoPanelVisible(false); setToolsVisible(true); }} style={styles.infoSettings}><Text style={styles.infoSettingsText}>⚙ إعدادات وأدوات البث</Text></TouchableOpacity>
+            </View>
+          ) : null}
+        </>
+      ) : null}
       {entryAnnouncement ? (
         <Animated.View
           pointerEvents="none"
@@ -550,13 +566,13 @@ function RoomContent({ isHost, isCall, callType, hostName, onLeave, error, userI
         accessibilityRole="button"
         accessibilityLabel={toolsVisible ? 'إخفاء أدوات البث' : 'إظهار أدوات البث'}
         style={styles.toolsToggle}
-        onPress={() => { setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
+        onPress={() => { setInfoPanelVisible(false); setFiltersVisible(false); setToolsVisible((visible) => !visible); }}
         activeOpacity={0.85}
       >
         <Text style={styles.toolsToggleText}>{toolsVisible ? '‹' : '›'}</Text>
       </TouchableOpacity> : null}
 
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={cleanView ? 'إظهار أزرار البث' : 'إخفاء أزرار البث'} style={styles.cleanViewToggle} onPress={() => { setCleanView((value) => !value); setInfoPanelVisible(false); setToolsVisible(false); setPkPanelVisible(false); setFiltersVisible(false); }} activeOpacity={0.85}>
         <Text style={styles.cleanViewToggleText}>{cleanView ? '▣' : '⛶'}</Text>
       </TouchableOpacity>
 
@@ -979,7 +995,21 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  headerDuration: { position: 'absolute', top: '11%', left: 12, right: undefined, minWidth: 88, maxWidth: 112, zIndex: 210, elevation: 90, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,9,20,0.94)', borderWidth: 1, borderColor: '#F5C451', paddingHorizontal: 7, paddingVertical: 4, borderRadius: 9 },
+  infoToggle: { position: 'absolute', top: 66, right: 12, zIndex: 330, elevation: 80, minWidth: 76, height: 40, borderRadius: 14, borderWidth: 1, borderColor: '#B98AFF', backgroundColor: 'rgba(36,23,58,0.96)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, shadowColor: '#8655F5', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  infoToggleIcon: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  infoToggleLabel: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
+  infoPanel: { position: 'absolute', top: 112, right: 12, width: 238, maxWidth: '76%', zIndex: 325, elevation: 78, backgroundColor: 'rgba(17,12,31,0.97)', borderWidth: 1.2, borderColor: '#A66BFF', borderRadius: 18, padding: 12, shadowColor: '#8655F5', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  infoPanelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  infoPanelTitle: { color: '#F2D9FF', fontSize: 14, fontWeight: '900' },
+  infoPanelClose: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#39264F', alignItems: 'center', justifyContent: 'center' },
+  infoPanelCloseText: { color: '#FFFFFF', fontSize: 20, lineHeight: 22 },
+  infoRow: { minHeight: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: 'rgba(185,154,255,0.18)', gap: 6 },
+  infoValue: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', minWidth: 48 },
+  infoLabel: { color: '#C9B9E6', fontSize: 11, fontWeight: '700', flex: 1, textAlign: 'right' },
+  infoEmoji: { color: '#E5C7FF', fontSize: 17, width: 24, textAlign: 'center' },
+  infoMuted: { color: '#FF8CA7' },
+  infoSettings: { marginTop: 10, minHeight: 38, borderRadius: 12, backgroundColor: '#39245A', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#8053B7' },
+  infoSettingsText: { color: '#FFFFFF', fontSize: 11, fontWeight: '900' },
   durationLabel: { color: '#F2DDFB', fontSize: 8, fontWeight: '800', marginBottom: 0 },
   durationText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', textAlign: 'center', fontVariant: ['tabular-nums'], letterSpacing: 0.2 },
   livePill: { backgroundColor: '#E53965', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
