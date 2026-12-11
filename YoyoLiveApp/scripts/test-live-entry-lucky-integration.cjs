@@ -37,8 +37,8 @@ assert.match(gifts, /openButton:\s*\{[^}]*flex:\s*1/,
   'The gift/inventory action must share an evenly spaced action row');
 assert.match(gifts, /luckyGameButton:\s*\{[^}]*flex:\s*1/,
   'The lucky gift action must share an evenly spaced action row');
-assert.match(chat, /wrap:\s*\{[^}]*right:\s*(?:8|10)[^}]*maxWidth:\s*'100%'/,
-  'Live chat must use the full-width lower overlay while keeping messages readable');
+assert.match(chat, /wrap:\s*\{[^}]*left:\s*12[^}]*width:\s*'66%'[^}]*maxWidth:\s*'66%'/,
+  'Live chat must stay in the left-side lower overlay without covering the centered like button');
 assert.ok(chat.includes('styles.quickGift') && chat.includes('onQuickGift'),
   'Live chat must expose a quick-gift action beside the comment composer');
 

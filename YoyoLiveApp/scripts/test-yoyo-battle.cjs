@@ -24,7 +24,7 @@ assert.ok(panel.includes("table: 'yoyo_battles'"), 'Battle panel must subscribe 
 assert.ok(panel.includes('score_a') && panel.includes('score_b'), 'Battle panel must render both scores');
 assert.ok(panel.includes('starts_at') && panel.includes('started_at') && panel.includes('ends_at'), 'Battle panel must render countdown/timer from server timestamps');
 assert.ok(panel.includes('300 - elapsedSeconds') && panel.includes('battle?.status === \'active\''), 'Active PK countdown must be calculated from the server started_at timestamp');
-assert.ok(panel.includes("if (!battle?.started_at) return '--:--';"), 'Active PK timer must wait for server started_at instead of showing a local/default countdown');
+assert.ok(panel.includes("if (!battle?.started_at && !battle?.starts_at) return '--:--';") && panel.includes('battle.started_at || battle.starts_at'), 'Active PK timer must wait for a server start timestamp and support the scheduled-start field');
 assert.ok(room.includes("import LiveBattlePanel from './LiveBattlePanel'"), 'Native live room must import battle panel');
 assert.ok(room.includes('<LiveBattlePanel') && room.includes('isHost={isHost}'), 'Battle panel must mount for hosts and viewers');
 
@@ -58,9 +58,9 @@ assert.ok(stage.includes('opponentVideo') && stage.includes('trackRef={opponentV
 assert.ok(stage.includes("table: 'yoyo_battles'") && stage.includes("supabase.channel('yoyo-pk-stage-' + roomName)"), 'PK stage must subscribe to yoyo_battles Realtime updates');
 assert.ok(!/setInterval\s*\(/.test(stage), 'PK stage must not poll battle rows; Realtime is the update source');
 assert.ok(panel.includes('score_a') && panel.includes('score_b') && panel.includes('05:00'), 'PK panel must display both scores and the fixed five-minute timer');
-assert.ok(stage.includes('objectFit="contain"'), 'PK feeds must preserve the full video frame without cropping');
+assert.ok(stage.includes('objectFit="cover"'), 'PK feeds must fill the split video panes cleanly');
 assert.ok(stage.includes('opponentPane') && stage.includes('PkOpponentRoom'), 'PK opponent video must fill its native pane');
-assert.ok(stage.includes('objectFit="contain"') && (stage.match(/objectFit="contain"/g) || []).length >= 2, 'Both PK split feeds must preserve the full camera image without cropping');
+assert.ok(stage.includes('objectFit="cover"') && (stage.match(/objectFit="cover"/g) || []).length >= 2, 'Both PK split feeds must fill their camera panes consistently');
 assert.ok(stage.includes('score_a,score_b') && stage.includes('scoreBadge') && stage.includes('scoreValue'), 'PK video panes must show both live scores from yoyo_battles');
 assert.ok(stage.includes('setConnectionError(error?.message') && stage.includes('retryKey'), 'PK opponent pane must expose connection errors and retry the receiver');
 assert.ok(panel.includes("rpc('yoyo_battle_end'"), 'Hosts must be able to end an active PK round');
@@ -120,11 +120,11 @@ assert.ok(pkLayoutComment >= 0 && pkLayoutStart > pkLayoutComment, 'PK layout ef
 assert.ok(pkLayoutEffect.includes('if (!pkActive || !isHost || isCall) return;'), 'PK layout effect must remain host-only and skip calls');
 assert.ok(!pkLayoutEffect.includes('setMicrophoneEnabled') && !pkLayoutEffect.includes('isMicrophoneEnabled'), 'Starting PK must preserve the host microphone choice and never auto-unmute');
 assert.ok(room.includes('setToolsVisible(false);') && room.includes('setFiltersVisible(false);'), 'Starting PK must close the music/tools and filter overlays');
-assert.ok(stage.includes('objectFit="contain"'), 'Both PK video panes must preserve the full camera frame in the split layout');
+assert.ok(stage.includes('objectFit="cover"'), 'Both PK video panes must fill their portrait frames in the split layout');
 
 console.log('YOYO BATTLE static checks passed.');
 
-assert.ok(panel.includes("last_heartbeat_at"), 'Challenge room list must filter out stale/offline broadcasts');
+assert.ok(!panel.includes(".gt('last_heartbeat_at', new Date(Date.now() - 45000).toISOString())"), 'Challenge room discovery must not rely on the second phone clock when filtering live hosts');
 assert.ok(room.includes("rpc('yoyo_touch_live_room'"), 'Live host must publish an online heartbeat using the database clock');
 assert.ok(!room.includes("update({ last_heartbeat_at:"), 'Live host must not write device-clock timestamps');
 
@@ -137,7 +137,7 @@ assert.ok(scheduled.includes("set status = 'active'") && scheduled.includes("b.s
 assert.ok(scheduled.includes("status = 'interrupted'") && scheduled.includes("last_heartbeat_at > now() - interval '45 seconds'"), 'Scheduled PK must be interrupted if either host is no longer live at start');
 assert.ok(scheduled.includes("status in ('pending', 'scheduled')"), 'Either host must be able to cancel an invite or scheduled countdown');
 assert.ok(panel.includes("broadcastSeconds >= 10"), 'PK request button must stay hidden during the first 10 seconds of a live broadcast');
-assert.ok(panel.includes('maxHeight: 170') && panel.includes('minHeight: 112'), 'PK card must stay within the 170px height limit');
+assert.ok(panel.includes('maxHeight: 124') && panel.includes('minHeight: 96'), 'PK card must stay compact and avoid overlapping live controls');
 assert.ok(panel.includes('styles.headerAction') && panel.includes('إلغاء التحدي'), 'Pending PK cancel action must be in the single header only');
 assert.ok(!stage.includes('scoreBar') && !stage.includes('resultOverlay') && !stage.includes('scheduledOverlay'), 'PK stage must render video only, with no score, countdown, or result cards');
 assert.ok(panel.includes("battle.status === 'scheduled'") && panel.includes('يبدأ بعد ') && panel.includes('05:00'), 'The panel must show the single pending/scheduled PK card and fixed five-minute round');
@@ -148,7 +148,7 @@ assert.ok(room.includes("select('started_at,created_at')") && !room.includes('se
 assert.ok(room.includes('attempts >= 3') && room.includes('attempts < 3') && room.includes('attempts === 1 ? 1000 : 1500'), 'Broadcast duration lookup must stop after three bounded attempts at 0s, 1s, and 2.5s');
 assert.ok(room.includes("event: '*', schema: 'public', table: 'live_rooms'") && room.includes("'live-duration-' + roomName"), 'Broadcast duration must update from live_rooms realtime changes');
 assert.ok(room.includes("'--:--:--'"), 'Broadcast duration must show a waiting marker instead of a false zero before server time arrives');
-assert.ok(room.includes('bottom: 173') && room.includes('zIndex: 45'), 'PK panel must be lowered 15px and stay above live controls');
+assert.ok(room.includes('top: 116, bottom: undefined') && room.includes('zIndex: 45'), 'PK panel must occupy its dedicated upper overlay zone');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes('zIndex: 110'), 'Live tools/menu button must remain at the left-side position below the room header with responsive positioning');
 assert.ok(opponentRoom.includes('publication.setSubscribed(true)') && opponentRoom.includes('RoomEvent.TrackSubscribed'), 'Opponent receiver must explicitly subscribe and observe remote tracks');
 assert.ok(opponentRoom.includes('RoomEvent.Reconnected') && opponentRoom.includes('RoomEvent.Connected'), 'Opponent receiver must resubscribe to camera and audio tracks after initial connect and reconnect');

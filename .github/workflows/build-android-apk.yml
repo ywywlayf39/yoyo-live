@@ -7,6 +7,7 @@ on:
     branches:
       - feature/live-guest-microphone-dec-2026
       - feature/pk-media-subscription-fix-dec-2026
+      - fix/pk-microphone-mute-preserves-battle-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"
@@ -35,6 +36,7 @@ on:
       - feature/pk-viewer-dual-room-split-dec-2026
       - fix/pk-black-screen-countdown-layout-dec-2026
       - fix/pk-microphone-mute-preserves-battle-dec-2026
+      - fix/live-room-layout-chat-pk-sync-dec-2026
     paths:
       - "YoyoLiveApp/**"
       - ".github/workflows/build-android-apk.yml"

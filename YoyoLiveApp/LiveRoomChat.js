@@ -39,10 +39,13 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
   }, [roomName, userId, decorateMessages]);
 
   useEffect(() => {
+    if (!roomName || !userId) return undefined;
+    let active = true;
     load();
     const channel = supabase.channel('live-comments-' + roomName)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_room_comments', filter: 'room_name=eq.' + roomName }, async (payload) => {
         const [decorated] = await decorateMessages([payload.new]);
+        if (!active || !decorated) return;
         setMessages((current) => [...current.filter((item) => item.id !== decorated.id), decorated].slice(-30));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'live_rooms', filter: 'room_name=eq.' + roomName }, (payload) => {
@@ -50,8 +53,14 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
         setCanManageComments(payload.new?.host_id === userId);
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [roomName, load, decorateMessages]);
+    // Polling recovers comments when a device misses a Realtime event.
+    const refreshTimer = setInterval(() => { if (active) load(); }, 2500);
+    return () => {
+      active = false;
+      clearInterval(refreshTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [roomName, userId, load, decorateMessages]);
 
   useEffect(() => {
     if (messages.length) listRef.current?.scrollToEnd({ animated: true });
@@ -68,6 +77,7 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
       return;
     }
     setBody('');
+    await load();
   };
 
   const toggle = async () => {
@@ -117,22 +127,22 @@ export default function LiveRoomChat({ roomName, userId, onQuickGift }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 8, right: 8, bottom: 48, zIndex: 70, elevation: 22, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '100%' },
-  header: { alignSelf: 'flex-start', flexDirection: 'column', alignItems: 'flex-start', gap: 7, justifyContent: 'flex-start', marginBottom: 8, marginLeft: 52, marginRight: 0, minWidth: 140, maxWidth: '72%', backgroundColor: 'rgba(12,9,20,0.68)', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 8 },
+  wrap: { position: 'absolute', left: 12, right: undefined, width: '66%', bottom: 78, zIndex: 90, elevation: 30, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, padding: 0, maxWidth: '66%' },
+  header: { alignSelf: 'flex-start', flexDirection: 'column', alignItems: 'flex-start', gap: 9, justifyContent: 'flex-start', marginBottom: 9, marginLeft: 2, marginRight: 0, minWidth: 0, maxWidth: '100%', backgroundColor: 'transparent', borderRadius: 12, paddingHorizontal: 0, paddingVertical: 0 },
   title: { color: COLORS.white, fontSize: 12, fontWeight: 'bold' },
   state: { color: COLORS.muted, fontSize: 11 },
-  toggle: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 9, minWidth: 112, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  toggle: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, minWidth: 126, minHeight: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   open: { backgroundColor: '#8655F5' },
   closed: { backgroundColor: '#493078' },
   toggleText: { color: COLORS.white, fontSize: 11, fontWeight: 'bold' },
-  list: { maxHeight: 88, minHeight: 20, maxWidth: '88%' },
+  list: { maxHeight: 112, minHeight: 0, maxWidth: '92%' },
   message: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 5, marginBottom: 4, gap: 7, backgroundColor: 'rgba(12,9,20,0.48)', borderRadius: 12 },
   messageContent: { flex: 1, minWidth: 0 },
   miniAvatarFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#30243E' },
   name: { color: '#D9C9FF', fontSize: 11, fontWeight: 'bold' },
   body: { color: COLORS.white, fontSize: 12, flex: 1, lineHeight: 17, textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 3 },
   
-  composer: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, marginBottom: 4, padding: 6, backgroundColor: 'rgba(12,9,20,0.9)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.7)' },
+  composer: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, marginBottom: 0, padding: 6, backgroundColor: 'rgba(12,9,20,0.9)', borderRadius: 18, borderWidth: 1, borderColor: 'rgba(183,154,255,0.7)' },
   input: { flex: 1, minWidth: 0, height: 44, color: COLORS.white, backgroundColor: 'rgba(50,40,69,0.96)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, textAlign: 'right', writingDirection: 'rtl', fontSize: 13 },
   quickGift: { width: 44, height: 44, flexShrink: 0, borderRadius: 13, backgroundColor: '#7045A8', borderWidth: 1, borderColor: '#C5A7FF', alignItems: 'center', justifyContent: 'center' },
   quickGiftText: { fontSize: 20 },
