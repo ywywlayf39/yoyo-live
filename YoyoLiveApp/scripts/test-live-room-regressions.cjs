@@ -122,7 +122,7 @@ assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('oppon
 
 assert.ok(chat.includes('setInterval(() => { if (active) load(); }, 2500)') && chat.includes('await load();'),
   'Live comments must recover missed Realtime events by polling and refresh immediately after sending');
-assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes("liveLikeButton: { position: 'absolute', left: 12") && room.includes('bottom: 330') && room.includes('width: 46, height: 48') && room.includes('fontSize: 22, lineHeight: 25'),
+assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes("liveLikeButton: { position: 'absolute', left: 12") && room.includes('bottom: 360') && room.includes('width: 46, height: 48') && room.includes('fontSize: 22, lineHeight: 25'),
   'PK panel and live like action must occupy separate overlay zones');
 assert.ok(battleStage.includes('objectFit="cover"'),
   'Both sides of the PK split-screen must fill their portrait video panes');
