@@ -122,8 +122,8 @@ assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('oppon
 
 assert.ok(chat.includes('setInterval(() => { if (active) load(); }, 2500)') && chat.includes('await load();'),
   'Live comments must recover missed Realtime events by polling and refresh immediately after sending');
-assert.ok(gift.includes('liveSoundToggle: { position: \'absolute\', left: 14, right: undefined, top: undefined, bottom: 321'), 'Live gift sound toggle must stay aligned higher with the live like action');
-assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes("liveLikeButton: { position: 'absolute', left: 12") && room.includes('bottom: 375') && room.includes('width: 46, height: 48') && room.includes('fontSize: 22, lineHeight: 25'),
+assert.ok(gift.includes('liveSoundToggle: { position: \'absolute\', left: 14, right: undefined, top: undefined, bottom: 336'), 'Live gift sound toggle must stay aligned higher with the live like action');
+assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes("liveLikeButton: { position: 'absolute', left: 12") && room.includes('bottom: 390') && room.includes('width: 46, height: 48') && room.includes('fontSize: 22, lineHeight: 25'),
   'PK panel and live like action must occupy separate overlay zones');
 assert.ok(battleStage.includes('objectFit="cover"'),
   'Both sides of the PK split-screen must fill their portrait video panes');
