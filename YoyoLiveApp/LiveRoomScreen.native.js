@@ -1039,7 +1039,7 @@ const styles = StyleSheet.create({
   entrySubtitle: { color: '#CFC3D8', fontSize: 10, marginTop: 2, textAlign: 'right' },
   entryVipText: { color: '#F5C451', fontSize: 11, fontWeight: '900', marginTop: 2, textAlign: 'right' },
   entryCrown: { fontSize: 20 },
-  liveLikeButton: { position: 'absolute', left: '50%', right: undefined, bottom: 330, transform: [{ translateX: -23 }], zIndex: 140, elevation: 50, width: 46, height: 48, borderRadius: 15, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  liveLikeButton: { position: 'absolute', left: 12, right: undefined, bottom: 330, transform: [], zIndex: 140, elevation: 50, width: 46, height: 48, borderRadius: 15, borderWidth: 1, borderColor: '#FF9BCB', backgroundColor: 'rgba(39,17,39,0.94)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, shadowColor: '#F34E9B', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   liveLikeIcon: { color: '#FF5C9D', fontSize: 22, lineHeight: 25, fontWeight: '900' },
   liveLikeIconActive: { color: '#FFFFFF' },
   liveLikeCount: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', marginTop: 1 },
