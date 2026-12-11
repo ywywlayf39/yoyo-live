@@ -922,7 +922,7 @@ export default function LiveGiftPanel({ userId, receiverId, isHost = false, room
 
 const styles = StyleSheet.create({
   hostSoundToggle: { position: 'absolute', top: 12, right: 12, zIndex: 100, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(20,14,30,0.92)', borderWidth: 1, borderColor: '#6C557D' },
-  liveSoundToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 321, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
+  liveSoundToggle: { position: 'absolute', left: 14, right: undefined, top: undefined, bottom: 336, zIndex: 125, elevation: 38, width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(48,38,68,0.98)', borderWidth: 1.5, borderColor: '#B79AFF' },
   voiceLiveSoundToggle: { top: 118, bottom: undefined, left: undefined, right: 16, minHeight: 48, width: 48, height: 48, paddingVertical: 8, paddingHorizontal: 8 },
   voiceOpenButton: { bottom: 134, left: undefined, right: 16, paddingVertical: 10, paddingHorizontal: 16, minHeight: 42 },
   soundSetting: { alignSelf: 'center', paddingVertical: 7, paddingHorizontal: 10, borderRadius: 10, backgroundColor: COLORS.card2, marginTop: 0, marginBottom: 0 },
