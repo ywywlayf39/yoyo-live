@@ -81,7 +81,7 @@ assert.ok(room.includes("videoStage: { ...StyleSheet.absoluteFillObject, top: 0,
   'The live camera stage must be centered and show a branded avatar placeholder when video is unavailable');
 assert.ok(room.includes('micButtonContent') && room.includes('micIcon') && room.includes('minHeight: 42') && room.includes("gap: 6, marginBottom: 0"),
   'The host microphone control must be larger with a centered icon and separated controls');
-assert.ok(chat.includes("bottom: 78") && chat.includes("left: 12") && chat.includes("right: 12") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
+assert.ok(chat.includes("bottom: 78") && chat.includes("left: 12") && chat.includes("width: '66%'") && chat.includes("height: 44") && chat.includes("flexShrink: 0"),
   'Live chat composer buttons must remain fully visible above Android navigation with fixed touch targets');
 assert.ok(voice.includes("seatStatusOccupied") && voice.includes("seatStatusEmpty") && voice.includes("seatStatusHost"),
   'Voice seats must distinguish occupied, empty, and host seats with visible status labels');
@@ -101,7 +101,7 @@ assert.ok(gift.includes('bottom: 222') && gift.includes('gap: 14') && gift.inclu
 
 assert.ok(room.includes("marginTop: 17, textAlign: 'right'"), 'Live status text must be lowered by 8px so it is not clipped by the black header');
 assert.ok(room.includes("toolsToggle: { position: 'absolute', left: 12, right: undefined, top: '13%'") && room.includes("cleanViewToggle: { position: 'absolute', right: 12, left: undefined, top: '13%'"), 'The tools/PK arrow must sit at the far right edge away from the chat title');
-assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("alignItems: 'flex-end'") && chat.includes("marginBottom: 9") && chat.includes("minWidth: 126") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments toggle and title must share a compact header row without overlapping messages');
+assert.ok(chat.includes("flexDirection: 'column'") && chat.includes("alignItems: 'flex-start'") && chat.includes("marginBottom: 9") && chat.includes("minWidth: 126") && chat.indexOf("enabled ? 'إغلاق التعليقات'") < chat.indexOf('💬 تعليقات البث'), 'The comments toggle and title must share a compact header row without overlapping messages');
 
 
 // PK microphone regression: activating PK must not force the host microphone on.
@@ -122,7 +122,7 @@ assert.ok(battleStage.includes('<PkOpponentRoom') && battleStage.includes('oppon
 
 assert.ok(chat.includes('setInterval(() => { if (active) load(); }, 2500)') && chat.includes('await load();'),
   'Live comments must recover missed Realtime events by polling and refresh immediately after sending');
-assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes('bottom: 224') && room.includes('fontSize: 22, lineHeight: 25'),
+assert.ok(room.includes("pkPanelOverlay: { position: 'absolute', top: 116, bottom: undefined") && room.includes("left: '50%'") && room.includes('bottom: 330') && room.includes('translateX: -23') && room.includes('fontSize: 22, lineHeight: 25'),
   'PK panel and live like action must occupy separate overlay zones');
 assert.ok(battleStage.includes('objectFit="cover"'),
   'Both sides of the PK split-screen must fill their portrait video panes');
